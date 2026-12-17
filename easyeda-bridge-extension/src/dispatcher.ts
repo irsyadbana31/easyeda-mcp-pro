@@ -1,3 +1,4 @@
+import { nativeScalarString } from './utils.js';
 // The hot-swappable dispatcher module: every EasyEDA Pro API interaction lives
 // here, behind createDispatcher(toolkit). The loader (index.ts) bakes this
 // module in as the fallback dispatcher; in dev mode the MCP server can push a
@@ -7,6 +8,16 @@
 // baked into the extension script scope and eval'd via AsyncFunction.
 
 import { createApiRuntime, type ApiRuntime } from './api-runtime.js';
+import {
+  assertExpectedDocument,
+  withGuardedPcbInspection,
+  withTargetDocumentEvidence,
+} from './document-target-guard.js';
+import {
+  acknowledgeDrawingCreate,
+  requireDrawingCreateTarget,
+} from './schematic-verified-create.js';
+import { createDeviceMetadataOperations } from './device-metadata-operations.js';
 import {
   compactPrimitiveSummary,
   normalizeStandalone,
@@ -28,6 +39,7 @@ import {
   type DesignRuleCheckOperations,
 } from './design-rule-check-operations.js';
 import { createExportOperations, type ExportOperations } from './export-operations.js';
+import { createExtensionRpcOperations } from './extension-rpc-operations.js';
 import {
   createPcbMutationOperations,
   type PcbMutationOperations,
@@ -50,6 +62,7 @@ import {
   type PublicTextAlignMode,
   type SchematicTransactionOperations,
 } from './schematic-transaction-operations.js';
+import { METHOD_LIST } from './method-list.mjs';
 import type { Dispatcher, DispatcherToolkit } from './toolkit.js';
 import { isRecord, log, logRecoverableError, type JsonValue } from './utils.js';
 
@@ -61,87 +74,13 @@ const BUILD_ID =
     ? __MCP_DISPATCHER_BUILD_ID__
     : 'baked-dev';
 
-/** Every bridge method handled by dispatch() below. Keep in lockstep with the
- *  switch cases AND the server's EasyedaApiMethodSchema (src/bridge/types.ts). */
-const METHOD_LIST: readonly string[] = [
-  'api.call',
-  'api.execute',
-  'board.exportGerbers',
-  'board.getDimensions',
-  'board.getFeatures',
-  'board.getStackup',
-  'board.listLayers',
-  'bom.generate',
-  'bom.validate',
-  'canvas.capture',
-  'canvas.captureRegion',
-  'canvas.locate',
-  'design.drc',
-  'design.erc',
-  'design.ruleCheck',
-  'export.netlist',
-  'export.pdf',
-  'export.pickPlace',
-  'inventory.getPrice',
-  'inventory.search',
-  'library.getDeviceByLcscId',
-  'pcb.addSilkscreenLine',
-  'pcb.addText',
-  'pcb.addTrack',
-  'pcb.addVia',
-  'pcb.addZone',
-  'pcb.deleteComponent',
-  'pcb.exportRouteContext',
-  'pcb.listComponents',
-  'pcb.listFills',
-  'pcb.listRegions',
-  'pcb.listTracks',
-  'pcb.listVias',
-  'pcb.modifyComponent',
-  'pcb.rebuildCopper',
-  'project.export',
-  'project.open',
-  'project.save',
-  'schematic.addCircle',
-  'schematic.addPolygon',
-  'schematic.addRectangle',
-  'schematic.addText',
-  'schematic.addWire',
-  'schematic.connectPinToNet',
-  'schematic.connectPinsByNet',
-  'schematic.createNetFlag',
-  'schematic.createNetPort',
-  'schematic.deletePrimitive',
-  'schematic.getNetDetail',
-  'schematic.getPinNoConnect',
-  'schematic.getPrimitiveSnapshot',
-  'schematic.getSheetInfo',
-  'schematic.listComponents',
-  'schematic.listNets',
-  'schematic.listPrimitiveIds',
-  'schematic.listRectangles',
-  'schematic.modifyPrimitive',
-  'schematic.placeComponent',
-  'schematic.primitiveBounds',
-  'schematic.recreatePrimitiveSnapshot',
-  'schematic.restorePrimitiveSnapshot',
-  'schematic.searchDevice',
-  'schematic.setPinNoConnect',
-  'schematic.setTitleBlock',
-  'schematic.syncToPcb',
-  'schematic.validateNetlist',
-  'system.apiInventory',
-  'system.getStatus',
-  'system.inspectComponents',
-  'system.inspectWires',
-];
-
 // The toolkit for the active dispatcher instance. Set by createDispatcher();
 // a hot-swapped bundle is a fresh module scope, so instances never share it.
 let callFirst: ApiRuntime['callFirst'];
 let readFirstPath: ApiRuntime['readFirstPath'];
 let inspectApiInventory: ApiRuntime['inspectApiInventory'];
 let callAllowedApi: ApiRuntime['callAllowedApi'];
+let callReadOnlyApi: ApiRuntime['callReadOnlyApi'];
 let boardInspection: BoardInspectionOperations;
 let canvasOperations: CanvasOperations;
 let designRuleCheckOperations: DesignRuleCheckOperations;
@@ -163,20 +102,54 @@ function newBridgeError(code: string, message: string, suggestion: string, data?
   return error;
 }
 
-function nativeScalarString(value: unknown): string {
-  return typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    typeof value === 'bigint'
-    ? String(value)
-    : '';
+// Complete only explicitly requested title-block fields. Native V4 requires both
+// visibility flags; the full page snapshot contains unsafe read-only fields.
+function completeTitleBlockPatch(
+  fields: Record<string, Record<string, unknown>>,
+  pageInfo: unknown,
+  requestedVisibility: unknown,
+): { showTitleBlock: boolean; fields: Record<string, Record<string, unknown>> } {
+  const currentPage = isRecord(pageInfo) ? pageInfo : {};
+  const currentFields = isRecord(currentPage.titleBlockData) ? currentPage.titleBlockData : {};
+  const showTitleBlock =
+    requestedVisibility === undefined ? currentPage.showTitleBlock : requestedVisibility;
+  if (typeof showTitleBlock !== 'boolean') {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'Current title block visibility is unavailable.',
+      'Provide showTitleBlock explicitly or reopen the schematic.',
+    );
+  }
+  const completed: Record<string, Record<string, unknown>> = {};
+  for (const [name, patch] of Object.entries(fields)) {
+    const current = isRecord(currentFields[name]) ? currentFields[name] : {};
+    const showTitle = patch.showTitle === undefined ? current.showTitle : patch.showTitle;
+    const showValue = patch.showValue === undefined ? current.showValue : patch.showValue;
+    const value = patch.value === undefined ? current.value : patch.value;
+    if (
+      typeof showTitle !== 'boolean' ||
+      typeof showValue !== 'boolean' ||
+      (typeof value !== 'string' && typeof value !== 'number')
+    ) {
+      throw newBridgeError(
+        'INVALID_PARAMS',
+        `Title block field "${name}" has incomplete native state.`,
+        'Provide the field value and both visibility flags explicitly, or reopen the schematic.',
+      );
+    }
+    completed[name] = { showTitle, showValue, value };
+  }
+  return { showTitleBlock, fields: completed };
 }
 
-async function needDevice(v: unknown): Promise<void> {
+async function needDevice(v: unknown): Promise<Record<string, unknown>> {
   const d = v as Record<string, unknown> | undefined;
   const u = nativeScalarString(d?.uuid).trim();
   const l = nativeScalarString(d?.libraryUuid).trim();
-  if (u && l && (await callFirst(['LIB_Device.get'], u, l))) return;
+  if (u && l) {
+    const found = await callFirst(['LIB_Device.get'], u, l);
+    if (isRecord(found) && found.uuid === u && found.libraryUuid === l) return found;
+  }
   throw newBridgeError('INVALID_PARAMS', 'Invalid device.', 'Use search_device.');
 }
 
@@ -885,6 +858,12 @@ async function addCoordinateFallbackNets(
   return true;
 }
 
+function assertNativeComponentInventory(value: unknown): asserts value is any[] {
+  if (!Array.isArray(value)) {
+    throw new Error('SCH_PrimitiveComponent.getAll returned a non-array collection');
+  }
+}
+
 async function listNetsApi(budget?: NetDetailBudget): Promise<unknown> {
   const schCompClass = readFirstPath<any>([
     'SCH_PrimitiveComponent',
@@ -897,9 +876,14 @@ async function listNetsApi(budget?: NetDetailBudget): Promise<unknown> {
     throw new Error('SCH_PrimitiveComponent class not found in EasyEDA Pro API');
   }
 
+  // The focused page only, like SCH_PrimitiveWire.getAll(): with
+  // allSchematicPages=true EasyEDA also returns the parts and net flags of every
+  // other loaded page – another open schematic of the project included – and a
+  // flag there that happens to sit on a wire point here joins its net.
   const comps = await awaitNetDetailStage(budget, 'component_enumeration', () =>
-    schCompClass.getAll(undefined, true),
+    schCompClass.getAll(undefined, false),
   );
+  assertNativeComponentInventory(comps);
   const netMap = new Map<string, SchematicNetNode[]>();
 
   for (const c of comps || []) {
@@ -975,6 +959,25 @@ function designatorOrdinal(ref: string, prefix: string): number {
  * undefined if nothing was changed). Best-effort: any failure is swallowed by
  * the caller so a placement is never rolled back over annotation.
  */
+function placedComponentSnapshot(current: any): Record<string, unknown> {
+  return {
+    x: safeGetState(current, 'X'),
+    y: safeGetState(current, 'Y'),
+    rotation: safeGetState(current, 'Rotation'),
+    mirror: safeGetState(current, 'Mirror'),
+    addIntoBom: safeGetState(current, 'AddIntoBom'),
+    addIntoPcb: safeGetState(current, 'AddIntoPcb'),
+    designator: safeGetState(current, 'Designator'),
+    name: safeGetState(current, 'Name'),
+    uniqueId: safeGetState(current, 'UniqueId'),
+    manufacturer: safeGetState(current, 'Manufacturer'),
+    manufacturerId: safeGetState(current, 'ManufacturerId'),
+    supplier: safeGetState(current, 'Supplier'),
+    supplierId: safeGetState(current, 'SupplierId'),
+    otherProperty: safeGetState(current, 'OtherProperty') || {},
+  };
+}
+
 async function assignAutoDesignator(created: unknown): Promise<string | undefined> {
   const pid = extractPrimitiveId(created);
   if (!pid) return undefined;
@@ -1020,43 +1023,32 @@ async function assignAutoDesignator(created: unknown): Promise<string | undefine
   }
   const newDesig = `${prefix}${maxN + 1}`;
 
-  // Snapshot-merge exactly like schematic.modifyPrimitive so only the
-  // designator changes and manufacturer/supplier/otherProperty are preserved.
-  const existingOther =
-    (safeGetState(current, 'OtherProperty') as Record<string, unknown> | undefined) || {};
-  const merged: Record<string, unknown> = {
-    x: safeGetState(current, 'X'),
-    y: safeGetState(current, 'Y'),
-    rotation: safeGetState(current, 'Rotation'),
-    mirror: safeGetState(current, 'Mirror'),
-    addIntoBom: safeGetState(current, 'AddIntoBom'),
-    addIntoPcb: safeGetState(current, 'AddIntoPcb'),
-    designator: newDesig,
-    name: safeGetState(current, 'Name'),
-    uniqueId: safeGetState(current, 'UniqueId'),
-    manufacturer: safeGetState(current, 'Manufacturer'),
-    manufacturerId: safeGetState(current, 'ManufacturerId'),
-    supplier: safeGetState(current, 'Supplier'),
-    supplierId: safeGetState(current, 'SupplierId'),
-    otherProperty: existingOther,
-  };
+  // Preserve the component snapshot while changing only its designator.
+  const merged = { ...placedComponentSnapshot(current), designator: newDesig };
   await schCompClass.modify(pid, merged);
   return newDesig;
 }
 
 /**
- * Apply a rotation to a freshly placed component. SCH_PrimitiveComponent.create
- * only accepts (deviceItem, x, y) — passing extra args hangs the API — so the
- * `rotation` requested by place_component was silently dropped. Set it here via
- * the same snapshot-merge used by modifyPrimitive so no other field is wiped.
- * Best-effort: a failure leaves the component at its default rotation.
+ * Apply rotation, mirror and the BOM/PCB flags to a freshly placed component.
+ * SCH_PrimitiveComponent.create only accepts (deviceItem, x, y) — passing extra
+ * args hangs the API — so the `rotation`, `mirror`, `addIntoBom` and
+ * `addIntoPcb` requested by place_component were silently dropped. Set them
+ * here via the same snapshot-merge used by modifyPrimitive so no other field is
+ * wiped. Returns the fields applied. Best-effort: a failure leaves the
+ * component at its defaults.
  */
-async function applyPlacedRotation(
+async function applyPlacedState(
   created: unknown,
-  rotation: unknown,
-): Promise<number | undefined> {
-  const rot = typeof rotation === 'number' ? rotation : Number(rotation);
-  if (!Number.isFinite(rot) || rot === 0) return undefined;
+  params: Record<string, unknown>,
+): Promise<Record<string, unknown> | undefined> {
+  const applied: Record<string, unknown> = {};
+  const rot = typeof params.rotation === 'number' ? params.rotation : Number(params.rotation);
+  if (Number.isFinite(rot) && rot !== 0) applied.rotation = rot;
+  for (const key of ['mirror', 'addIntoBom', 'addIntoPcb']) {
+    if (typeof params[key] === 'boolean') applied[key] = params[key];
+  }
+  if (Object.keys(applied).length === 0) return undefined;
   const pid = extractPrimitiveId(created);
   if (!pid) return undefined;
   const schCompClass = readFirstPath<any>([
@@ -1075,30 +1067,13 @@ async function applyPlacedRotation(
   try {
     current = await schCompClass.get(pid);
   } catch (e) {
-    logRecoverableError(`apply-rotation: get(${pid}) failed`, e);
+    logRecoverableError(`apply-placed-state: get(${pid}) failed`, e);
     return undefined;
   }
   if (!current) return undefined;
-  const existingOther =
-    (safeGetState(current, 'OtherProperty') as Record<string, unknown> | undefined) || {};
-  const merged: Record<string, unknown> = {
-    x: safeGetState(current, 'X'),
-    y: safeGetState(current, 'Y'),
-    rotation: rot,
-    mirror: safeGetState(current, 'Mirror'),
-    addIntoBom: safeGetState(current, 'AddIntoBom'),
-    addIntoPcb: safeGetState(current, 'AddIntoPcb'),
-    designator: safeGetState(current, 'Designator'),
-    name: safeGetState(current, 'Name'),
-    uniqueId: safeGetState(current, 'UniqueId'),
-    manufacturer: safeGetState(current, 'Manufacturer'),
-    manufacturerId: safeGetState(current, 'ManufacturerId'),
-    supplier: safeGetState(current, 'Supplier'),
-    supplierId: safeGetState(current, 'SupplierId'),
-    otherProperty: existingOther,
-  };
+  const merged = { ...placedComponentSnapshot(current), ...applied };
   await schCompClass.modify(pid, merged);
-  return rot;
+  return applied;
 }
 
 /**
@@ -1353,6 +1328,9 @@ async function connectPinToNetImpl(
     );
   }
 
+  // Mark the write BEFORE awaiting the beta native API. An error can occur
+  // after EasyEDA has already created a wire, and wire collection reads may lag.
+  const writeToken = schematicTransactionOperations.beginNativeWireMutation();
   const created = await callFirst(
     ['SCH_PrimitiveWire.create', 'sch_PrimitiveWire.create'],
     [x, y, endpoint.x, endpoint.y],
@@ -1362,6 +1340,11 @@ async function connectPinToNetImpl(
     undefined,
   );
   const createdId = extractPrimitiveId(created);
+  schematicTransactionOperations.finishNativeWireMutation(
+    writeToken,
+    'create',
+    [createdId].filter(Boolean),
+  );
   return { primitiveId: createdId, endpoint };
 }
 
@@ -1468,63 +1451,291 @@ async function getPinNoConnectApi(
   return publicPinNoConnectState(await resolvePinNoConnectState(componentPrimitiveId, pinNumber));
 }
 
+type SubpartPlacement = {
+  name: string;
+  designator: string;
+  uniqueId: string;
+  componentClass: {
+    getAll(type?: unknown, allPages?: boolean): Promise<unknown[]>;
+    get(id: string): Promise<unknown>;
+    modify(id: string, changes: Record<string, unknown>): Promise<unknown>;
+    delete(id: string): Promise<boolean>;
+  };
+  existingGroup: unknown[];
+};
+
+function assertCompatiblePhysicalUnit(
+  existing: unknown,
+  requested: {
+    designator: string;
+    uniqueId: string;
+    name: string;
+    library: string;
+    deviceName: unknown;
+  },
+): void {
+  const ref = nativeScalarString(safeGetState(existing, 'Designator')).trim();
+  const uid = nativeScalarString(safeGetState(existing, 'UniqueId')).trim();
+  const source = safeGetState(existing, 'Component');
+  if (
+    ref !== requested.designator ||
+    uid !== requested.uniqueId ||
+    nativeScalarString(safeGetState(existing, 'SubPartName')) === requested.name ||
+    !isRecord(source) ||
+    source.libraryUuid !== requested.library ||
+    (typeof requested.deviceName === 'string' && source.name !== requested.deviceName)
+  ) {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'The physical reference is already used by a different or duplicate unit.',
+      'Choose a unique reference/identity or a distinct verified subpart.',
+    );
+  }
+}
+
+function requireSubpartGroupFields(params: Record<string, unknown>) {
+  const name = nativeScalarString(params.subPartName).trim();
+  const designator = nativeScalarString(params.designator).trim();
+  const uniqueId = nativeScalarString(params.uniqueId).trim();
+  if (
+    !name ||
+    !designator ||
+    !uniqueId ||
+    !/^[A-Za-z]{1,8}[1-9][0-9]*$/.test(designator) ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(uniqueId)
+  ) {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'A native subpart requires a valid shared designator and uniqueId.',
+      'Use the same designator and uniqueId for all physical units.',
+    );
+  }
+  return { name, designator, uniqueId };
+}
+
+function sameNativePhysicalDevice(existing: unknown, created: unknown): boolean {
+  const prior = safeGetState(existing, 'Component');
+  const next = safeGetState(created, 'Component');
+  return (
+    isRecord(prior) &&
+    isRecord(next) &&
+    prior.uuid === next.uuid &&
+    prior.libraryUuid === next.libraryUuid
+  );
+}
+
+function matchesNativeGroupedUnit(component: unknown, plan: SubpartPlacement): boolean {
+  return (
+    Boolean(component) &&
+    nativeScalarString(safeGetState(component, 'SubPartName')) === plan.name &&
+    nativeScalarString(safeGetState(component, 'Designator')) === plan.designator &&
+    nativeScalarString(safeGetState(component, 'UniqueId')) === plan.uniqueId
+  );
+}
+
+async function preflightSubpartPlacement(
+  params: Record<string, unknown>,
+  device: Record<string, unknown>,
+): Promise<SubpartPlacement> {
+  const { name, designator, uniqueId } = requireSubpartGroupFields(params);
+  const library = nativeScalarString((params.deviceItem as Record<string, unknown>)?.libraryUuid);
+  if (!Array.isArray(device.subPartNames) || !device.subPartNames.includes(name)) {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'The requested native subpart is absent from its exact library device.',
+      'Read the verified library device subpart names before placement.',
+    );
+  }
+  const componentClass = readFirstPath<SubpartPlacement['componentClass']>([
+    'SCH_PrimitiveComponent',
+    'sch_PrimitiveComponent',
+  ]);
+  if (
+    !componentClass ||
+    !['get', 'getAll', 'modify', 'delete'].every(
+      (method) => typeof componentClass[method as keyof typeof componentClass] === 'function',
+    )
+  ) {
+    throw newBridgeError(
+      'NOT_IMPLEMENTED',
+      'Native subpart readback/rollback methods are unavailable.',
+      'Use an EasyEDA Pro version with the documented component API.',
+    );
+  }
+  const all = await componentClass.getAll(undefined, true);
+  if (!Array.isArray(all)) {
+    throw newBridgeError(
+      'CONTEXT_UNAVAILABLE',
+      'Cannot verify existing physical unit identities.',
+      'Focus a supported schematic and retry after checking its component inventory.',
+    );
+  }
+  const existingGroup: unknown[] = [];
+  for (const component of all) {
+    const ref = nativeScalarString(safeGetState(component, 'Designator')).trim();
+    const uid = nativeScalarString(safeGetState(component, 'UniqueId')).trim();
+    if (ref !== designator && uid !== uniqueId) continue;
+    assertCompatiblePhysicalUnit(component, {
+      designator,
+      uniqueId,
+      name,
+      library,
+      deviceName: device.name,
+    });
+    existingGroup.push(component);
+  }
+  return { name, designator, uniqueId, componentClass, existingGroup };
+}
+
+async function finalizeSubpartPlacement(
+  created: unknown,
+  plan: SubpartPlacement,
+): Promise<unknown> {
+  const id = extractPrimitiveId(created);
+  if (!id) {
+    throw newBridgeError(
+      'CONTEXT_UNAVAILABLE',
+      'Native create did not expose an ID; placement state is unknown.',
+      'Inspect the focused schematic before retrying. Do not blindly repeat this write.',
+    );
+  }
+  try {
+    if (nativeScalarString(safeGetState(created, 'SubPartName')) !== plan.name) {
+      throw new Error('Native create returned the wrong subpart');
+    }
+    for (const existing of plan.existingGroup) {
+      if (!sameNativePhysicalDevice(existing, created)) {
+        throw new Error('Unit devices do not resolve to one physical component');
+      }
+    }
+    const modified = await plan.componentClass.modify(id, {
+      designator: plan.designator,
+      uniqueId: plan.uniqueId,
+    });
+    if (!modified) throw new Error('Native shared-identity modification failed');
+    const after = await plan.componentClass.get(id);
+    if (!matchesNativeGroupedUnit(after, plan)) {
+      throw new Error('Native physical identity readback mismatch');
+    }
+    return after;
+  } catch (error) {
+    let rolledBack = false;
+    try {
+      rolledBack =
+        (await plan.componentClass.delete(id)) === true && !(await plan.componentClass.get(id));
+    } catch (rollbackError) {
+      logRecoverableError('native subpart placement cleanup failed', rollbackError);
+    }
+    throw newBridgeError(
+      'SUBPART_READBACK_FAILED',
+      'Native subpart placement could not be verified.',
+      rolledBack
+        ? 'The unverified new primitive was removed.'
+        : 'Inspect the schematic for an unverified primitive before any retry.',
+      {
+        primitiveId: id,
+        rolledBack,
+        reason: error instanceof Error ? error.message : String(error),
+      },
+    );
+  }
+}
+
+async function finishPlacedComponentState(
+  createdComp: unknown,
+  params: Record<string, unknown>,
+  isSubpart: boolean,
+): Promise<unknown> {
+  // Resolve the library "R?"/"U?" placeholder to a unique designator so the
+  // netlist keeps distinct parts distinct. Best-effort: if annotation fails
+  // the component is still placed, just with its placeholder designator.
+  try {
+    const newDesig = isSubpart ? undefined : await assignAutoDesignator(createdComp);
+    if (newDesig && createdComp && typeof createdComp === 'object') {
+      (createdComp as Record<string, unknown>).designator = newDesig;
+    }
+  } catch (e) {
+    logRecoverableError('auto-designator failed', e);
+  }
+  // create() is called without rotation, mirror and the BOM/PCB flags;
+  // apply them after placement so the caller's request actually takes effect.
+  try {
+    const applied = await applyPlacedState(createdComp, params);
+    if (applied && createdComp && typeof createdComp === 'object') {
+      Object.assign(createdComp, applied);
+    }
+  } catch (e) {
+    logRecoverableError('apply-placed-state failed', e);
+  }
+  return createdComp;
+}
+
+async function placeComponentApi(params: Record<string, unknown>): Promise<unknown> {
+  const device = await needDevice(params.deviceItem);
+  const subpart =
+    typeof params.subPartName === 'string' && params.subPartName.trim()
+      ? await preflightSubpartPlacement(params, device)
+      : undefined;
+  if (!subpart && (params.designator !== undefined || params.uniqueId !== undefined)) {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'Physical-unit linkage requires a native subPartName.',
+      'Provide the exact verified subPartName, designator and uniqueId together.',
+    );
+  }
+  const created = await callFirst(
+    ['SCH_PrimitiveComponent.create', 'sch_PrimitiveComponent.create'],
+    params.deviceItem,
+    params.x,
+    params.y,
+    ...(subpart ? [subpart.name] : []),
+  );
+  const createdComp = subpart ? await finalizeSubpartPlacement(created, subpart) : created;
+  return finishPlacedComponentState(createdComp, params, Boolean(subpart));
+}
+
+async function callScopedDrawingNative(
+  method: string,
+  params: Record<string, unknown>,
+  paths: readonly string[],
+  ...args: unknown[]
+): Promise<unknown> {
+  if (params.verifiedDrawingCreate === true)
+    await assertExpectedDocument(method, params, readFirstPath, newBridgeError);
+  return callFirst(paths, ...args);
+}
+
+async function callVerifiedDrawingCreate(
+  method: string,
+  params: Record<string, unknown>,
+  paths: readonly string[],
+  ...args: unknown[]
+): Promise<unknown> {
+  const result = await callScopedDrawingNative(method, params, paths, ...args);
+  return acknowledgeDrawingCreate(method, params, result, readFirstPath, newBridgeError);
+}
+
 async function dispatch(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
-  const domainResult = await domainRouter.tryDispatch(method, params);
-  if (domainResult.handled) return domainResult.value;
+  requireDrawingCreateTarget(method, params, newBridgeError);
+  const targetDocument = await assertExpectedDocument(
+    method,
+    params,
+    readFirstPath,
+    newBridgeError,
+  );
+  const domainResult = await withGuardedPcbInspection(
+    method,
+    params,
+    targetDocument,
+    readFirstPath,
+    newBridgeError,
+    () => domainRouter.tryDispatch(method, params),
+  );
+  if (domainResult.handled) return withTargetDocumentEvidence(domainResult.value, targetDocument);
 
   switch (method) {
-    case 'schematic.placeComponent': {
-      // subPartName is meant to select a specific sub-part/gate of a multi-part
-      // device (e.g. adding a second power-pin sub-part to an existing
-      // multi-gate symbol reference). SCH_PrimitiveComponent.create only
-      // accepts (deviceItem, x, y) — passing extra arguments causes it to hang
-      // or reject (see below) — and no sub-part-selecting follow-up call is
-      // known to exist on this runtime surface (SCH_PrimitiveComponent.modify's
-      // reverse-engineered field set has no subPart-like property either). This
-      // parameter previously reached here and was silently dropped, so every
-      // placement request created an independent full component on the
-      // default sub-part regardless of what was asked for. Reject up front —
-      // before creating anything — rather than placing a component and then
-      // reporting an error, which would leave an orphaned, unrequested part
-      // behind for a caller who just saw "failed" and might retry.
-      if (typeof params.subPartName === 'string' && params.subPartName.length > 0) {
-        throw newBridgeError(
-          'NOT_IMPLEMENTED',
-          'subPartName is not supported by this EasyEDA runtime.',
-          'Omit subPartName.',
-        );
-      }
-      await needDevice(params.deviceItem);
-
-      const createdComp = await callFirst(
-        ['SCH_PrimitiveComponent.create', 'sch_PrimitiveComponent.create'],
-        params.deviceItem,
-        params.x,
-        params.y,
-      );
-      // Resolve the library "R?"/"U?" placeholder to a unique designator so the
-      // netlist keeps distinct parts distinct. Best-effort: if annotation fails
-      // the component is still placed, just with its placeholder designator.
-      try {
-        const newDesig = await assignAutoDesignator(createdComp);
-        if (newDesig && createdComp && typeof createdComp === 'object') {
-          (createdComp as Record<string, unknown>).designator = newDesig;
-        }
-      } catch (e) {
-        logRecoverableError('auto-designator failed', e);
-      }
-      // create() ignores rotation; apply it after placement so the caller's
-      // requested orientation actually takes effect.
-      try {
-        const appliedRot = await applyPlacedRotation(createdComp, params.rotation);
-        if (appliedRot !== undefined && createdComp && typeof createdComp === 'object') {
-          (createdComp as Record<string, unknown>).rotation = appliedRot;
-        }
-      } catch (e) {
-        logRecoverableError('apply-rotation failed', e);
-      }
-      return createdComp;
-    }
+    case 'schematic.placeComponent':
+      return placeComponentApi(params);
     case 'schematic.addWire': {
       const rawPoints: Array<{ x: number; y: number }> = Array.isArray(params.points)
         ? params.points
@@ -1550,7 +1761,10 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       const wireNetName = (await shouldSuppressDuplicateWireNetName(rawPoints, netName))
         ? undefined
         : netName;
-      return callFirst(
+      const writeToken = schematicTransactionOperations.beginNativeWireMutation();
+      const result = await callScopedDrawingNative(
+        method,
+        params,
         ['SCH_PrimitiveWire.create', 'sch_PrimitiveWire.create'],
         pts,
         wireNetName,
@@ -1558,6 +1772,13 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
         params.lineWidth,
         params.lineType,
       );
+      const createdId = extractPrimitiveId(result);
+      schematicTransactionOperations.finishNativeWireMutation(
+        writeToken,
+        'create',
+        [createdId].filter(Boolean),
+      );
+      return acknowledgeDrawingCreate(method, params, result, readFirstPath, newBridgeError);
     }
     case 'schematic.addCircle':
       // SCH_PrimitiveCircle.create's field order was recovered
@@ -1565,7 +1786,9 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // .toString(): create(CenterX, CenterY, Radius, Color, FillColor,
       // LineWidth, LineType, FillStyle) — 8 args, confirmed live via
       // readback (first attempt succeeded with typed values).
-      return callFirst(
+      return callVerifiedDrawingCreate(
+        method,
+        params,
         ['SCH_PrimitiveCircle.create', 'sch_PrimitiveCircle.create'],
         params.centerX,
         params.centerY,
@@ -1582,7 +1805,9 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // .toString(): create(Line, Color, FillColor, LineWidth, LineType) —
       // 5 args. `line` is a flat [x1,y1,x2,y2,...] array of vertices (same
       // shape as SCH_PrimitiveWire's `line`), confirmed live via readback.
-      return callFirst(
+      return callVerifiedDrawingCreate(
+        method,
+        params,
         ['SCH_PrimitivePolygon.create', 'sch_PrimitivePolygon.create'],
         (params.points as Array<{ x: number; y: number }>).flatMap((p) => [p.x, p.y]),
         params.color ?? '#000000',
@@ -1597,7 +1822,9 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // encodings are not valid modify/create inputs.
       const alignMode =
         params.alignMode === undefined ? undefined : requirePublicTextAlignMode(params.alignMode);
-      const result = await callFirst(
+      const result = await callScopedDrawingNative(
+        method,
+        params,
         ['SCH_PrimitiveText.create', 'sch_PrimitiveText.create'],
         params.x,
         params.y,
@@ -1617,7 +1844,7 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       if (primitiveId && resolvedAlignMode !== undefined) {
         textAlignModeCache.set(primitiveId, resolvedAlignMode);
       }
-      return result;
+      return acknowledgeDrawingCreate(method, params, result, readFirstPath, newBridgeError);
     }
     case 'schematic.addRectangle':
       // SCH_PrimitiveRectangle.create's field order was recovered
@@ -1626,7 +1853,9 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // positional order: create(TopLeftX, TopLeftY, Width, Height,
       // CornerRadius, Rotation, Color, FillColor, LineWidth, LineType,
       // FillStyle) — 11 args, confirmed live via readback.
-      return callFirst(
+      return callVerifiedDrawingCreate(
+        method,
+        params,
         ['SCH_PrimitiveRectangle.create', 'sch_PrimitiveRectangle.create'],
         params.x,
         params.y,
@@ -1790,8 +2019,8 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // corruption. Individually, that cluster is either a hard native
       // TypeError (Border: "Cannot set properties of undefined") or a
       // silent no-op (Symbol) — never a real write. CONCLUSION: never
-      // round-trip the snapshot. Only ever send the caller's explicit
-      // patch, restricted to the confirmed-safe allowlist below.
+      // round-trip the snapshot. Complete only the requested allowlisted
+      // fields from their own current scalar values; never copy other fields.
       //
       // A read immediately after writing can return a stale snapshot — the
       // change is real but eventually consistent, not synchronous.
@@ -1824,15 +2053,14 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
           'Click into the schematic document in EasyEDA Pro, then retry.',
         );
       }
-      const showTitleBlock =
-        typeof params.showTitleBlock === 'boolean' ? params.showTitleBlock : true;
+      const completed = completeTitleBlockPatch(fields, pageInfo, params.showTitleBlock);
       const result = await callFirst(
         [
           'DMT_Schematic.modifySchematicPageTitleBlock',
           'dmt_Schematic.modifySchematicPageTitleBlock',
         ],
-        showTitleBlock,
-        fields,
+        completed.showTitleBlock,
+        completed.fields,
       );
       return { success: result === true };
     }
@@ -1864,7 +2092,9 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
         );
       }
       const result = await callFirst(['SCH_Document.importChanges', 'sch_Document.importChanges']);
-      return { synced: result !== false };
+      // A missing or non-true native result does not establish that the import
+      // confirmation dialog opened. It never proves the PCB sync completed.
+      return { synced: result === true };
     }
     default:
       throw newBridgeError(
@@ -1876,10 +2106,8 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
 }
 
 export function createDispatcher(toolkit: DispatcherToolkit): Dispatcher {
-  ({ callFirst, readFirstPath, inspectApiInventory, callAllowedApi } = createApiRuntime(
-    toolkit,
-    newBridgeError,
-  ));
+  ({ callFirst, readFirstPath, inspectApiInventory, callAllowedApi, callReadOnlyApi } =
+    createApiRuntime(toolkit, newBridgeError));
   boardInspection = createBoardInspectionOperations({
     readFirstPath,
     getGlobal: () => toolkit.getGlobal(),
@@ -1901,15 +2129,16 @@ export function createDispatcher(toolkit: DispatcherToolkit): Dispatcher {
     errorMessage,
     findFloatingPins: findFloatingPinsApi,
   });
-  exportOperations = createExportOperations({
-    callFirst,
-    normalizeBinaryResult,
-    createBridgeError: newBridgeError,
-  });
   pcbReadOperations = createPcbReadOperations({
     requireActivePcbContext: () => boardInspection.requireActivePcbContext(),
     readFirstPath,
     readState: safeGetState,
+  });
+  exportOperations = createExportOperations({
+    callFirst,
+    normalizeBinaryResult,
+    createBridgeError: newBridgeError,
+    readProjectScoped: pcbReadOperations.readProjectScoped,
   });
   pcbMutationOperations = createPcbMutationOperations({
     callFirst,
@@ -1949,6 +2178,7 @@ export function createDispatcher(toolkit: DispatcherToolkit): Dispatcher {
     setCachedTextAlignMode: (primitiveId, alignMode) =>
       textAlignModeCache.set(primitiveId, alignMode),
     deleteCachedTextAlignMode: (primitiveId) => textAlignModeCache.delete(primitiveId),
+    getEasyedaVersion: toolkit.getEasyedaVersion,
   });
   readOnlyOperations = createReadOnlyOperations({
     callFirst,
@@ -1972,12 +2202,19 @@ export function createDispatcher(toolkit: DispatcherToolkit): Dispatcher {
     buildId: BUILD_ID,
     inspectApiInventory,
     callAllowedApi,
+    callReadOnlyApi,
     readFirstPath,
     summarizeWirePrimitive,
     createBridgeError: newBridgeError,
     logRecoverableError,
   });
   domainRouter = createDispatcherDomainRouter({
+    deviceMetadataOperations: createDeviceMetadataOperations({ callFirst, readFirstPath }),
+    extensionRpcOperations: createExtensionRpcOperations({
+      getBridgeMaxPayloadSize: () => toolkit.getBridgeMaxPayloadSize(),
+      readFirstPath,
+      createBridgeError: newBridgeError,
+    }),
     projectOperations,
     readOnlyOperations,
     schematicTransactionOperations,

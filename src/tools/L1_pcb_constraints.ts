@@ -3,11 +3,17 @@ import { type ToolDefinition, type ToolContext } from './types.js';
 import { type EnvConfig } from '../config/env.js';
 import { validatePcbConstraints, buildConstraintReport } from '../pcb-constraints/index.js';
 import type { PcbConstraintInput } from '../pcb-constraints/types.js';
+import {
+  reviewManufacturerProfile,
+  type ManufacturerProfile,
+} from '../pcb-constraints/manufacturing-profile-review.js';
+import type { ReviewObservation } from '../engineering-review/report.js';
 
 export const pcbBoardDataSchema = z.object({
   widthMm: z.number().nonnegative().optional(),
   heightMm: z.number().nonnegative().optional(),
   layerCount: z.number().int().nonnegative().optional(),
+  stackupCopperLayerCount: z.number().int().min(1).max(32).optional(),
   hasOutline: z.boolean().optional(),
   mountingHoleCount: z.number().int().nonnegative().optional(),
   hasLayerStack: z.boolean().optional(),
@@ -18,6 +24,8 @@ export const pcbBoardDataSchema = z.object({
   hasFiducials: z.boolean().optional(),
   hasTestPads: z.boolean().optional(),
   hasDrillFile: z.boolean().optional(),
+  minObservedTraceWidthMm: z.number().finite().nonnegative().optional(),
+  minObservedCopperGapMm: z.number().finite().min(-10000).max(10000).optional(),
   minCopperToEdgeMm: z.number().nonnegative().optional(),
   copperToEdgeViolationCount: z.number().int().nonnegative().optional(),
   minDrillMm: z.number().nonnegative().optional(),
@@ -39,6 +47,159 @@ export const pcbBoardDataSchema = z.object({
   hasHighVoltage: z.boolean().optional(),
   manufacturingProcess: z.string().optional(),
   hasQuantity: z.boolean().optional(),
+});
+
+const boundedMm = z.number().finite().positive().max(10000);
+const productionProcessProfileSchema = z.object({
+  manufacturer: z.string().trim().min(2).max(120),
+  process: z.string().trim().min(2).max(150),
+  revision: z.string().trim().min(1).max(100),
+  source: z.string().trim().min(3).max(500),
+  limits: z
+    .object({
+      minimumFinishedDrillMm: boundedMm.optional(),
+      minimumAnnularRingMm: boundedMm.optional(),
+      minimumMaskWebMm: boundedMm.optional(),
+      minimumTraceWidthMm: boundedMm.optional(),
+      minimumTrackGapMm: boundedMm.optional(),
+      minimumCopperEdgeMm: boundedMm.optional(),
+      maximumBoardWidthMm: boundedMm.optional(),
+      maximumBoardHeightMm: boundedMm.optional(),
+      minimumFiducialCount: z.number().int().nonnegative().max(10000).optional(),
+      minimumToolingHoleCount: z.number().int().nonnegative().max(10000).optional(),
+      minimumPolarityMarkRatio: z.number().finite().min(0).max(1).optional(),
+      minimumCriticalNetTestpointRatio: z.number().finite().min(0).max(1).optional(),
+      requireProgrammingHeader: z.literal(true).optional(),
+    })
+    .refine(
+      (v) => Object.values(v).some((value) => value !== undefined),
+      'Declare at least one process constraint.',
+    ),
+});
+
+const processProfileFindingSchema = z.object({
+  id: z.string(),
+  category: z.enum(['fabrication', 'assembly', 'testability']),
+  status: z.enum(['WARNING', 'UNKNOWN']),
+  comparison: z.enum([
+    'BELOW_DECLARED_LIMIT',
+    'ABOVE_DECLARED_LIMIT',
+    'WITHIN_DECLARED_LIMIT',
+    'UNKNOWN',
+  ]),
+  actual: z.union([z.number(), z.boolean()]).optional(),
+  declared_limit: z.union([z.number(), z.boolean()]),
+  units: z.enum(['mm', 'count', 'ratio', 'boolean']),
+  source_field: z.string(),
+  profile_reference: z.string(),
+  profile_revision: z.string(),
+  measurement_evidence: z.enum([
+    'caller_supplied_unverified',
+    'native_partial_unverified',
+    'unavailable',
+  ]),
+  reason: z.string(),
+});
+const processProfileReviewSchema = z.object({
+  status: z.enum(['WARNING', 'UNKNOWN']),
+  source: z.object({
+    manufacturer: z.string(),
+    process: z.string(),
+    revision: z.string(),
+    reference: z.string(),
+  }),
+  input_evidence: z.enum(['caller_supplied_unverified', 'native_partial_unverified']),
+  findings: z.array(processProfileFindingSchema),
+  unknown_workflows: z.array(z.string()),
+  manual_review_required: z.literal(true),
+  fabrication_approval: z.literal(false),
+  limitations: z.array(z.string()),
+});
+
+type NativeFocusStatus = 'verified' | 'unavailable' | 'wrong_project' | 'changed';
+
+interface NativePcbIdentity {
+  projectUuid: string;
+  pcbUuid: string;
+}
+
+function nativeIdentityPayload(value: unknown): Record<string, unknown> | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const candidate = 'result' in record ? record.result : record;
+  return candidate !== null && typeof candidate === 'object' && !Array.isArray(candidate)
+    ? (candidate as Record<string, unknown>)
+    : null;
+}
+
+function nativeId(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() === value && value.length > 0 ? value : null;
+}
+
+/** Read-only source/target proof; a missing or changed identity is never evidence of this PCB. */
+async function readFocusedPcbIdentity(ctx: ToolContext): Promise<NativePcbIdentity | null> {
+  if (!ctx.bridge.connected) return null;
+  try {
+    const project = nativeIdentityPayload(
+      await ctx.bridge.call('api.call', { path: 'DMT_Project.getCurrentProjectInfo', args: [] }),
+    );
+    const projectUuid = nativeId(project?.uuid);
+    if (!projectUuid) return null;
+    const document = nativeIdentityPayload(
+      await ctx.bridge.call('api.call', {
+        path: 'DMT_Pcb.getCurrentPcbInfo',
+        args: [],
+      }),
+    );
+    const pcbUuid = nativeId(document?.uuid);
+    if (!pcbUuid || nativeId(document?.parentProjectUuid) !== projectUuid) return null;
+    return { projectUuid, pcbUuid };
+  } catch {
+    return null;
+  }
+}
+
+async function productionNativeBoardEvidence(
+  ctx: ToolContext,
+  projectId: string,
+): Promise<{ boardData: PcbConstraintInput; status: NativeFocusStatus }> {
+  const before = await readFocusedPcbIdentity(ctx);
+  if (!before) return { boardData: {}, status: 'unavailable' };
+  if (before.projectUuid !== projectId) return { boardData: {}, status: 'wrong_project' };
+
+  const boardData = await fetchBoardDataFromBridge(ctx, projectId);
+  const after = await readFocusedPcbIdentity(ctx);
+  if (!after || after.projectUuid !== before.projectUuid || after.pcbUuid !== before.pcbUuid)
+    return { boardData: {}, status: 'changed' };
+  return { boardData, status: 'verified' };
+}
+
+async function chooseProductionBoardEvidence(
+  ctx: ToolContext,
+  projectId: string,
+  suppliedData?: Partial<PcbConstraintInput>,
+): Promise<{
+  boardData: PcbConstraintInput;
+  focusStatus: NativeFocusStatus | 'caller_supplied_unverified';
+  evidenceClass: 'native_partial_unverified' | 'caller_supplied_unverified';
+}> {
+  if (suppliedData !== undefined)
+    return {
+      boardData: suppliedData as PcbConstraintInput,
+      focusStatus: 'caller_supplied_unverified',
+      evidenceClass: 'caller_supplied_unverified',
+    };
+  const live = await productionNativeBoardEvidence(ctx, projectId);
+  return {
+    boardData: live.boardData,
+    focusStatus: live.status,
+    evidenceClass: 'native_partial_unverified',
+  };
+}
+
+const pcbUnknownSchema = z.object({
+  area: z.string(),
+  missingFields: z.array(z.string()),
 });
 
 const pcbIssueSchema = z.object({
@@ -68,61 +229,124 @@ function mapPcbIssue(issue: {
   };
 }
 
+function resolvedObject(result: PromiseSettledResult<unknown>): Record<string, unknown> {
+  if (
+    result.status !== 'fulfilled' ||
+    result.value === null ||
+    typeof result.value !== 'object' ||
+    Array.isArray(result.value) ||
+    ('not_available' in result.value && result.value.not_available === true)
+  )
+    return {};
+  return result.value as Record<string, unknown>;
+}
+
+function measuredPositive(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function measuredCount(value: unknown, minimum = 0): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= minimum
+    ? value
+    : undefined;
+}
+
+function measuredStackup(record: Record<string, unknown>): boolean | undefined {
+  if (typeof record.available === 'boolean') return record.available;
+  return Array.isArray(record.layers) && record.layers.length > 0 ? true : undefined;
+}
+
+function isObservedBoardResponse(method: string, result?: PromiseSettledResult<unknown>): boolean {
+  if (!result || result.status !== 'fulfilled') return false;
+  if (
+    result.value &&
+    typeof result.value === 'object' &&
+    'not_available' in result.value &&
+    result.value.not_available === true
+  )
+    return false;
+  if (method === 'board.listLayers') return Array.isArray(result.value);
+  return result.value !== null && typeof result.value === 'object' && !Array.isArray(result.value);
+}
+
 /**
  * Fetch board data from the live EasyEDA bridge when no explicit boardData is provided.
  * Queries dimensions, layers, and stackup in parallel via Promise.allSettled.
  */
+export async function fetchBoardEvidenceFromBridge(
+  ctx: ToolContext,
+  projectId: string,
+): Promise<{ data: PcbConstraintInput; observations: ReviewObservation[] }> {
+  const methods = [
+    'board.getDimensions',
+    'board.listLayers',
+    'board.getStackup',
+    'board.getDesignRules',
+  ];
+  if (!ctx.bridge.connected) {
+    return {
+      data: {},
+      observations: methods.map((method) => ({
+        method,
+        status: 'unavailable',
+        guidance: 'Connect the EasyEDA bridge and focus the PCB document.',
+      })),
+    };
+  }
+  const [dimensionsResult, layersResult, stackupResult, designRulesResult] =
+    await Promise.allSettled([
+      ctx.bridge.call('board.getDimensions', { projectId }),
+      ctx.bridge.call('board.listLayers', { projectId }),
+      ctx.bridge.call('board.getStackup', { projectId }),
+      ctx.bridge.call('board.getDesignRules', { projectId }),
+    ]);
+
+  // A failed API call or an absent property is UNKNOWN, not evidence of absence.
+  // board.listLayers is a catalogue of visible/non-copper layers, never a copper count.
+  void layersResult;
+  const dimensions = resolvedObject(dimensionsResult);
+  const outlineAvailable = dimensions.outlineGeometryAvailable !== false;
+  const stackup = resolvedObject(stackupResult);
+  const designRules = resolvedObject(designRulesResult);
+  const results = [dimensionsResult, layersResult, stackupResult, designRulesResult];
+  const observations: ReviewObservation[] = methods.map((method, index) => ({
+    method,
+    status: isObservedBoardResponse(method, results[index]) ? 'observed' : 'unavailable',
+    ...(!isObservedBoardResponse(method, results[index])
+      ? {
+          guidance:
+            'Native read unavailable or malformed. Check the active PCB tab and EasyEDA capabilities.',
+        }
+      : {}),
+  }));
+  return {
+    data: {
+      widthMm: outlineAvailable ? measuredPositive(dimensions.widthMm) : undefined,
+      heightMm: outlineAvailable ? measuredPositive(dimensions.heightMm) : undefined,
+      hasOutline:
+        outlineAvailable && typeof dimensions.hasOutline === 'boolean'
+          ? dimensions.hasOutline
+          : undefined,
+      mountingHoleCount: measuredCount(dimensions.mountingHoleCount),
+      minDrillMm: measuredPositive(dimensions.minDrillMm),
+      hasClearanceRules:
+        typeof designRules.hasClearanceRules === 'boolean'
+          ? designRules.hasClearanceRules
+          : undefined,
+      layerCount: measuredCount(stackup.totalLayers, 2),
+      hasLayerStack: measuredStackup(stackup),
+    },
+    observations,
+  };
+}
+
+/** Backward-compatible raw board data reader used by existing constraint tools. */
 export async function fetchBoardDataFromBridge(
   ctx: ToolContext,
   projectId: string,
 ): Promise<PcbConstraintInput> {
-  const [dimensionsResult, layersResult, stackupResult] = await Promise.allSettled([
-    ctx.bridge.call('board.getDimensions', { projectId }),
-    ctx.bridge.call('board.listLayers', { projectId }),
-    ctx.bridge.call('board.getStackup', { projectId }),
-  ]);
-
-  const dimensions =
-    dimensionsResult.status === 'fulfilled'
-      ? (dimensionsResult.value as {
-          widthMm?: number;
-          heightMm?: number;
-          mountingHoleCount?: number;
-        })
-      : {};
-  const layers =
-    layersResult.status === 'fulfilled'
-      ? (layersResult.value as Array<unknown> | { layers?: Array<unknown> })
-      : [];
-  const stackup =
-    stackupResult.status === 'fulfilled'
-      ? (stackupResult.value as { totalLayers?: number; layers?: Array<unknown> })
-      : {};
-
-  const layerList = Array.isArray(layers)
-    ? layers
-    : ((layers as { layers?: Array<unknown> })?.layers ?? []);
-  const stackupLayers = stackup?.layers ?? [];
-
-  return {
-    widthMm: (dimensions as { widthMm?: number }).widthMm,
-    heightMm: (dimensions as { heightMm?: number }).heightMm,
-    layerCount: stackup?.totalLayers ?? layerList.length,
-    hasOutline: !!(dimensions as { widthMm?: number }).widthMm,
-    mountingHoleCount: (dimensions as { mountingHoleCount?: number }).mountingHoleCount ?? 0,
-    hasLayerStack: stackupLayers.length > 0,
-    hasNetClasses: false,
-    hasClearanceRules: false,
-    hasKeepoutAreas: false,
-    hasPlacementZones: false,
-    hasFiducials: false,
-    hasTestPads: false,
-    hasHighVoltage: false,
-    manufacturingProcess: undefined,
-    hasQuantity: false,
-  };
+  return (await fetchBoardEvidenceFromBridge(ctx, projectId)).data;
 }
-
 function registerPcbConstraintTools(
   registry: { register: (def: ToolDefinition) => void },
   _config: EnvConfig,
@@ -141,6 +365,8 @@ function registerPcbConstraintTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -156,7 +382,9 @@ function registerPcbConstraintTools(
         passed: z.number(),
         failed: z.number(),
         notApplicable: z.number(),
+        unknown: z.number(),
       }),
+      unknown_checks: z.array(pcbUnknownSchema),
       not_available: z.boolean().optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
@@ -183,6 +411,7 @@ function registerPcbConstraintTools(
           errors: result.errors.map(mapPcbIssue),
           warnings: result.warnings.map(mapPcbIssue),
           summary: result.summary,
+          unknown_checks: result.unknownChecks,
         };
       } catch (err) {
         return {
@@ -190,7 +419,8 @@ function registerPcbConstraintTools(
           valid: false,
           errors: [],
           warnings: [],
-          summary: { totalChecks: 0, passed: 0, failed: 0, notApplicable: 0 },
+          summary: { totalChecks: 0, passed: 0, failed: 0, notApplicable: 0, unknown: 0 },
+          unknown_checks: [],
           not_available: true,
           error: err instanceof Error ? err.message : String(err),
         };
@@ -202,25 +432,30 @@ function registerPcbConstraintTools(
     name: 'easyeda_pcb_production_review',
     title: 'Run PCB production review',
     description:
-      'Run fabrication, assembly, and testability production review rules for PCB handoff. Reports severity-ranked DFM/DFA/DFT findings with actionable remediation before Gerber export or manufacturing submission.',
+      'Review PCB DFM/DFA/DFT findings with optional caller-declared manufacturer process limits. Missing native measurements remain UNKNOWN; no fabrication approval or ordering action.',
     profile: 'core',
     evidence: ['inferred'],
     risk: 'medium',
     confirmWrite: false,
     group: 'pcb-constraints',
-    version: '1.0.0',
+    version: '1.1.0',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
       boardData: pcbBoardDataSchema.optional(),
       gateMode: z.enum(['warn', 'block', 'off']).default('warn'),
+      manufacturerProfile: productionProcessProfileSchema.optional(),
     }),
     outputSchema: z.object({
       project_id: z.string(),
+      native_focus_status: z
+        .enum(['verified', 'unavailable', 'wrong_project', 'changed', 'caller_supplied_unverified'])
+        .optional(),
       passed: z.boolean(),
       blocked: z.boolean(),
       gate_mode: z.string(),
@@ -236,29 +471,45 @@ function registerPcbConstraintTools(
         passed: z.number(),
         failed: z.number(),
         notApplicable: z.number(),
+        unknown: z.number(),
       }),
+      unknown_checks: z.array(pcbUnknownSchema),
       not_available: z.boolean().optional(),
+      manufacturing_profile_review: processProfileReviewSchema.optional(),
+      manufacturing_approval: z.literal(false).optional(),
+      error: z.string().optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
-      const { projectId, boardData, gateMode } = params as {
+      const { projectId, boardData, gateMode, manufacturerProfile } = params as {
         projectId: string;
         boardData?: Partial<PcbConstraintInput>;
         gateMode?: 'warn' | 'block' | 'off';
+        manufacturerProfile?: ManufacturerProfile;
       };
 
       try {
-        const input = boardData
-          ? (boardData as PcbConstraintInput)
-          : await fetchBoardDataFromBridge(ctx, projectId);
+        if (manufacturerProfile !== undefined)
+          productionProcessProfileSchema.parse(manufacturerProfile);
+        const nativeEvidence = await chooseProductionBoardEvidence(ctx, projectId, boardData);
+        const input = nativeEvidence.boardData;
         const result = validatePcbConstraints(input);
         const errors = result.errors.map(mapPcbIssue);
         const warnings = result.warnings.map(mapPcbIssue);
         const mode = gateMode ?? 'warn';
+        const profileReview =
+          manufacturerProfile === undefined
+            ? undefined
+            : reviewManufacturerProfile(manufacturerProfile, input, nativeEvidence.evidenceClass);
+        // Production readiness cannot be called passed while even an advisory
+        // issue remains to be reviewed. The base constraint valid contract
+        // still distinguishes blocking errors from warnings independently.
+        const passed = result.valid && warnings.length === 0 && profileReview === undefined;
 
         return {
           project_id: projectId,
-          passed: result.valid,
-          blocked: mode === 'block' && errors.length > 0,
+          native_focus_status: nativeEvidence.focusStatus,
+          passed,
+          blocked: mode === 'block' && !passed,
           gate_mode: mode,
           severity_counts: {
             errors: errors.length,
@@ -268,6 +519,13 @@ function registerPcbConstraintTools(
           errors,
           warnings,
           summary: result.summary,
+          unknown_checks: result.unknownChecks,
+          ...(profileReview === undefined
+            ? {}
+            : {
+                manufacturing_profile_review: profileReview,
+                manufacturing_approval: false,
+              }),
         };
       } catch (err) {
         return {
@@ -278,7 +536,8 @@ function registerPcbConstraintTools(
           severity_counts: { errors: 0, warnings: 0, total: 0 },
           errors: [],
           warnings: [],
-          summary: { totalChecks: 0, passed: 0, failed: 0, notApplicable: 0 },
+          summary: { totalChecks: 0, passed: 0, failed: 0, notApplicable: 0, unknown: 0 },
+          unknown_checks: [],
           not_available: true,
           error: err instanceof Error ? err.message : String(err),
         };
@@ -300,6 +559,8 @@ function registerPcbConstraintTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),

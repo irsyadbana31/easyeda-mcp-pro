@@ -57,6 +57,9 @@ export function createPcbWriteOperations({
   }
 
   async function addText(params: Record<string, unknown>): Promise<unknown> {
+    // Documented EasyEDA Pro native dimensions work in the browser even when
+    // the extension sandbox does not expose the page's location. Do not infer
+    // defaults from location; preserve explicit caller choices.
     // PCB_PrimitiveString.create was live-confirmed as:
     // create(layer, x, y, text, fontFamily, fontSize, lineWidth, alignMode,
     // rotation, reverse, expansion, mirror, primitiveLock).
@@ -66,10 +69,10 @@ export function createPcbWriteOperations({
       params.x,
       params.y,
       params.text,
-      params.fontFamily ?? 'NotoSansMonoCJKsc-Regular',
-      params.fontSize ?? 1,
-      params.lineWidth ?? 0.15,
-      params.alignMode ?? 0,
+      params.fontFamily ?? 'default',
+      params.fontSize ?? 45,
+      params.lineWidth ?? 6,
+      params.alignMode ?? 3,
       params.rotation ?? 0,
       params.reverse ?? false,
       params.expansion ?? 0,

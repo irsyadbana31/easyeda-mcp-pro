@@ -3,12 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHECKSUM_MANIFEST_NAME, verifyChecksumManifest } from './checksums.mjs';
+import { findPhoneLikeContent } from './marketplace-phone-content.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = resolve(__dirname, '..');
 
-const required = ['dist/index.js', 'extension.json', 'images/logo.png'];
+const marketplaceMedia = [
+  'images/marketplace-native-menu.jpg',
+  'images/marketplace-ai-connections.jpg',
+];
+const required = ['dist/index.js', 'extension.json', 'images/logo.png', ...marketplaceMedia];
 const marketplaceSourceFiles = ['README.md', 'CHANGELOG.md'];
 
 function resolvePathWithinRoot(candidate) {
@@ -49,17 +54,6 @@ function readPngDimensions(path) {
   };
 }
 
-function findPhoneLikeContent(text) {
-  const matches = [];
-  const phoneLikePattern = /(?:\+?\d[\s().:-]*){7,}\d/g;
-  for (const match of text.matchAll(phoneLikePattern)) {
-    const raw = match[0];
-    const digits = raw.replace(/\D/g, '');
-    if (digits.length >= 7) matches.push(raw.trim());
-  }
-  return matches;
-}
-
 let ok = true;
 for (const f of required) {
   const p = join(root, f);
@@ -97,6 +91,38 @@ for (const f of marketplaceSourceFiles) {
       }
     }
   }
+}
+
+// All file paths are fixed, packaged review assets, never user input.
+function verifyMarketplaceJpeg(bytes, media, readme) {
+  if (!readme.includes('](' + media + ')')) {
+    console.error('MARKETPLACE README DOES NOT REFERENCE: ' + media);
+    return false;
+  }
+  if (
+    bytes.length < 4 ||
+    bytes.subarray(0, 2).toString('hex') !== 'ffd8' ||
+    bytes.subarray(-2).toString('hex') !== 'ffd9' ||
+    bytes.length > 150000
+  ) {
+    console.error('INVALID MARKETPLACE JPEG: ' + media);
+    return false;
+  }
+  return true;
+}
+if (ok) {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const nativeMenu = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-native-menu.jpg')),
+    'images/marketplace-native-menu.jpg',
+    readme,
+  );
+  const aiConnections = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-ai-connections.jpg')),
+    'images/marketplace-ai-connections.jpg',
+    readme,
+  );
+  ok = nativeMenu && aiConnections;
 }
 
 const manifestPath = join(root, 'extension.json');
@@ -215,6 +241,7 @@ if (existsSync(packagePath)) {
       'extension.json',
       'dist/index.js',
       'images/logo.png',
+      ...marketplaceMedia,
     ]) {
       if (!listing.includes(packagedFile)) {
         console.error(`PACKAGE MISSING MARKETPLACE FILE: ${packagedFile}`);
@@ -228,12 +255,23 @@ if (existsSync(packagePath)) {
       pythonExecutable,
       trustedPythonArgs([
         '-c',
-        "import sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); files=['README.md','CHANGELOG.md','extension.json','dist/index.js']; print('\\n'.join(z.read(f).decode('utf-8', 'ignore') for f in files))",
+        "import json, sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); files=['README.md','CHANGELOG.md','extension.json','dist/index.js']; print(json.dumps([z.read(f).decode('utf-8') for f in files], ensure_ascii=False))",
         packagePath,
       ]),
       { encoding: 'utf8', maxBuffer: 5 * 1024 * 1024 },
     );
-    const packagePhoneLikeMatches = findPhoneLikeContent(packageContent);
+    const members = ['README.md', 'CHANGELOG.md', 'extension.json', 'dist/index.js'];
+    const contents = JSON.parse(packageContent);
+    if (
+      !Array.isArray(contents) ||
+      contents.length !== members.length ||
+      contents.some((content) => typeof content !== 'string')
+    ) {
+      throw new Error('Invalid packaged text inventory');
+    }
+    const packagePhoneLikeMatches = contents.flatMap((content, index) =>
+      findPhoneLikeContent(content, members[index]),
+    );
     if (packagePhoneLikeMatches.length > 0) {
       console.error('PACKAGE HAS PHONE-LIKE CONTENT');
       for (const match of packagePhoneLikeMatches.slice(0, 10)) console.error(`  ${match}`);

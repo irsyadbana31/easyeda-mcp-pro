@@ -20,9 +20,10 @@ async function writeJson(path: string, value: unknown) {
 async function createCanonicalFixture() {
   const root = await mkdtemp(join(tmpdir(), 'runtime-pin-parity-'));
   temporaryRoots.push(root);
-  const nodeVersion = '24.21.0';
-  const pnpmVersion = '11.28.0';
-  const nodeImage = 'node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1';
+  const nodeVersion = '24.23.0';
+  const pnpmVersion = '11.29.0';
+  const nodeImage =
+    'node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c';
 
   await writeJson(join(root, 'config/runtime-policy.json'), {
     schemaVersion: 2,
@@ -67,7 +68,7 @@ async function createCanonicalFixture() {
   await write(
     join(root, '.github/workflows/ci.yml'),
     `steps:\n` +
-      `  - uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024\n` +
+      `  - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1\n` +
       `    with:\n` +
       `      version: '${pnpmVersion}'\n` +
       `      install: false\n` +
@@ -121,7 +122,7 @@ describe('runtime pin parity', () => {
 
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain(
-      'Runtime pin parity check passed: Node.js 24.21.0; pnpm 11.28.0.',
+      'Runtime pin parity check passed: Node.js 24.23.0; pnpm 11.29.0.',
     );
   });
 
@@ -162,12 +163,55 @@ describe('runtime pin parity', () => {
     const root = await createCanonicalFixture();
     const workflowPath = join(root, '.github/workflows/ci.yml');
     const workflow = await readFile(workflowPath, 'utf8');
-    await writeFile(workflowPath, workflow.replace("      version: '11.28.0'\n", ''), 'utf8');
+    await writeFile(workflowPath, workflow.replace("      version: '11.29.0'\n", ''), 'utf8');
 
     const result = runChecker(root);
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('every pnpm/setup step must pin version 11.28.0');
+    expect(result.stderr).toContain('every pnpm/setup step must pin version 11.29.0');
+  });
+
+  it.each([
+    ['tagless digest', 'node@sha256:'],
+    ['latest tag', 'node:latest@sha256:'],
+    ['wrong patch', 'node:24.18.1-alpine@sha256:'],
+    ['non-Alpine tag', 'node:24.23.0@sha256:'],
+  ])('rejects a %s even when Dockerfile and policy agree', async (_label, replacement) => {
+    const root = await createCanonicalFixture();
+    const policyPath = join(root, 'config/runtime-policy.json');
+    const dockerPath = join(root, 'Dockerfile');
+    for (const path of [policyPath, dockerPath]) {
+      const text = await readFile(path, 'utf8');
+      await writeFile(path, text.replaceAll('node:24.23.0-alpine@sha256:', replacement), 'utf8');
+    }
+    const result = runChecker(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('docker.nodeAlpineImage');
+  });
+
+  it('rejects a tag without an immutable digest', async () => {
+    const root = await createCanonicalFixture();
+    const policyPath = join(root, 'config/runtime-policy.json');
+    const policy = JSON.parse(await readFile(policyPath, 'utf8'));
+    policy.docker.nodeAlpineImage = 'node:24.23.0-alpine';
+    await writeJson(policyPath, policy);
+    const result = runChecker(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('docker.nodeAlpineImage');
+  });
+
+  it('rejects a runner digest different from the builder and policy', async () => {
+    const root = await createCanonicalFixture();
+    const dockerPath = join(root, 'Dockerfile');
+    const text = await readFile(dockerPath, 'utf8');
+    await writeFile(
+      dockerPath,
+      text.replace(/sha256:[0-9a-f]{64} AS runner/, 'sha256:' + 'a'.repeat(64) + ' AS runner'),
+      'utf8',
+    );
+    const result = runChecker(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Dockerfile Node image digest');
   });
 
   it('rejects Node, Docker, and documentation drift with file-specific diagnostics', async () => {
@@ -177,7 +221,7 @@ describe('runtime pin parity', () => {
     const dockerfile = await readFile(dockerPath, 'utf8');
     await writeFile(
       dockerPath,
-      dockerfile.replace('node:24.21.0-alpine', 'node:24.18.1-alpine'),
+      dockerfile.replace('node:24.23.0-alpine', 'node:24.18.1-alpine'),
       'utf8',
     );
     await writeFile(join(root, 'README.md'), 'runtime documentation without exact pins\n', 'utf8');

@@ -92,6 +92,7 @@ function registerCatalogTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       lcscId: z.string().min(1),
@@ -118,14 +119,13 @@ function registerCatalogTools(
         const result = await ingestDeviceFromLcsc(ctx, lcscId);
         let cached = false;
         if (ctx.storage) {
-          ctx.storage.upsertVerifiedDevice({
+          cached = ctx.storage.upsertVerifiedDevice({
             lcscId: result.entry.lcsc ?? lcscId,
             entryJson: JSON.stringify(result.entry),
             status: result.status,
             errorCount: result.validation.errors.length,
             warningCount: result.validation.warnings.length,
           });
-          cached = true;
         }
         return {
           lcsc_id: result.entry.lcsc ?? lcscId,
@@ -176,6 +176,8 @@ function registerCatalogTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       status: z.enum(['resolved', 'partial', 'unresolved']).optional(),

@@ -32,6 +32,22 @@ function makeInput(overrides: Partial<PcbConstraintInput> = {}): PcbConstraintIn
     hasHighVoltage: false,
     manufacturingProcess: 'standard',
     hasQuantity: true,
+    hasDrillFile: true,
+    copperToEdgeViolationCount: 0,
+    minDrillMm: 0.3,
+    minAnnularRingMm: 0.15,
+    solderMaskSliverViolationCount: 0,
+    silkscreenOverPadCount: 0,
+    smtComponentCount: 4,
+    fiducialCount: 3,
+    toolingHoleCount: 2,
+    polarizedComponentCount: 0,
+    polarityMarkCount: 0,
+    componentSpacingViolationCount: 0,
+    criticalNetNames: [],
+    testPointNets: [],
+    requiresProgrammingHeader: false,
+    hasFabricationNotes: true,
     ...overrides,
   };
 }
@@ -52,11 +68,43 @@ describe('validatePcbConstraints', () => {
     expect(result.errors[0].code).toBe(PcbConstraintCodeMap.MISSING_BOARD_OUTLINE.code);
   });
 
-  it('returns valid=false when layer count exceeds 2 without stackup', () => {
+  it('keeps multi-layer count validation unknown without independent stackup count', () => {
     const result = validatePcbConstraints(makeInput({ layerCount: 4, hasLayerStack: false }));
     expect(result.valid).toBe(false);
-    expect(result.errors.length).toBeGreaterThanOrEqual(1);
-    expect(result.errors[0].code).toBe(PcbConstraintCodeMap.LAYER_COUNT_MISMATCH.code);
+    expect(result.errors).toEqual([]);
+    expect(result.unknownChecks).toContainEqual({
+      area: 'Layer count',
+      missingFields: ['stackupCopperLayerCount'],
+    });
+  });
+
+  it('detects only real, independently evidenced layer count mismatches', () => {
+    const mismatch = validatePcbConstraints(
+      makeInput({ layerCount: 6, stackupCopperLayerCount: 4 }),
+    );
+    expect(mismatch.errors).toContainEqual(
+      expect.objectContaining({ code: 'PCB_LAYER_COUNT_MISMATCH', severity: 'error' }),
+    );
+    const matching = validatePcbConstraints(
+      makeInput({ layerCount: 6, stackupCopperLayerCount: 6 }),
+    );
+    expect(matching.errors).toEqual([]);
+    expect(matching.unknownChecks.some((issue) => issue.area === 'Layer count')).toBe(false);
+  });
+
+  it('does not invent a layer-count mismatch for six-layer boards without EasyEDA stackup', () => {
+    const result = validatePcbConstraints(makeInput({ layerCount: 6, hasLayerStack: false }));
+    expect(result.errors).not.toContainEqual(
+      expect.objectContaining({ code: 'PCB_LAYER_COUNT_MISMATCH' }),
+    );
+    expect(result.warnings).toContainEqual(
+      expect.objectContaining({ code: 'PCB_MISSING_STACKUP', severity: 'warning' }),
+    );
+    expect(result.unknownChecks).toContainEqual({
+      area: 'Layer count',
+      missingFields: ['stackupCopperLayerCount'],
+    });
+    expect(result.valid).toBe(false);
   });
 
   it('returns valid=true with only missing stackup warning for 2-layer board', () => {
@@ -85,6 +133,67 @@ describe('validatePcbConstraints', () => {
   });
 });
 
+describe('unknown evidence and rule accounting', () => {
+  it.each([
+    ['widthMm', 0],
+    ['heightMm', 0],
+    ['widthMm', -1],
+    ['heightMm', Number.POSITIVE_INFINITY],
+  ] as const)('treats nonpositive or nonfinite %s=%s as unavailable dimensions', (field, value) => {
+    const result = validatePcbConstraints(makeInput({ [field]: value }));
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).not.toContainEqual(
+      expect.objectContaining({ code: 'PCB_OUTLINE_TOO_SMALL' }),
+    );
+    expect(result.unknownChecks).toContainEqual({
+      area: 'Board dimensions',
+      missingFields: [field],
+    });
+    expect(buildConstraintReport(makeInput({ [field]: value }), result).verdict).toBe(
+      'needs-review',
+    );
+  });
+
+  it('never labels an entirely unknown board as passed', () => {
+    const result = validatePcbConstraints({});
+    expect(result.valid).toBe(false);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.summary.unknown).toBeGreaterThan(15);
+    expect(result.summary.passed).toBe(0);
+    expect(
+      result.summary.passed +
+        result.summary.failed +
+        result.summary.notApplicable +
+        result.summary.unknown,
+    ).toBe(23);
+    const report = buildConstraintReport({}, result);
+    expect(report.verdict).toBe('needs-review');
+    expect(
+      report.checked.some((item) => item.status === 'unknown' && item.area === 'Board outline'),
+    ).toBe(true);
+    expect(report.manualReviewRequired.some((item) => item.area === 'Board outline')).toBe(true);
+  });
+
+  it('distinguishes known negative evidence from an unavailable property', () => {
+    const missing = validatePcbConstraints(makeInput({ hasOutline: false }));
+    const unknown = validatePcbConstraints(makeInput({ hasOutline: undefined }));
+    expect(missing.errors.some((item) => item.code === 'PCB_MISSING_OUTLINE')).toBe(true);
+    expect(unknown.errors.some((item) => item.code === 'PCB_MISSING_OUTLINE')).toBe(false);
+    expect(unknown.unknownChecks.some((item) => item.area === 'Board outline')).toBe(true);
+  });
+
+  it('skips inapplicable rules rather than passing them', () => {
+    const result = validatePcbConstraints(
+      makeInput({ hasHighVoltage: false, requiresProgrammingHeader: false, criticalNetNames: [] }),
+    );
+    expect(result.valid).toBe(true);
+    expect(result.summary.notApplicable).toBeGreaterThan(0);
+    expect(result.summary.unknown).toBe(0);
+  });
+});
+
 // ── Structural errors ──────────────────────────────────────────────────────
 
 describe('structural errors', () => {
@@ -98,8 +207,8 @@ describe('structural errors', () => {
     expect(err!.remediationHint).toBeTruthy();
   });
 
-  it('rejects mismatched layer count', () => {
-    const result = validatePcbConstraints(makeInput({ layerCount: 4, hasLayerStack: false }));
+  it('rejects independently evidenced mismatched copper-layer counts', () => {
+    const result = validatePcbConstraints(makeInput({ layerCount: 4, stackupCopperLayerCount: 6 }));
     const err = result.errors.find(
       (e) => e.code === PcbConstraintCodeMap.LAYER_COUNT_MISMATCH.code,
     );
@@ -130,6 +239,51 @@ describe('warnings', () => {
     expect(warn!.severity).toBe('warning');
   });
 
+  it('does not treat unknown net-class or clearance evidence as confirmed absence', () => {
+    const result = validatePcbConstraints(
+      makeInput({ hasNetClasses: undefined, hasClearanceRules: true }),
+    );
+    expect(
+      result.warnings.some((item) => item.code === PcbConstraintCodeMap.NO_NET_CLASSES.code),
+    ).toBe(false);
+    expect(result.unknownChecks.some((item) => item.area === 'Net classes')).toBe(true);
+    expect(result.unknownChecks.some((item) => item.area === 'Clearance rules')).toBe(false);
+  });
+
+  it('does not turn unknown manufacturing and assembly metadata into missing-data warnings', () => {
+    const result = validatePcbConstraints(
+      makeInput({
+        manufacturingProcess: undefined,
+        hasQuantity: undefined,
+        hasFiducials: undefined,
+        mountingHoleCount: 4,
+      }),
+    );
+    expect(
+      result.warnings.filter(
+        (item) => item.code === PcbConstraintCodeMap.MANUFACTURING_OPTIONS_WARNING.code,
+      ),
+    ).toHaveLength(0);
+    expect(
+      result.warnings.some((item) => item.code === PcbConstraintCodeMap.NO_FIDUCIALS.code),
+    ).toBe(false);
+    expect(result.unknownChecks.some((item) => item.area === 'Manufacturing constraints')).toBe(
+      true,
+    );
+    expect(result.unknownChecks.some((item) => item.area === 'Fiducials')).toBe(true);
+  });
+
+  it('warns only for explicitly empty manufacturing process and absent quantity', () => {
+    const result = validatePcbConstraints(
+      makeInput({ manufacturingProcess: '', hasQuantity: false }),
+    );
+    expect(
+      result.warnings.filter(
+        (item) => item.code === PcbConstraintCodeMap.MANUFACTURING_OPTIONS_WARNING.code,
+      ),
+    ).toHaveLength(2);
+  });
+
   it('warns when no clearance rules defined', () => {
     const result = validatePcbConstraints(makeInput({ hasClearanceRules: false }));
     const warn = result.warnings.find(
@@ -142,6 +296,25 @@ describe('warnings', () => {
     const result = validatePcbConstraints(makeInput({ hasKeepoutAreas: false }));
     const warn = result.warnings.find((w) => w.code === PcbConstraintCodeMap.NO_KEEPOUT_AREAS.code);
     expect(warn).toBeDefined();
+  });
+
+  it('does not block a high-voltage board solely because net-class evidence is unknown', () => {
+    const result = validatePcbConstraints(
+      makeInput({ hasHighVoltage: true, hasClearanceRules: true, hasNetClasses: undefined }),
+    );
+    expect(
+      result.errors.some((item) => item.code === PcbConstraintCodeMap.HIGH_VOLTAGE_CLEARANCE.code),
+    ).toBe(false);
+    expect(result.unknownChecks.some((item) => item.area === 'High-voltage clearance')).toBe(true);
+  });
+
+  it('does not treat unknown keepout or placement-zone evidence as absence', () => {
+    const result = validatePcbConstraints(
+      makeInput({ hasPlacementZones: true, hasKeepoutAreas: undefined }),
+    );
+    expect(
+      result.warnings.some((item) => item.code === PcbConstraintCodeMap.NO_KEEPOUT_AREAS.code),
+    ).toBe(false);
   });
 
   it('warns when no placement zones defined', () => {
@@ -172,12 +345,19 @@ describe('warnings', () => {
     expect(warn).toBeDefined();
   });
 
-  it('warns when manufacturing process is unspecified', () => {
+  it('reports UNKNOWN rather than an invented missing-process warning', () => {
     const result = validatePcbConstraints(makeInput({ manufacturingProcess: undefined }));
-    const warn = result.warnings.find(
-      (w) => w.code === PcbConstraintCodeMap.MANUFACTURING_OPTIONS_WARNING.code,
+    expect(result.valid).toBe(false);
+    expect(
+      result.warnings.some(
+        (issue) => issue.code === PcbConstraintCodeMap.MANUFACTURING_OPTIONS_WARNING.code,
+      ),
+    ).toBe(false);
+    expect(result.unknownChecks).toEqual(
+      expect.arrayContaining([
+        { area: 'Manufacturing constraints', missingFields: ['manufacturingProcess'] },
+      ]),
     );
-    expect(warn).toBeDefined();
   });
 });
 
@@ -238,6 +418,49 @@ describe('production review rules', () => {
     expect(result.warnings.some((w) => w.code === 'PCB_COMPONENT_SPACING_VIOLATION')).toBe(true);
   });
 
+  it('rejects impossible polarized-component mark inventories as UNKNOWN', () => {
+    const invalidCounts = [
+      { polarizedComponentCount: 1, polarityMarkCount: 2 },
+      { polarizedComponentCount: 0, polarityMarkCount: 1 },
+      { polarizedComponentCount: 4, polarityMarkCount: 7 },
+    ];
+    for (const counts of invalidCounts) {
+      const result = validatePcbConstraints(makeInput(counts));
+      expect(result.unknownChecks).toContainEqual({
+        area: 'Polarity marks',
+        missingFields: ['polarizedComponentCount', 'polarityMarkCount'],
+      });
+      expect(result.valid).toBe(false);
+      expect(result.warnings.some((w) => w.code === 'PCB_POLARITY_MARK_MISSING')).toBe(false);
+      expect(result.summary.unknown).toBeGreaterThan(0);
+    }
+    const incomplete = validatePcbConstraints(
+      makeInput({
+        polarizedComponentCount: 4,
+        polarityMarkCount: undefined,
+      }),
+    );
+    expect(incomplete.unknownChecks).toContainEqual({
+      area: 'Polarity marks',
+      missingFields: ['polarityMarkCount'],
+    });
+    const lower = validatePcbConstraints(
+      makeInput({
+        polarizedComponentCount: 4,
+        polarityMarkCount: 3,
+      }),
+    );
+    expect(lower.warnings.some((w) => w.code === 'PCB_POLARITY_MARK_MISSING')).toBe(true);
+    const equal = validatePcbConstraints(
+      makeInput({
+        polarizedComponentCount: 4,
+        polarityMarkCount: 4,
+      }),
+    );
+    expect(equal.unknownChecks.some((c) => c.area === 'Polarity marks')).toBe(false);
+    expect(equal.warnings.some((w) => w.code === 'PCB_POLARITY_MARK_MISSING')).toBe(false);
+  });
+
   it('warns when critical nets lack testpoint coverage', () => {
     const result = validatePcbConstraints(
       makeInput({
@@ -248,6 +471,48 @@ describe('production review rules', () => {
     const warn = result.warnings.find((w) => w.code === 'PCB_TESTPOINT_COVERAGE_LOW');
     expect(warn).toBeDefined();
     expect(warn!.details?.missingCriticalNets).toEqual(['RESET', 'SWDIO', 'SWCLK']);
+  });
+
+  it('matches native test-point nets exactly instead of folding case', () => {
+    const mismatch = validatePcbConstraints(
+      makeInput({ criticalNetNames: ['IO', 'GND'], testPointNets: ['io', 'GND'] }),
+    );
+    const warning = mismatch.warnings.find((w) => w.code === 'PCB_TESTPOINT_COVERAGE_LOW');
+    expect(warning).toBeDefined();
+    expect(warning?.details).toMatchObject({
+      coverageRatio: 0.5,
+      missingCriticalNets: ['IO'],
+    });
+    expect(mismatch.summary.failed).toBeGreaterThan(0);
+    const exact = validatePcbConstraints(
+      makeInput({ criticalNetNames: ['IO', 'GND'], testPointNets: ['IO', 'GND', 'GND'] }),
+    );
+    expect(exact.warnings.some((w) => w.code === 'PCB_TESTPOINT_COVERAGE_LOW')).toBe(false);
+    expect(exact.unknownChecks.some((item) => item.area === 'Testpoint coverage')).toBe(false);
+  });
+
+  it('fails closed for malformed or duplicate critical-net inventories', () => {
+    const variants: Array<Pick<PcbConstraintInput, 'criticalNetNames' | 'testPointNets'>> = [
+      { criticalNetNames: ['IO '], testPointNets: ['IO'] },
+      { criticalNetNames: ['IO'], testPointNets: [' IO'] },
+      { criticalNetNames: ['IO', ''], testPointNets: ['IO'] },
+      { criticalNetNames: ['IO'], testPointNets: [''] },
+      { criticalNetNames: ['IO', 'io'], testPointNets: ['IO'] },
+      { criticalNetNames: ['IO', 'IO'], testPointNets: ['IO'] },
+      { criticalNetNames: ['IO', 'GND'], testPointNets: ['IO', 'io', 'GND'] },
+      { criticalNetNames: ['IO', 'GND'], testPointNets: ['io', 'IO'] },
+    ];
+    for (const entry of variants) {
+      const result = validatePcbConstraints(makeInput(entry));
+      expect(result.unknownChecks).toContainEqual({
+        area: 'Testpoint coverage',
+        missingFields: ['criticalNetNames', 'testPointNets'],
+      });
+      expect(result.warnings.some((item) => item.code === 'PCB_TESTPOINT_COVERAGE_LOW')).toBe(
+        false,
+      );
+      expect(result.valid).toBe(false);
+    }
   });
 
   it('rejects missing programming/debug header when required', () => {
@@ -320,9 +585,12 @@ describe('validation summary', () => {
       makeInput({ hasOutline: false, hasLayerStack: false, layerCount: 0 }),
     );
     expect(result.summary.totalChecks).toBeGreaterThan(0);
-    expect(result.summary.passed + result.summary.failed + result.summary.notApplicable).toBe(
-      result.summary.totalChecks,
-    );
+    expect(
+      result.summary.passed +
+        result.summary.failed +
+        result.summary.notApplicable +
+        result.summary.unknown,
+    ).toBe(result.summary.totalChecks);
   });
 
   it('shows passed > 0 for a complete design', () => {
@@ -393,10 +661,10 @@ describe('fromPcbIntent', () => {
       highVoltage: undefined,
     };
     const input = fromPcbIntent(intent);
-    expect(input.hasOutline).toBe(false);
-    expect(input.hasLayerStack).toBe(false);
-    expect(input.mountingHoleCount).toBe(0);
-    expect(input.hasHighVoltage).toBe(false);
+    expect(input.hasOutline).toBeUndefined();
+    expect(input.hasLayerStack).toBeUndefined();
+    expect(input.mountingHoleCount).toBeUndefined();
+    expect(input.hasHighVoltage).toBeUndefined();
   });
 
   it('converts a populated PcbIntent correctly', () => {
@@ -506,9 +774,11 @@ describe('PcbConstraintCodeMap', () => {
 // ── fromPcbIntent edge cases ──────────────────────────────────────────────
 
 describe('fromPcbIntent edge cases', () => {
-  it('handles nullish mounting holes', () => {
+  it('does not invent mounting holes, manufacturing details or high-voltage classification', () => {
     const input = fromPcbIntent({} as Parameters<typeof fromPcbIntent>[0]);
-    expect(input.mountingHoleCount).toBe(0);
+    expect(input.mountingHoleCount).toBeUndefined();
+    expect(input.hasQuantity).toBeUndefined();
+    expect(input.hasHighVoltage).toBeUndefined();
   });
 
   it('handles empty arrays', () => {

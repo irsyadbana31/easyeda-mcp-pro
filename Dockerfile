@@ -1,15 +1,17 @@
 # ── Multi-stage Build Stage ───────────────────────────────────
-# node:24.21.0-alpine
-FROM node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS builder
+# node:24.23.0-alpine
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS builder
 
 # Enable corepack for pnpm
-RUN corepack enable && corepack prepare pnpm@11.28.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.29.0 --activate
 
 WORKDIR /app
 
 # Copy root workspace and package manifests
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY easyeda-bridge-extension/package.json ./easyeda-bridge-extension/
+# Provide the reviewed first-party picomatch fork before frozen dependency installation.
+COPY vendor/picomatch/ ./vendor/picomatch/
 COPY config/runtime-policy.json ./config/runtime-policy.json
 COPY scripts/check-runtime.mjs ./scripts/check-runtime.mjs
 
@@ -22,6 +24,8 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 # Copy tsconfig and source directories
 COPY tsconfig.json tsconfig.build.json ./
 COPY scripts/ ./scripts/
+COPY apps/ ./apps/
+COPY skills/ ./skills/
 COPY src/ ./src/
 COPY easyeda-bridge-extension/ ./easyeda-bridge-extension/
 
@@ -35,8 +39,8 @@ RUN pnpm build:extension
 RUN pnpm --filter easyeda-mcp-pro deploy --legacy --prod --frozen-lockfile /prod
 
 # ── Production Runner Stage ────────────────────────────────────
-# node:24.21.0-alpine
-FROM node@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS runner
+# node:24.23.0-alpine
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS runner
 
 WORKDIR /app
 
@@ -52,17 +56,20 @@ ENV ALLOWED_ORIGINS=
 COPY --from=builder --chown=node:node /prod ./
 
 # Keep the immutable Node base image while retaining explicit reviewed Alpine
-# OpenSSL package versions. The 24.21.0 base already contains 3.5.8-r0; keeping
-# the package pins makes later rebuilds fail rather than silently drift.
+# security package versions. Keep the reviewed OpenSSL and BusyBox package
+# pins; the build must fail rather than silently drift if they become unavailable.
 # The production process invokes Node directly and never needs npm, npx, or
 # corepack. Remove package-manager payloads from the runtime stage to reduce
 # image size and eliminate vulnerabilities in tooling that is not executed.
-# WORKDIR created /app while still root; hand ownership to "node" so the app
-# can create its runtime DATA_DIR (.easyeda-mcp-pro/) under it at startup.
-RUN apk add --no-cache --upgrade libcrypto3=3.5.8-r0 libssl3=3.5.8-r0 \
+# Cloud's dedicated named volume mounts at /app/data. Pre-create this path
+# with the runtime user's ownership before Docker's first empty-volume copy-up.
+# Local installs keep their existing DATA_DIR and do not use the Cloud mount.
+# Coolify's in-container HTTP health check also needs wget (BusyBox in Alpine).
+RUN apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+    busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
-    && chown node:node /app
+    && mkdir -p /app/data     && chown node:node /app /app/data     && chmod 0700 /app/data     && command -v wget >/dev/null
 
 USER node
 

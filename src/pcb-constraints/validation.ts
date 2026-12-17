@@ -43,8 +43,20 @@ const MIN_SMT_FIDUCIAL_COUNT = 3;
 const MIN_TOOLING_HOLE_COUNT = 2;
 const MIN_TESTPOINT_COVERAGE_RATIO = 0.8;
 
-function normalizedNetName(name: string): string {
-  return name.trim().toUpperCase();
+/** Exact net names are identities. An incomplete or ambiguous caller
+ * inventory cannot establish physical test-point coverage.
+ */
+function ambiguousTestpointInventory(input: PcbConstraintInput): boolean {
+  const required = input.criticalNetNames ?? [];
+  const observed = input.testPointNets ?? [];
+  return (
+    [...required, ...observed].some((name) => !name || name.trim() !== name) ||
+    new Set(required.map((name) => name.toUpperCase())).size !== required.length ||
+    // Duplicate test pads for the same exact net are legitimate. Two
+    // different spellings that collide case-insensitively are not identities
+    // we can resolve from this caller-declared inventory alone.
+    new Set(observed.map((name) => name.toUpperCase())).size !== new Set(observed).size
+  );
 }
 
 // ── Rule: missing board outline ────────────────────────────────────────────
@@ -52,7 +64,7 @@ function normalizedNetName(name: string): string {
 function checkMissingOutline(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasOutline) {
+  if (input.hasOutline === false) {
     issues.push(
       pcbError('PCB_MISSING_OUTLINE', 'Board outline is not defined', {
         remediationHint:
@@ -105,7 +117,7 @@ function checkOutlineTooSmall(input: PcbConstraintInput): PcbConstraintIssue[] {
 function checkMissingStackup(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasLayerStack) {
+  if (input.hasLayerStack === false) {
     issues.push(
       pcbWarning('PCB_MISSING_STACKUP', 'Detailed layer stackup is not defined', {
         remediationHint:
@@ -120,26 +132,30 @@ function checkMissingStackup(input: PcbConstraintInput): PcbConstraintIssue[] {
 
 // ── Rule: layer count mismatch ─────────────────────────────────────────────
 
-const MAX_LAYERS_WITHOUT_STACKUP = 2;
-
 function checkLayerCountMismatch(input: PcbConstraintInput): PcbConstraintIssue[] {
-  const issues: PcbConstraintIssue[] = [];
-
-  if (input.layerCount && input.layerCount > MAX_LAYERS_WITHOUT_STACKUP && !input.hasLayerStack) {
-    issues.push(
-      pcbError(
-        'PCB_LAYER_COUNT_MISMATCH',
-        `Board has ${input.layerCount} layers but no detailed stackup is defined`,
-        {
-          remediationHint:
-            'For boards with more than 2 layers, a complete layer stackup is required for fabrication',
-          details: { layerCount: input.layerCount },
-        },
-      ),
-    );
+  if (
+    input.layerCount === undefined ||
+    input.stackupCopperLayerCount === undefined ||
+    input.layerCount === input.stackupCopperLayerCount
+  ) {
+    return [];
   }
-
-  return issues;
+  // Missing manufacturer-controlled stackup is unverified, not a mismatch.
+  // Only two independently observed copper-layer counts can contradict.
+  return [
+    pcbError(
+      'PCB_LAYER_COUNT_MISMATCH',
+      `Board has ${input.layerCount} copper layers, but the supplied stackup defines ${input.stackupCopperLayerCount}`,
+      {
+        remediationHint:
+          'Reconcile the board copper-layer count with the documented manufacturing stackup.',
+        details: {
+          layerCount: input.layerCount,
+          stackupCopperLayerCount: input.stackupCopperLayerCount,
+        },
+      },
+    ),
+  ];
 }
 
 // ── Rule: missing mounting holes ───────────────────────────────────────────
@@ -164,7 +180,7 @@ function checkMissingMountingHoles(input: PcbConstraintInput): PcbConstraintIssu
 function checkMissingNetClasses(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasNetClasses) {
+  if (input.hasNetClasses === false) {
     issues.push(
       pcbWarning('PCB_MISSING_NET_CLASSES', 'No net classes with routing rules are defined', {
         remediationHint:
@@ -181,7 +197,7 @@ function checkMissingNetClasses(input: PcbConstraintInput): PcbConstraintIssue[]
 function checkInvalidClearance(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (input.hasNetClasses && !input.hasClearanceRules) {
+  if (input.hasNetClasses === true && input.hasClearanceRules === false) {
     issues.push(
       pcbWarning(
         'PCB_INVALID_CLEARANCE',
@@ -202,7 +218,7 @@ function checkInvalidClearance(input: PcbConstraintInput): PcbConstraintIssue[] 
 function checkKeepoutAreas(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasKeepoutAreas && input.hasPlacementZones) {
+  if (input.hasKeepoutAreas === false && input.hasPlacementZones === true) {
     issues.push(
       pcbWarning(
         'PCB_KEEPOUT_VIOLATION',
@@ -223,7 +239,7 @@ function checkKeepoutAreas(input: PcbConstraintInput): PcbConstraintIssue[] {
 function checkMissingPlacementZones(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasPlacementZones && input.layerCount && input.layerCount > 1) {
+  if (input.hasPlacementZones === false && input.layerCount && input.layerCount > 1) {
     issues.push(
       pcbWarning(
         'PCB_MISSING_PLACEMENT_ZONES',
@@ -244,7 +260,7 @@ function checkMissingPlacementZones(input: PcbConstraintInput): PcbConstraintIss
 function checkMissingManufacturingConstraints(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.manufacturingProcess) {
+  if (input.manufacturingProcess === '') {
     issues.push(
       pcbWarning(
         'PCB_MISSING_MANUFACTURING_CONSTRAINTS',
@@ -257,7 +273,7 @@ function checkMissingManufacturingConstraints(input: PcbConstraintInput): PcbCon
     );
   }
 
-  if (!input.hasQuantity) {
+  if (input.hasQuantity === false) {
     issues.push(
       pcbWarning('PCB_MISSING_MANUFACTURING_CONSTRAINTS', 'Production quantity is not specified', {
         remediationHint:
@@ -274,7 +290,7 @@ function checkMissingManufacturingConstraints(input: PcbConstraintInput): PcbCon
 function checkFiducials(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (!input.hasFiducials && input.mountingHoleCount && input.mountingHoleCount > 0) {
+  if (input.hasFiducials === false && input.mountingHoleCount && input.mountingHoleCount > 0) {
     issues.push(
       pcbWarning('PCB_FIDUCIAL_REQUIRED', 'No fiducial marks defined for SMT assembly', {
         remediationHint:
@@ -291,7 +307,10 @@ function checkFiducials(input: PcbConstraintInput): PcbConstraintIssue[] {
 function checkHighVoltageClearance(input: PcbConstraintInput): PcbConstraintIssue[] {
   const issues: PcbConstraintIssue[] = [];
 
-  if (input.hasHighVoltage && (!input.hasClearanceRules || !input.hasNetClasses)) {
+  if (
+    input.hasHighVoltage === true &&
+    (input.hasClearanceRules === false || input.hasNetClasses === false)
+  ) {
     issues.push(
       pcbError(
         'PCB_HIGH_VOLTAGE_CLEARANCE',
@@ -524,9 +543,10 @@ function checkComponentSpacing(input: PcbConstraintInput): PcbConstraintIssue[] 
 // ── Production review: testpoint coverage ──────────────────────────────────
 
 function checkTestpointCoverage(input: PcbConstraintInput): PcbConstraintIssue[] {
-  const criticalNets = [...new Set((input.criticalNetNames ?? []).map(normalizedNetName))];
+  const criticalNets = input.criticalNetNames ?? [];
   if (criticalNets.length === 0) return [];
-  const testPointNets = new Set((input.testPointNets ?? []).map(normalizedNetName));
+  // This rule runs only for unambiguous inventories (see evidence gate).
+  const testPointNets = new Set(input.testPointNets ?? []);
   const missing = criticalNets.filter((net) => !testPointNets.has(net));
   const coverage = (criticalNets.length - missing.length) / criticalNets.length;
 
@@ -585,6 +605,143 @@ function checkFabricationNotes(input: PcbConstraintInput): PcbConstraintIssue[] 
 // ── Combine helper ─────────────────────────────────────────────────────────
 
 type RuleFn = (input: PcbConstraintInput) => PcbConstraintIssue[];
+type InputField = keyof PcbConstraintInput;
+
+/** Evidence required to make a claim about a rule. Not applicable is not a pass. */
+interface RuleEvidence {
+  area: string;
+  fields: (input: PcbConstraintInput) => InputField[];
+  /** Present but ambiguous source fields also require explicit review. */
+  invalid?: (input: PcbConstraintInput) => InputField[];
+  skip?: (input: PcbConstraintInput) => boolean;
+}
+
+const fields =
+  (...required: InputField[]) =>
+  () =>
+    required;
+const RULE_EVIDENCE: RuleEvidence[] = [
+  { area: 'Board outline', fields: fields('hasOutline') },
+  {
+    area: 'Board dimensions',
+    fields: fields('widthMm', 'heightMm'),
+    // Zero canvas extents, negative and nonfinite values are not fabricated
+    // board measurements. Keep them UNKNOWN rather than counting a rule pass.
+    invalid: (i) =>
+      i.hasOutline === false
+        ? []
+        : (['widthMm', 'heightMm'] as const).filter(
+            (field) =>
+              i[field] !== undefined &&
+              (typeof i[field] !== 'number' || !Number.isFinite(i[field]) || i[field] <= 0),
+          ),
+    skip: (i) => i.hasOutline === false,
+  },
+  { area: 'Layer stackup', fields: fields('hasLayerStack') },
+  {
+    area: 'Layer count',
+    fields: (i) =>
+      (i.layerCount === undefined || i.layerCount <= 2) && i.stackupCopperLayerCount === undefined
+        ? ['layerCount']
+        : ['layerCount', 'stackupCopperLayerCount'],
+    skip: (i) =>
+      i.layerCount !== undefined && i.layerCount <= 2 && i.stackupCopperLayerCount === undefined,
+  },
+  { area: 'Mounting holes', fields: fields('mountingHoleCount') },
+  { area: 'Net classes', fields: fields('hasNetClasses') },
+  { area: 'Clearance rules', fields: fields('hasClearanceRules') },
+  {
+    area: 'Keepout areas',
+    fields: (i) =>
+      i.hasPlacementZones === true
+        ? ['hasPlacementZones', 'hasKeepoutAreas']
+        : ['hasPlacementZones'],
+    skip: (i) => i.hasPlacementZones === false,
+  },
+  {
+    area: 'Placement zones',
+    fields: (i) =>
+      i.layerCount !== undefined && i.layerCount <= 1
+        ? ['layerCount']
+        : ['layerCount', 'hasPlacementZones'],
+    skip: (i) => i.layerCount !== undefined && i.layerCount <= 1,
+  },
+  { area: 'Manufacturing constraints', fields: fields('manufacturingProcess', 'hasQuantity') },
+  {
+    area: 'Fiducials',
+    fields: fields('hasFiducials', 'mountingHoleCount'),
+    skip: (i) => i.mountingHoleCount === 0,
+  },
+  {
+    area: 'High-voltage clearance',
+    fields: (i) =>
+      i.hasHighVoltage === true
+        ? ['hasHighVoltage', 'hasClearanceRules', 'hasNetClasses']
+        : ['hasHighVoltage'],
+    skip: (i) => i.hasHighVoltage === false,
+  },
+  { area: 'Drill file', fields: fields('hasDrillFile') },
+  {
+    area: 'Copper-to-edge clearance',
+    fields: (i) =>
+      i.copperToEdgeViolationCount !== undefined
+        ? ['copperToEdgeViolationCount']
+        : ['minCopperToEdgeMm'],
+  },
+  { area: 'Drill and annular ring', fields: fields('minDrillMm', 'minAnnularRingMm') },
+  {
+    area: 'Soldermask sliver',
+    fields: (i) =>
+      i.solderMaskSliverViolationCount !== undefined
+        ? ['solderMaskSliverViolationCount']
+        : ['minSolderMaskSliverMm'],
+  },
+  { area: 'Silkscreen over pads', fields: fields('silkscreenOverPadCount') },
+  {
+    area: 'Assembly alignment',
+    fields: (i) =>
+      i.smtComponentCount === 0
+        ? ['smtComponentCount']
+        : ['smtComponentCount', 'fiducialCount', 'toolingHoleCount'],
+    skip: (i) => i.smtComponentCount === 0,
+  },
+  {
+    area: 'Polarity marks',
+    fields: (i) =>
+      i.polarizedComponentCount === 0
+        ? ['polarizedComponentCount']
+        : ['polarizedComponentCount', 'polarityMarkCount'],
+    // Each claimed mark must belong to a distinct polarized component.
+    // Counts above the inventory cannot establish coverage, including
+    // the declared zero-polarized-component case.
+    invalid: (i) =>
+      i.polarizedComponentCount !== undefined &&
+      i.polarityMarkCount !== undefined &&
+      i.polarityMarkCount > i.polarizedComponentCount
+        ? ['polarizedComponentCount', 'polarityMarkCount']
+        : [],
+    skip: (i) => i.polarizedComponentCount === 0,
+  },
+  { area: 'Component spacing', fields: fields('componentSpacingViolationCount') },
+  {
+    area: 'Testpoint coverage',
+    fields: (i) =>
+      i.criticalNetNames?.length === 0
+        ? ['criticalNetNames']
+        : ['criticalNetNames', 'testPointNets'],
+    invalid: (i) => (ambiguousTestpointInventory(i) ? ['criticalNetNames', 'testPointNets'] : []),
+    skip: (i) => i.criticalNetNames?.length === 0,
+  },
+  {
+    area: 'Programming access',
+    fields: (i) =>
+      i.requiresProgrammingHeader === false
+        ? ['requiresProgrammingHeader']
+        : ['requiresProgrammingHeader', 'hasProgrammingHeader'],
+    skip: (i) => i.requiresProgrammingHeader === false,
+  },
+  { area: 'Fabrication notes', fields: fields('hasFabricationNotes') },
+];
 
 const RULES: RuleFn[] = [
   checkMissingOutline,
@@ -621,7 +778,7 @@ const RULES: RuleFn[] = [
  *   1. Missing outline         — error  if board outline is not defined
  *   2. Outline too small       — warning if dimensions are below 5mm
  *   3. Missing stackup         — warning if no detailed layer stack
- *   4. Layer count mismatch    — error  if >2 layers without stackup
+ *   4. Layer count mismatch    — error only when independently observed counts disagree
  *   5. Missing mounting holes  — warning if zero mounting holes
  *   6. Missing net classes     — warning if no routing rules
  *   7. Invalid clearance       — warning if net classes but no clearance rules
@@ -646,36 +803,49 @@ export function validatePcbConstraints(input: PcbConstraintInput): PcbConstraint
   const errors: PcbConstraintIssue[] = [];
   const warnings: PcbConstraintIssue[] = [];
   let passed = 0;
+  let failed = 0;
+  let notApplicable = 0;
+  const unknownChecks: PcbConstraintResult['unknownChecks'] = [];
 
-  for (const rule of RULES) {
+  for (const [index, rule] of RULES.entries()) {
+    const evidence = RULE_EVIDENCE[index];
+    if (!evidence) throw new Error(`Missing evidence contract for PCB rule ${index}`);
+    const missing = evidence
+      .fields(input)
+      .filter((field) => input[field] === undefined || input[field] === null);
+    if (missing.length === 0) missing.push(...(evidence.invalid?.(input) ?? []));
+    if (missing.length > 0) {
+      unknownChecks.push({ area: evidence.area, missingFields: [...new Set(missing)] });
+      continue;
+    }
+    if (evidence.skip?.(input)) {
+      notApplicable++;
+      continue;
+    }
+
     const issues = rule(input);
-
-    if (issues.length === 0) {
-      passed++;
-    } else {
+    if (issues.length === 0) passed++;
+    else {
+      failed++;
       for (const issue of issues) {
-        if (issue.severity === 'error') {
-          errors.push(issue);
-        } else {
-          warnings.push(issue);
-        }
+        if (issue.severity === 'error') errors.push(issue);
+        else warnings.push(issue);
       }
     }
   }
 
-  const totalChecks = RULES.length;
-  const failed = errors.length + warnings.length;
-  const notApplicable = Math.max(0, totalChecks - passed - failed);
-
   return {
-    valid: errors.length === 0,
+    // UNKNOWN is never an approval, even if every observed check passed.
+    valid: errors.length === 0 && unknownChecks.length === 0,
     errors,
     warnings,
+    unknownChecks,
     summary: {
-      totalChecks,
+      totalChecks: RULES.length,
       passed,
       failed,
       notApplicable,
+      unknown: unknownChecks.length,
     },
   };
 }
@@ -690,7 +860,7 @@ export function buildConstraintReport(
 ): import('./types.js').ConstraintReport {
   const checked: Array<{
     area: string;
-    status: 'passed' | 'failed' | 'not-applicable';
+    status: 'passed' | 'failed' | 'not-applicable' | 'unknown';
     details: string;
   }> = [];
   const manualReviewRequired: Array<{ area: string; reason: string }> = [];
@@ -714,12 +884,19 @@ export function buildConstraintReport(
   // Determine which rules actually produced output
   const hasErrorsOrWarnings = result.errors.length > 0 || result.warnings.length > 0;
 
-  if (!input.hasOutline && !hasErrorsOrWarnings) {
+  if (input.hasOutline === false && !hasErrorsOrWarnings) {
     checked.push({
       area: 'Board outline',
       status: 'failed',
       details: areaMap['Board outline'] ?? '',
     });
+  }
+
+  // Missing native evidence remains visible to consumers, not a silent PASS.
+  for (const unknown of result.unknownChecks) {
+    const reason = `Cannot verify ${unknown.area}: missing ${unknown.missingFields.join(', ')}.`;
+    checked.push({ area: unknown.area, status: 'unknown', details: reason });
+    manualReviewRequired.push({ area: unknown.area, reason });
   }
 
   // Add manual review items for things that can't be auto-checked
@@ -799,17 +976,20 @@ export function fromPcbIntent(pcb: {
     widthMm: pcb.widthMm,
     heightMm: pcb.heightMm,
     layerCount: pcb.layerCount,
-    hasOutline: !!(
-      pcb.boardOutline && (Array.isArray(pcb.boardOutline) ? pcb.boardOutline.length > 0 : true)
-    ),
-    mountingHoleCount: pcb.mountingHoles?.length ?? 0,
-    hasLayerStack: !!(pcb.layerStack && pcb.layerStack.length > 0),
-    hasNetClasses: !!(pcb.netClasses && pcb.netClasses.length > 0),
-    hasClearanceRules: !!(pcb.clearanceRules && pcb.clearanceRules.length > 0),
-    hasKeepoutAreas: !!(pcb.keepoutAreas && pcb.keepoutAreas.length > 0),
-    hasPlacementZones: !!(pcb.placementZones && pcb.placementZones.length > 0),
-    hasFiducials: !!(pcb.fiducials && pcb.fiducials.length > 0),
-    hasTestPads: !!(pcb.testPads && pcb.testPads.length > 0),
+    hasOutline:
+      pcb.boardOutline === undefined
+        ? undefined
+        : Array.isArray(pcb.boardOutline)
+          ? pcb.boardOutline.length > 0
+          : true,
+    mountingHoleCount: pcb.mountingHoles?.length,
+    hasLayerStack: pcb.layerStack === undefined ? undefined : pcb.layerStack.length > 0,
+    hasNetClasses: pcb.netClasses === undefined ? undefined : pcb.netClasses.length > 0,
+    hasClearanceRules: pcb.clearanceRules === undefined ? undefined : pcb.clearanceRules.length > 0,
+    hasKeepoutAreas: pcb.keepoutAreas === undefined ? undefined : pcb.keepoutAreas.length > 0,
+    hasPlacementZones: pcb.placementZones === undefined ? undefined : pcb.placementZones.length > 0,
+    hasFiducials: pcb.fiducials === undefined ? undefined : pcb.fiducials.length > 0,
+    hasTestPads: pcb.testPads === undefined ? undefined : pcb.testPads.length > 0,
     hasDrillFile: pcb.hasDrillFile,
     minCopperToEdgeMm: pcb.minCopperToEdgeMm,
     copperToEdgeViolationCount: pcb.copperToEdgeViolationCount,
@@ -829,10 +1009,11 @@ export function fromPcbIntent(pcb: {
     hasProgrammingHeader: pcb.hasProgrammingHeader,
     requiresProgrammingHeader: pcb.requiresProgrammingHeader,
     hasFabricationNotes: pcb.hasFabricationNotes,
-    hasHighVoltage: pcb.highVoltage ?? false,
+    hasHighVoltage: pcb.highVoltage,
     manufacturingProcess: pcb.manufacturingProcess ?? pcb.manufacturing?.process,
     hasQuantity:
-      !!(pcb.quantity && pcb.quantity > 0) ||
-      !!(pcb.manufacturing?.quantity && pcb.manufacturing.quantity > 0),
+      pcb.quantity !== undefined || pcb.manufacturing?.quantity !== undefined
+        ? (pcb.quantity ?? pcb.manufacturing?.quantity ?? 0) > 0
+        : undefined,
   };
 }

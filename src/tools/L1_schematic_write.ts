@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { type ToolDefinition, type ToolContext } from './types.js';
 import { type EnvConfig } from '../config/env.js';
 import {
+  assertFocusedSchematicScope,
+  nativeSchematicTarget,
+} from '../transactions/schematic-scope.js';
+import {
   deletePrimitiveExact,
   getGlobalTransactionManager,
   getPrimitiveSnapshot,
@@ -104,10 +108,10 @@ async function readSchematicComponentsForVerification(
 ): Promise<SchematicComponentSnapshot[] | undefined> {
   try {
     const result = await ctx.bridge.call<
-      { projectId: string; limit: number; offset: number },
+      { allPages: boolean; limit: number; offset: number },
       { total?: number; items?: SchematicComponentSnapshot[] } | SchematicComponentSnapshot[]
     >('schematic.listComponents', {
-      projectId: 'active',
+      allPages: false,
       limit: 500,
       offset: 0,
     });
@@ -116,7 +120,16 @@ async function readSchematicComponentsForVerification(
     // return undefined, silently disabling the collision guard and the
     // before/after component-count diff in verifyAfterWrite).
     if (Array.isArray(result)) return result;
-    if (result && Array.isArray(result.items)) return result.items;
+    if (result && Array.isArray(result.items)) {
+      // A paginated/incomplete native collection is not a valid baseline
+      // for collision detection or recovery of an uncertain write.
+      if (
+        result.total !== undefined &&
+        (!Number.isSafeInteger(result.total) || result.total !== result.items.length)
+      )
+        return undefined;
+      return result.items;
+    }
     return undefined;
   } catch {
     return undefined;
@@ -131,32 +144,75 @@ function looksLikeTimeoutOrUnconfirmed(err: unknown): boolean {
 }
 
 /**
- * After a placeComponent call errors (typically a timeout), check whether the
- * write actually landed anyway before reporting failure — the EasyEDA-side
- * operation can complete after the bridge's own timeout fires, and blindly
- * reporting failure invites the caller to retry, creating a duplicate
- * component under a second designator (see easyeda-workflow skill's
- * "known write-safety caveats"). Matches on device identity + placement
- * coordinates within `collisionRadius` against the current component list.
+ * EasyEDA uses a project-local device UUID for an installed part, which can
+ * differ from the original library-device UUID used for placement. A direct
+ * match is usable; otherwise require independently reported library, device
+ * and (when supplied) symbol/footprint metadata. Never equate a name alone
+ * with original library provenance.
+ */
+function matchingPlacedDevice(
+  component: SchematicComponentSnapshot,
+  deviceItem: PlaceComponentParams['deviceItem'],
+): boolean {
+  if (
+    component.deviceLibraryUuid !== undefined &&
+    component.deviceLibraryUuid !== deviceItem.libraryUuid
+  )
+    return false;
+  if (component.deviceUuid === deviceItem.uuid) return true;
+  if (
+    typeof deviceItem.name !== 'string' ||
+    !deviceItem.name ||
+    component.deviceLibraryUuid !== deviceItem.libraryUuid ||
+    component.deviceName !== deviceItem.name
+  )
+    return false;
+  if (typeof deviceItem.symbolName === 'string' && component.symbolName !== deviceItem.symbolName)
+    return false;
+  if (
+    typeof deviceItem.footprintName === 'string' &&
+    component.footprint !== deviceItem.footprintName
+  )
+    return false;
+  return true;
+}
+
+function completeInventoryIds(components: SchematicComponentSnapshot[]): Set<string> | undefined {
+  const ids = components.map((component) => component.primitiveId);
+  if (ids.some((id) => typeof id !== 'string' || !id.trim())) return undefined;
+  const unique = new Set(ids as string[]);
+  return unique.size === ids.length ? unique : undefined;
+}
+
+/**
+ * A placement timeout is NOT proof of success or failure. Reconcile only
+ * exactly one newly observed native ID absent from a complete pre-write
+ * inventory. A pre-existing colocated component or ambiguous new matches
+ * must never turn a failed bridge call into false success.
  */
 function findMatchingPlacedComponent(
-  components: SchematicComponentSnapshot[] | undefined,
-  deviceItem: { uuid: string; libraryUuid: string },
-  x: number,
-  y: number,
-  toleranceRadius: number,
+  before: SchematicComponentSnapshot[] | undefined,
+  after: SchematicComponentSnapshot[] | undefined,
+  p: PlaceComponentParams,
 ): SchematicComponentSnapshot | undefined {
-  for (const component of components ?? []) {
-    if (component.deviceUuid !== deviceItem.uuid) continue;
+  if (!before || !after) return undefined;
+  const beforeIds = completeInventoryIds(before);
+  const afterIds = completeInventoryIds(after);
+  if (!beforeIds || !afterIds) return undefined;
+  const radius = p.collisionRadius ?? 25;
+  const matches = after.filter((component) => {
+    const id = component.primitiveId as string;
+    if (beforeIds.has(id) || !matchingPlacedDevice(component, p.deviceItem)) return false;
+    if (p.designator !== undefined && component.reference !== p.designator) return false;
+    if (p.uniqueId !== undefined && component.uniqueId !== p.uniqueId) return false;
+    if (p.subPartName !== undefined && component.subPartName !== p.subPartName) return false;
     const point = schematicWriteComponentPoint(component);
-    if (!point) continue;
-    if (Math.hypot(point.x - x, point.y - y) <= toleranceRadius) return component;
-  }
-  return undefined;
+    return point !== undefined && Math.hypot(point.x - p.x, point.y - p.y) <= radius;
+  });
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 const STANDALONE_CREATE_RECONCILE_ATTEMPTS = 30;
-const STANDALONE_CREATE_RECONCILE_FAILURE_ATTEMPTS = 10;
 const STANDALONE_CREATE_RECONCILE_DELAY_MS = 100;
 const RECREATABLE_TRANSACTION_DELETE_KINDS = new Set([
   'wire',
@@ -216,6 +272,19 @@ function transactionFailure(err: unknown) {
   };
 }
 
+function isConfirmedNativeSchematicDeletion(response: unknown, requestedIds: string[]): boolean {
+  if (!response || typeof response !== 'object' || Array.isArray(response)) return false;
+  const native = response as { success?: unknown; deleted?: unknown; notFound?: unknown };
+  if (native.success !== true || !Array.isArray(native.deleted) || !Array.isArray(native.notFound))
+    return false;
+  const deleted = native.deleted;
+  if (native.notFound.length > 0 || deleted.length !== requestedIds.length) return false;
+  return (
+    new Set(deleted).size === requestedIds.length &&
+    requestedIds.every((id) => deleted.includes(id))
+  );
+}
+
 function bridgeFailure(err: unknown) {
   const record = err && typeof err === 'object' ? (err as Record<string, unknown>) : undefined;
   const data =
@@ -250,7 +319,14 @@ async function pollStandaloneAddedPrimitiveIds(
   attempts: number,
 ): Promise<string[]> {
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const afterIds = await listPrimitiveIds(ctx.bridge, primitiveKind);
+    // Only this scope- and identity-verified transactional placement path opts
+    // into native part IDs. Legacy batch/workflow reconciliation still lacks
+    // the ownership proof needed to adopt those IDs safely.
+    const afterIds = await listPrimitiveIds(
+      ctx.bridge,
+      primitiveKind,
+      primitiveKind === 'component',
+    );
     const added = afterIds.filter((id) => !beforeIds.has(id));
     if (added.length > 0) return added;
     if (attempt + 1 < attempts) {
@@ -262,24 +338,76 @@ async function pollStandaloneAddedPrimitiveIds(
   return [];
 }
 
+/**
+ * A transaction-local component ID is not provenance. The editor may have
+ * concurrently placed a different primitive, including on another tab.
+ * Require a full native inventory and exact placement/library identity before
+ * using the ID in transaction rollback or automatic compensation.
+ */
+async function verifiedTransactionalPlacementId(
+  ctx: ToolContext,
+  p: PlaceComponentParams,
+  beforeIds: ReadonlySet<string>,
+  observedIds: string[],
+): Promise<string> {
+  const after = await readSchematicComponentsForVerification(ctx);
+  if (!after) throw new Error('Native transaction component inventory is incomplete');
+  const allIds = completeInventoryIds(after);
+  if (!allIds) throw new Error('Native transaction component inventory IDs are invalid');
+  if ([...beforeIds].some((id) => !allIds.has(id))) {
+    throw new Error('Existing native components changed during transaction placement');
+  }
+  const newIds = [...allIds].filter((id) => !beforeIds.has(id));
+  const onlyNewId = newIds[0];
+  if (
+    !onlyNewId ||
+    newIds.length !== 1 ||
+    observedIds.length !== 1 ||
+    observedIds[0] !== onlyNewId
+  ) {
+    throw new Error('Transactional placement is ambiguous: exactly one new primitive required');
+  }
+  const reference = [...beforeIds].map((primitiveId) => ({ primitiveId }));
+  const match = findMatchingPlacedComponent(reference, after, p);
+  if (!match || match.primitiveId !== onlyNewId) {
+    throw new Error('Transactional component library, group or position is not verified');
+  }
+  return onlyNewId;
+}
+
 async function placeComponentInTransaction(
   ctx: ToolContext,
   p: z.infer<typeof placeComponentInputSchema>,
 ) {
-  if (!p.transactionId || !p.projectId) throw new Error('Transactional placement requires IDs');
-  const manager = transactionManagerForProject(p.transactionId, p.projectId);
-  const beforeIds = new Set(await listPrimitiveIds(ctx.bridge, 'component'));
-  return manager.runCreate(p.transactionId, `component:${p.deviceItem.uuid}`, {
+  const { transactionId, projectId } = p;
+  if (!transactionId || !projectId) throw new Error('Transactional placement requires IDs');
+  const manager = transactionManagerForProject(transactionId, projectId);
+  const scope = await assertFocusedSchematicScope(ctx.bridge, projectId);
+  const before = await readSchematicComponentsForVerification(ctx);
+  const beforeIds = before && completeInventoryIds(before);
+  if (!beforeIds) {
+    throw new TransactionError(
+      'TRANSACTION_INVALID_STATE',
+      'Native component inventory unavailable before transactional placement',
+    );
+  }
+  await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+  return manager.runCreate(transactionId, `component:${p.deviceItem.uuid}`, {
+    nativeSchematicScope: scope,
     apply: async () => {
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
       const result = await ctx.bridge.call('schematic.placeComponent', {
         deviceItem: p.deviceItem,
         x: p.x,
         y: p.y,
         subPartName: p.subPartName,
+        designator: p.designator,
+        uniqueId: p.uniqueId,
         rotation: p.rotation,
         mirror: p.mirror,
         addIntoBom: p.addIntoBom,
         addIntoPcb: p.addIntoPcb,
+        ...nativeSchematicTarget(scope),
       });
       const added = await pollStandaloneAddedPrimitiveIds(
         ctx,
@@ -287,30 +415,55 @@ async function placeComponentInTransaction(
         beforeIds,
         STANDALONE_CREATE_RECONCILE_ATTEMPTS,
       );
-      if (added.length > 1) {
-        throw new Error(
-          `Create reconciliation is ambiguous: ${added.length} new component primitives`,
-        );
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      const targetId = await verifiedTransactionalPlacementId(ctx, p, beforeIds, added);
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      // Native responses may omit an addressable ID; when they provide one,
+      // it must not contradict the independently verified new native ID.
+      const resultRecord =
+        result && typeof result === 'object' && !Array.isArray(result)
+          ? (result as Record<string, unknown>)
+          : undefined;
+      const responseId = resultRecord?.primitiveId ?? resultRecord?.componentId;
+      if (responseId !== undefined && responseId !== targetId) {
+        throw new Error('Native create response disagrees with verified component ID');
       }
-      const targetId = added[0];
-      if (!targetId)
-        throw new Error('Create result did not expose a unique component primitive ID');
       return { result, targetId };
     },
-    getSnapshot: async (targetId) => getPrimitiveSnapshot(ctx.bridge, targetId, 'component'),
-    remove: async (targetId) => deletePrimitiveExact(ctx.bridge, targetId),
-    exists: async (targetId) => primitiveExists(ctx.bridge, targetId, 'component'),
-    reconcile: async () => {
-      const added = await pollStandaloneAddedPrimitiveIds(
-        ctx,
-        'component',
-        beforeIds,
-        STANDALONE_CREATE_RECONCILE_FAILURE_ATTEMPTS,
-      );
-      if (added.length === 0) return { status: 'none' as const };
-      if (added.length === 1) return { status: 'created' as const, targetId: added[0] };
-      return { status: 'ambiguous' as const };
+    getSnapshot: async (targetId) => {
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      const snapshot = await getPrimitiveSnapshot(ctx.bridge, targetId, 'component');
+      if (snapshot.primitiveId !== targetId || snapshot.primitiveKind !== 'component') {
+        throw new Error('Native created component snapshot ID or kind is not verified');
+      }
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      return snapshot;
     },
+    remove: async (targetId) => {
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      const post = await readSchematicComponentsForVerification(ctx);
+      if (
+        !post ||
+        findMatchingPlacedComponent(
+          [...beforeIds].map((primitiveId) => ({ primitiveId })),
+          post,
+          p,
+        )?.primitiveId !== targetId
+      ) {
+        throw new Error('Native compensation target is not independently verified');
+      }
+      const snapshot = await getPrimitiveSnapshot(ctx.bridge, targetId, 'component');
+      if (snapshot.primitiveId !== targetId || snapshot.primitiveKind !== 'component') {
+        throw new Error('Native compensation component type or identity changed');
+      }
+      await assertFocusedSchematicScope(ctx.bridge, projectId, scope.documentId);
+      return deletePrimitiveExact(ctx.bridge, targetId, scope, snapshot);
+    },
+    exists: async (targetId) => primitiveExists(ctx.bridge, targetId, 'component'),
+    // A timed-out native create can still arrive late. A newly visible ID
+    // is not ownership proof, and compensating it could delete another
+    // editor's component. Keep the transaction unresolved instead.
+    reconcile: async () => ({ status: 'ambiguous' as const }),
   });
 }
 
@@ -319,7 +472,28 @@ const placeComponentInputSchema = z
     deviceItem: deviceItemSchema,
     x: z.number(),
     y: z.number(),
-    subPartName: z.string().optional(),
+    subPartName: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe(
+        'Exact native device unit name. Requires matching designator and uniqueId for all units.',
+      ),
+    designator: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{1,8}[1-9][0-9]*$/)
+      .optional()
+      .describe('Shared reference for units of one physical component.'),
+    uniqueId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional()
+      .describe('Shared native physical identity for units of one component.'),
     rotation: z.number().optional(),
     mirror: z.boolean().optional(),
     addIntoBom: z.boolean().optional(),
@@ -358,6 +532,8 @@ async function applyPlaceComponentWrite(ctx: ToolContext, p: PlaceComponentParam
     x: p.x,
     y: p.y,
     subPartName: p.subPartName,
+    designator: p.designator,
+    uniqueId: p.uniqueId,
     rotation: p.rotation,
     mirror: p.mirror,
     addIntoBom: p.addIntoBom,
@@ -366,18 +542,17 @@ async function applyPlaceComponentWrite(ctx: ToolContext, p: PlaceComponentParam
   return { result, transaction: undefined };
 }
 
-async function handlePlaceComponentError(ctx: ToolContext, p: PlaceComponentParams, err: unknown) {
+async function handlePlaceComponentError(
+  ctx: ToolContext,
+  p: PlaceComponentParams,
+  err: unknown,
+  beforeComponents?: SchematicComponentSnapshot[],
+) {
   if (err instanceof TransactionError) return transactionFailure(err);
   if (!looksLikeTimeoutOrUnconfirmed(err)) return bridgeFailure(err);
 
   const afterComponents = await readSchematicComponentsForVerification(ctx);
-  const match = findMatchingPlacedComponent(
-    afterComponents,
-    p.deviceItem,
-    p.x,
-    p.y,
-    p.collisionRadius ?? 25,
-  );
+  const match = findMatchingPlacedComponent(beforeComponents, afterComponents, p);
   if (match) {
     return {
       success: true,
@@ -571,6 +746,95 @@ async function deletePrimitivesInTransaction(
   return operations;
 }
 
+function subpartPlacementGuard(p: PlaceComponentParams) {
+  if (p.subPartName && (!p.designator || !p.uniqueId)) {
+    return {
+      success: false,
+      error_code: 'SUBPART_LINK_REQUIRED',
+      error:
+        'A multi-unit subPartName requires both designator and uniqueId. Use identical values for every unit of the same physical component.',
+    };
+  }
+  if (!p.subPartName && (p.designator || p.uniqueId)) {
+    return {
+      success: false,
+      error_code: 'SUBPART_LINK_REQUIRED',
+      error: 'Shared designator and uniqueId require an exact subPartName.',
+    };
+  }
+  return undefined;
+}
+
+function placementMatchesSchematicReadback(
+  p: PlaceComponentParams,
+  result: unknown,
+  before: SchematicComponentSnapshot[],
+  after: SchematicComponentSnapshot[],
+): boolean {
+  const id =
+    result && typeof result === 'object' && !Array.isArray(result)
+      ? (result as Record<string, unknown>).primitiveId
+      : undefined;
+  if (p.subPartName && (typeof id !== 'string' || !id)) return false;
+  if (typeof id !== 'string' || !id) return true; // Legacy native results may omit an ID.
+  if (before.some((item) => item.primitiveId === id)) return false;
+  const component = after.find((item) => item.primitiveId === id);
+  if (!component) return false;
+  if (!p.subPartName) return true;
+  return (
+    component.reference === p.designator &&
+    component.uniqueId === p.uniqueId &&
+    component.subPartName === p.subPartName &&
+    component.x === p.x &&
+    component.y === p.y
+  );
+}
+
+async function verifiedPlaceComponentOutcome(
+  ctx: ToolContext,
+  p: PlaceComponentParams,
+  before: SchematicComponentSnapshot[],
+  result: unknown,
+  transaction: unknown,
+  placementGuard: PlacementGuardResult | undefined,
+) {
+  const after = await readSchematicComponentsForVerification(ctx);
+  const countDelta = after ? after.length - before.length : undefined;
+  const identityConfirmed = Boolean(
+    after && countDelta === 1 && placementMatchesSchematicReadback(p, result, before, after),
+  );
+  const verification = {
+    applied: true,
+    before_component_count: before.length,
+    after_component_count: after?.length,
+    component_count_delta: countDelta,
+    readback_available: Boolean(after),
+    identity_confirmed: identityConfirmed,
+  };
+  if (!identityConfirmed) {
+    return {
+      success: false,
+      unconfirmed: true,
+      component: result,
+      transaction,
+      placement_guard: placementGuard,
+      verification,
+      error_code: 'POST_WRITE_READBACK_UNCONFIRMED',
+      error:
+        'Native placement returned, but the focused schematic did not confirm exactly one matching new component.',
+      warning:
+        'The write may already have landed. Inspect native component state before retrying; never blindly repeat.',
+    };
+  }
+  return {
+    success: true,
+    component: result,
+    transaction,
+    placement_guard: placementGuard,
+    verification,
+  };
+}
+
 function registerSchematicWriteTools(
   registry: { register: (def: ToolDefinition) => void },
   _config: EnvConfig,
@@ -579,10 +843,10 @@ function registerSchematicWriteTools(
     name: 'easyeda_schematic_place_component',
     title: 'Place schematic component',
     description:
-      'Place a searched library device on the active schematic. Use deviceItem from ' +
-      'schematic_search_device; project-local identities from schematic_components are invalid. ' +
-      'On timeout inspect reconciled/unconfirmed before retrying. projectId + transactionId enables ' +
-      'rollback; without transactionId the write is standalone.',
+      'Place device from schematic_search_device (project-local IDs invalid). ' +
+      'For multi-unit parts provide exact subPartName + shared designator and uniqueId; ' +
+      'native readback checks linkage. On timeout inspect before retry. ' +
+      'projectId + transactionId enables rollback; without transactionId the write is standalone.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'medium',
@@ -592,6 +856,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: placeComponentInputSchema,
     outputSchema: z.object({
@@ -623,13 +889,24 @@ function registerSchematicWriteTools(
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
       const p = placeComponentInputSchema.parse(params);
+      let beforeComponents: SchematicComponentSnapshot[] | undefined;
       try {
-        const shouldReadBefore = Boolean(
-          p.dryRun || p.verifyAfterWrite || p.checkPlacementCollision,
+        const subpartGuard = subpartPlacementGuard(p);
+        if (subpartGuard) return subpartGuard;
+        const shouldReadBefore = [p.dryRun, p.verifyAfterWrite, p.checkPlacementCollision].some(
+          Boolean,
         );
-        const beforeComponents = shouldReadBefore
+        beforeComponents = shouldReadBefore
           ? await readSchematicComponentsForVerification(ctx)
           : undefined;
+        if ((p.verifyAfterWrite || p.checkPlacementCollision) && !beforeComponents) {
+          return {
+            success: false,
+            error_code: 'SCHEMATIC_READBACK_UNAVAILABLE',
+            error:
+              'Cannot inspect the focused schematic for requested verification or collision checks; no write was attempted.',
+          };
+        }
         const collisionRadius = p.collisionRadius ?? 25;
         const placementGuard = p.checkPlacementCollision
           ? schematicWritePlacementGuard(beforeComponents, p.x, p.y, collisionRadius)
@@ -650,6 +927,8 @@ function registerSchematicWriteTools(
                 rotation: p.rotation,
                 mirror: p.mirror,
                 subPartName: p.subPartName,
+                designator: p.designator,
+                uniqueId: p.uniqueId,
               },
             },
           };
@@ -665,29 +944,24 @@ function registerSchematicWriteTools(
           };
         }
 
-        const afterComponents = p.verifyAfterWrite
-          ? await readSchematicComponentsForVerification(ctx)
-          : undefined;
+        if (p.verifyAfterWrite && beforeComponents) {
+          return verifiedPlaceComponentOutcome(
+            ctx,
+            p,
+            beforeComponents,
+            result,
+            transaction,
+            placementGuard,
+          );
+        }
         return {
           success: true,
           component: result,
           transaction,
           placement_guard: placementGuard,
-          verification: p.verifyAfterWrite
-            ? {
-                applied: true,
-                before_component_count: beforeComponents?.length,
-                after_component_count: afterComponents?.length,
-                component_count_delta:
-                  beforeComponents && afterComponents
-                    ? afterComponents.length - beforeComponents.length
-                    : undefined,
-                readback_available: Boolean(afterComponents),
-              }
-            : undefined,
         };
       } catch (err) {
-        return handlePlaceComponentError(ctx, p, err);
+        return handlePlaceComponentError(ctx, p, err, beforeComponents);
       }
     },
   });
@@ -709,6 +983,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: addWireInputSchema,
     outputSchema: z.object({
@@ -755,6 +1031,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addTextInputSchema,
     outputSchema: z.object({
@@ -801,6 +1079,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addRectangleInputSchema,
     outputSchema: z.object({
@@ -846,6 +1126,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addCircleInputSchema,
     outputSchema: z.object({
@@ -888,6 +1170,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addPolygonInputSchema,
     outputSchema: z.object({
@@ -916,9 +1200,10 @@ function registerSchematicWriteTools(
     name: 'easyeda_schematic_delete_primitive',
     title: 'Delete schematic primitives',
     description:
-      'Delete components, wires, or other drawing objects by primitive UUID. Pass projectId + ' +
-      'transactionId for rollback-backed deletion of safely recreatable drawing primitives; unsupported ' +
-      'transactional delete kinds fail before mutation. Without transactionId the write is standalone.',
+      'Delete primitives by UUID. Single text deletion is supported only on EasyEDA Pro 4.1.105; ' +
+      'unknown versions and mixed batches fail closed. Native success does not prove persistence: ' +
+      'cold reopen to verify. Use projectId + transactionId for rollback-backed deletion. ' +
+      'Without transactionId, deletion is standalone.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'medium',
@@ -928,10 +1213,13 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: true,
     },
     inputSchema: deletePrimitiveInputSchema,
     outputSchema: z.object({
       success: z.boolean(),
+      persistence_verified: z.boolean().optional(),
       transaction: z
         .object({
           id: z.string(),
@@ -954,8 +1242,16 @@ function registerSchematicWriteTools(
       const { primitiveIds, projectId, transactionId } = deletePrimitiveInputSchema.parse(params);
       try {
         if (!transactionId || !projectId) {
-          await ctx.bridge.call('schematic.deletePrimitive', { primitiveIds });
-          return { success: true };
+          const response = await ctx.bridge.call('schematic.deletePrimitive', { primitiveIds });
+          if (!isConfirmedNativeSchematicDeletion(response, primitiveIds)) {
+            return {
+              success: false,
+              error_code: 'NATIVE_DELETE_UNVERIFIED',
+              error:
+                'Native delete did not verify every requested primitive. Inspect the sheet before retrying.',
+            };
+          }
+          return { success: true, persistence_verified: false };
         }
 
         const operations = await deletePrimitivesInTransaction(
@@ -966,6 +1262,7 @@ function registerSchematicWriteTools(
         );
         return {
           success: true,
+          persistence_verified: false,
           transaction: {
             id: transactionId,
             operations: operations.map((operation) => ({
@@ -978,6 +1275,24 @@ function registerSchematicWriteTools(
           },
         };
       } catch (err) {
+        if (!transactionId || !projectId) {
+          const failure = bridgeFailure(err);
+          const suggestion = (err as { suggestion?: unknown } | null)?.suggestion;
+          const details =
+            typeof suggestion === 'string' ? { ...failure.details, suggestion } : failure.details;
+          return {
+            ...failure,
+            persistence_verified: false,
+            details:
+              failure.error_code === 'UNSUPPORTED_RUNTIME'
+                ? {
+                    ...details,
+                    recovery_guidance:
+                      'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+                  }
+                : details,
+          };
+        }
         return transactionFailure(err);
       }
     },
@@ -987,9 +1302,9 @@ function registerSchematicWriteTools(
     name: 'easyeda_schematic_modify_primitive',
     title: 'Modify schematic primitive',
     description:
-      'Safely modify a schematic primitive while preserving omitted fields. With transactionId and ' +
-      'projectId, capture before/after snapshots and automatically restore the prior state if the ' +
-      'write or post-write read fails. Component moves keep connected wires attached.',
+      'Modify a schematic primitive while preserving omitted fields. With transactionId and projectId, ' +
+      'snapshot and restore after failed writes/read-back. Connected or unverified component moves ' +
+      'fail closed before mutation.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'medium',
@@ -998,7 +1313,9 @@ function registerSchematicWriteTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: modifyPrimitiveInputSchema,
     outputSchema: z.object({
@@ -1075,6 +1392,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: true,
     },
     inputSchema: setPinNoConnectInputSchema,
     outputSchema: z.object({
@@ -1150,6 +1469,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1229,6 +1550,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1305,6 +1628,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1398,6 +1723,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1494,9 +1821,10 @@ function registerSchematicWriteTools(
     name: 'easyeda_project_save',
     title: 'Save project',
     description:
-      'Explicitly save the current EasyEDA Pro project. This ensures all netlist changes, ' +
-      'net flags, pin connections, and other mutations are persisted to the project file. ' +
-      'Save is never implicit — the caller must explicitly request it. Requires confirmWrite.',
+      'Save only the exact focused EasyEDA project/document. Native acknowledgment is ' +
+      'NOT durable persistence: success=false until verified after cold reopen. ' +
+      'On Pro 3.2.209, use GUI Ctrl+S then reopen the document to verify. ' +
+      'Never blindly retry unverified writes.',
     profile: 'core',
     evidence: ['inferred'],
     risk: 'medium',
@@ -1505,7 +1833,9 @@ function registerSchematicWriteTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID to save'),
@@ -1516,27 +1846,66 @@ function registerSchematicWriteTools(
     outputSchema: z.object({
       success: z.boolean(),
       project_id: z.string(),
-      saved_at: z.string().optional(),
+      persistence_verified: z.boolean(),
+      native_acknowledged: z.boolean(),
+      status: z.string(),
       error: z.string().optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
       const { projectId } = params as { projectId: string };
       try {
-        const result = await ctx.bridge.call('project.save', { projectId });
-        const data = result as { savedAt?: string };
-        return {
-          success: true,
-          project_id: projectId,
-          saved_at: data.savedAt ?? new Date().toISOString(),
-        };
-      } catch (err) {
+        const result = await ctx.bridge.call('project.save', {
+          projectId,
+          confirmWrite: true,
+        });
+        const data =
+          result && typeof result === 'object'
+            ? (result as { success?: unknown; status?: unknown })
+            : null;
+        const acknowledged =
+          data?.success === true &&
+          data?.status === 'native_save_acknowledged_persistence_unverified';
+        if (!acknowledged) {
+          return {
+            success: false,
+            project_id: projectId,
+            persistence_verified: false,
+            native_acknowledged: false,
+            status: typeof data?.status === 'string' ? data.status : 'native_save_unconfirmed',
+            error:
+              'Native save did not confirm success; project persistence is unverified. ' +
+              'Use EasyEDA GUI Ctrl+S, then close and reopen the exact document to verify. ' +
+              'Do not retry the MCP write blindly.',
+          };
+        }
         return {
           success: false,
           project_id: projectId,
-          error: err instanceof Error ? err.message : String(err),
+          persistence_verified: false,
+          native_acknowledged: true,
+          status: 'persistence_unverified',
+          error:
+            'EasyEDA acknowledged the save, but disk persistence is not verified. ' +
+            'Do not retry blindly; use the EasyEDA GUI Ctrl+S, then close and reopen ' +
+            'the exact project to verify the change.',
+        };
+      } catch {
+        return {
+          success: false,
+          project_id: projectId,
+          persistence_verified: false,
+          native_acknowledged: false,
+          status: 'native_outcome_unknown',
+          error: 'Native save outcome is unknown; inspect the exact project before retrying.',
         };
       }
     },
+  });
+
+  const titleBlockFieldSchema = z.object({
+    showTitle: z.boolean().optional(),
+    showValue: z.boolean().optional(),
+    value: z.union([z.string(), z.number()]).optional(),
   });
 
   registry.register({
@@ -1554,18 +1923,19 @@ function registerSchematicWriteTools(
     version: '1.1.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       fields: z
-        .record(
-          z.enum(['Company', 'Version', 'Drawn', 'Reviewed', 'Page Size']),
-          z.object({
-            showTitle: z.boolean().optional(),
-            showValue: z.boolean().optional(),
-            value: z.union([z.string(), z.number()]).optional(),
-          }),
-        )
+        .strictObject({
+          Company: titleBlockFieldSchema.optional(),
+          Version: titleBlockFieldSchema.optional(),
+          Drawn: titleBlockFieldSchema.optional(),
+          Reviewed: titleBlockFieldSchema.optional(),
+          'Page Size': titleBlockFieldSchema.optional(),
+        })
         .describe(
           'Map of title block field name to the sub-fields to change, e.g. { "Company": { "value": "ACME", "showValue": true } }',
         ),
@@ -1615,8 +1985,9 @@ function registerSchematicWriteTools(
     version: '2.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1633,11 +2004,36 @@ function registerSchematicWriteTools(
     handler: async (ctx: ToolContext, params: unknown) => {
       const { projectId } = params as { projectId?: string };
       try {
+        if (projectId !== undefined) {
+          // The scoped native read rejects a mismatched project or focused page
+          // before requesting any PCB import dialog.
+          const focused = await ctx.bridge.call('schematic.listComponents', {
+            projectId,
+            limit: 1,
+            offset: 0,
+            scope: 'focused',
+          });
+          if (
+            !focused ||
+            typeof focused !== 'object' ||
+            !Array.isArray((focused as { items?: unknown }).items)
+          ) {
+            throw new Error('Unable to verify the active schematic project before PCB sync.');
+          }
+        }
         const result = await ctx.bridge.call('schematic.syncToPcb', { projectId });
-        const data = result as { synced?: boolean };
+        const data = result as { synced?: boolean } | null;
+        if (data?.synced !== true) {
+          return {
+            success: false,
+            requested: false,
+            error:
+              'EasyEDA did not confirm the import request. Inspect the native dialog and PCB state before retrying; synchronization is not verified.',
+          };
+        }
         return {
           success: true,
-          requested: data?.synced ?? true,
+          requested: true,
           note: 'EasyEDA opened a confirmation dialog in its UI — ask the user to approve it, then verify with pcb_components before assuming the sync completed.',
         };
       } catch (err) {

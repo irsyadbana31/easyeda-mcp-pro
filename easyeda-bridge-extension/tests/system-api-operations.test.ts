@@ -23,6 +23,7 @@ function createDependencies(overrides: Record<string, unknown> = {}) {
     buildId: 'build-test',
     inspectApiInventory: vi.fn(async (filter?: string) => ({ filter })),
     callAllowedApi: vi.fn(async (path: string, args: unknown[]) => ({ path, args })),
+    callReadOnlyApi: vi.fn(async (path: string, args: unknown[]) => ({ path, args })),
     readFirstPath: vi.fn(() => undefined),
     summarizeWirePrimitive: vi.fn((wire: unknown) => ({ wire })),
     createBridgeError: vi.fn((code: string, message: string, suggestion: string) => {
@@ -43,7 +44,66 @@ describe('system API operations', () => {
     await expect(
       operations.apiCall({ path: 'SCH_PrimitiveWire.getAll', args: ['a', 2] }),
     ).resolves.toEqual({ path: 'SCH_PrimitiveWire.getAll', args: ['a', 2] });
-    expect(dependencies.callAllowedApi).toHaveBeenCalledWith('SCH_PrimitiveWire.getAll', ['a', 2]);
+    expect(dependencies.callAllowedApi).toHaveBeenCalledWith(
+      'SCH_PrimitiveWire.getAll',
+      ['a', 2],
+      undefined,
+      false,
+    );
+  });
+
+  it.each([
+    'SCH_PrimitiveText.delete',
+    'sch_PrimitiveText.delete',
+    'SCH_SourcePrimitiveText.remove',
+    'sch_SourcePrimitiveText.remove',
+  ])(
+    'refuses native text-delete APIs until cold-reopen persistence is verified: %s',
+    async (path) => {
+      const dependencies = createDependencies();
+      const operations = createSystemApiOperations(dependencies);
+      await expect(operations.apiCall({ path, args: [['text-id']] })).rejects.toMatchObject({
+        code: 'UNSUPPORTED_RUNTIME',
+        suggestion: expect.stringMatching(/GUI.*Delete.*Ctrl\+S.*reopen/i),
+      });
+      expect(dependencies.callAllowedApi).not.toHaveBeenCalled();
+    },
+  );
+
+  it('forwards an optional result depth', async () => {
+    const dependencies = createDependencies();
+    const operations = createSystemApiOperations(dependencies);
+
+    await operations.apiCall({ path: 'PCB_Drc.check', args: [true, false, true], maxDepth: 10 });
+    expect(dependencies.callAllowedApi).toHaveBeenCalledWith(
+      'PCB_Drc.check',
+      [true, false, true],
+      10,
+      false,
+    );
+  });
+
+  it('keeps the read operation separate and forwards the compact default', async () => {
+    const dependencies = createDependencies();
+    const operations = createSystemApiOperations(dependencies);
+    await expect(
+      operations.apiRead({ path: 'PCB_PrimitiveVia.getAll', args: [], maxDepth: 8 }),
+    ).resolves.toMatchObject({ path: 'PCB_PrimitiveVia.getAll', args: [] });
+    expect(dependencies.callReadOnlyApi).toHaveBeenCalledWith(
+      'PCB_PrimitiveVia.getAll',
+      [],
+      8,
+      false,
+    );
+    expect(dependencies.callAllowedApi).not.toHaveBeenCalled();
+    await expect(
+      operations.apiRead({
+        path: 123,
+        args: 'unexpected',
+        includeMethods: true,
+      }),
+    ).resolves.toEqual({ path: '', args: [] });
+    expect(dependencies.callReadOnlyApi).toHaveBeenLastCalledWith('', [], undefined, true);
   });
 
   it('preserves api.execute validation, eda injection, and normalized result shape', async () => {
@@ -97,6 +157,112 @@ describe('system API operations', () => {
     expect(summarizeWirePrimitive).toHaveBeenCalledTimes(1);
   });
 
+  it('exposes a live loader-reported editor version in status without trusting static build metadata', async () => {
+    const getEasyedaVersion = vi.fn(() => '3.2.209');
+    const toolkit = createToolkit({ getEasyedaVersion });
+    const operations = createSystemApiOperations(createDependencies({ toolkit }));
+    await expect(operations.getStatus()).resolves.toMatchObject({
+      easyedaVersion: '3.2.209',
+      bridgeVersion: 'test-bridge',
+    });
+    expect(getEasyedaVersion).toHaveBeenCalledOnce();
+  });
+
+  it('reports native-zone storage capability read-only, but never claims public apply is ready', async () => {
+    const getExtensionUserConfig = vi.fn(() => undefined);
+    const setExtensionUserConfig = vi.fn(async () => true);
+    const readFirstPath = vi.fn(() => ({ getExtensionUserConfig, setExtensionUserConfig }));
+    const operations = createSystemApiOperations(createDependencies({ readFirstPath }));
+    await expect(operations.getStatus()).resolves.toMatchObject({
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'absent',
+        coordinator: 'unavailable',
+        publicApplyEnabled: false,
+      },
+    });
+    expect(getExtensionUserConfig).toHaveBeenCalledOnce();
+    expect(setExtensionUserConfig).not.toHaveBeenCalled();
+  });
+
+  it('does not treat invalid native storage marker values as safely absent', async () => {
+    const readFirstPath = vi.fn(() => ({
+      getExtensionUserConfig: vi.fn(() => ({ bad: 'nonstring-marker' })),
+      setExtensionUserConfig: vi.fn(async () => true),
+    }));
+    const status = await createSystemApiOperations(
+      createDependencies({ readFirstPath }),
+    ).getStatus();
+    expect(status).toMatchObject({
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'present',
+        coordinator: 'unavailable',
+        publicApplyEnabled: false,
+      },
+    });
+    expect(JSON.stringify(status)).not.toContain('nonstring-marker');
+  });
+
+  it('reports a present pending native-zone fence without disclosing its contents', async () => {
+    const marker = 'secret-do-not-return-' + 'x'.repeat(40);
+    const readFirstPath = vi.fn(() => ({
+      getExtensionUserConfig: vi.fn(() => marker),
+      setExtensionUserConfig: vi.fn(async () => true),
+    }));
+    const status = await createSystemApiOperations(
+      createDependencies({ readFirstPath }),
+    ).getStatus();
+    expect(status).toMatchObject({
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'present',
+        publicApplyEnabled: false,
+      },
+    });
+    expect(JSON.stringify(status)).not.toContain(marker);
+  });
+
+  it('reports an inaccessible extension storage API without throwing or claiming an absent fence', async () => {
+    const readFirstPath = vi.fn(() => ({
+      getExtensionUserConfig: () => {
+        throw new TypeError('extension-only');
+      },
+      setExtensionUserConfig: vi.fn(async () => true),
+    }));
+    await expect(
+      createSystemApiOperations(createDependencies({ readFirstPath })).getStatus(),
+    ).resolves.toMatchObject({
+      nativeZoneSafety: {
+        storage: 'unavailable',
+        pendingFence: 'unknown',
+        coordinator: 'unavailable',
+        publicApplyEnabled: false,
+      },
+    });
+  });
+
+  it('denies confidence when the storage provider returns a Promise or lacks its setter', async () => {
+    const wrongGet = createDependencies({
+      readFirstPath: vi.fn(() => ({
+        getExtensionUserConfig: async () => undefined,
+        setExtensionUserConfig: async () => true,
+      })),
+    });
+    const missingSetter = createDependencies({
+      readFirstPath: vi.fn(() => ({ getExtensionUserConfig: () => undefined })),
+    });
+    for (const deps of [wrongGet, missingSetter]) {
+      await expect(createSystemApiOperations(deps).getStatus()).resolves.toMatchObject({
+        nativeZoneSafety: {
+          pendingFence: 'unknown',
+          storage: 'unavailable',
+          publicApplyEnabled: false,
+        },
+      });
+    }
+  });
+
   it('reports status with the full dispatcher capability list and build id', async () => {
     const dependencies = createDependencies();
     const operations = createSystemApiOperations(dependencies);
@@ -125,7 +291,7 @@ describe('system API operation fallbacks', () => {
       path: '',
       args: [],
     });
-    expect(dependencies.callAllowedApi).toHaveBeenCalledWith('', []);
+    expect(dependencies.callAllowedApi).toHaveBeenCalledWith('', [], undefined, false);
 
     await expect(operations.apiInventory({ filter: 123 })).resolves.toEqual({
       filter: undefined,

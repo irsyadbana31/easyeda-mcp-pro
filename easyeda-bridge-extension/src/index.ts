@@ -13,15 +13,26 @@ import {
   reconnectDelayMs,
   REGISTER_OPEN_CALLBACK_TIMEOUT_MS,
   shouldReconnectAfterSocketFailure,
+  validateCustomRemoteRelayUrl,
 } from './connection-policy.js';
 import {
+  OFFICIAL_HOSTED_RELAY_URL,
   RemoteRelayClient,
   type RemoteApprovalDecision,
   type RemoteApprovalPrompt,
   type RemoteRelayMode,
 } from './remote-client.js';
+import {
+  HostedDeviceTrust,
+  createHostedDeviceKey,
+  type HostedDeviceKey,
+  type HostedDeviceTrustStorage,
+} from './hosted-device-trust.js';
 import { createDispatcher } from './dispatcher.js';
+import { readNativeRemoteActiveProject } from './remote-active-project.js';
+import { createNativeRemoteWebSocket } from './remote-native-websocket.js';
 import { normalizeCanvasBinaryResult } from './capture-binary-result.js';
+import { createHostZoneReservationClient } from './zone-host-reservation-client.js';
 import type { Dispatcher, DispatcherToolkit } from './toolkit.js';
 import {
   createRuntimeTimers,
@@ -43,11 +54,12 @@ declare const BRIDGE_SESSION_TOKEN: string | undefined;
 // MCP_DEV_HOTSWAP=true). In marketplace builds the whole hot-swap path is dead
 // code, so a published .eext can never eval a pushed bundle.
 declare const __MCP_DEV_HOTSWAP__: boolean | undefined;
+declare const __MCP_BAKED_METHOD_LIST_HASH__: string | undefined;
 
 // Single source for the extension version; sync-versions.mjs patches the
 // literal below (first `extensionVersion: '...'` match in this file).
 const EXTENSION_INFO = {
-  extensionVersion: '1.2.0', // x-release-please-version
+  extensionVersion: '1.30.2', // x-release-please-version
 };
 
 // Safe accessors for optional EasyEDA Pro runtime globals.
@@ -73,7 +85,7 @@ function getInfoToastType(): string {
 
 type ConnectMode = 'manual' | 'auto';
 type ConnectionState = 'disconnected' | 'connecting' | 'connected';
-type InboundMessageType = 'hello' | 'heartbeat' | 'request' | 'ignored';
+type InboundMessageType = 'hello' | 'heartbeat' | 'request' | 'busy' | 'ignored';
 
 interface EasyedaGlobal {
   [key: string]: unknown;
@@ -88,9 +100,11 @@ interface EasyedaGlobal {
     mode?: Exclude<RemoteRelayMode, 'disabled'>,
     relayUrl?: string,
     pairingCode?: string,
-  ) => void;
+  ) => Promise<void>;
   disconnectRemoteRelay?: () => void;
   showRemoteRelayStatus?: () => void;
+  connectCustomRemote?: () => Promise<void>;
+  connectHostedCloud?: () => Promise<void>;
 }
 
 interface EasyedaWebSocketApi {
@@ -110,6 +124,15 @@ interface EasyedaMessageApi {
 }
 
 interface EasyedaDialogApi {
+  showInputDialog?: (
+    beforeContent?: string,
+    afterContent?: string,
+    title?: string,
+    type?: 'text' | 'url' | 'password',
+    value?: string | number,
+    otherProperty?: { maxlength?: number; placeholder?: string },
+    callbackFn?: (value: unknown) => void,
+  ) => void;
   showConfirmationMessage?: (
     content: string,
     title?: string,
@@ -201,6 +224,8 @@ let externalInteractionWarningShown = false;
 // Updated from the server's `hello` message; matches BRIDGE_MAX_PAYLOAD_SIZE default
 // until the handshake completes.
 let bridgeMaxPayloadSize = 1_048_576;
+// Authoritative limit advertised by the paired Cloud relay; independent of local hello.
+let remoteRelayMaxPayloadSize: number | undefined;
 // From the server's hello: whether it reassembles chunked frames (A5) and the
 // aggregate cap for one chunked payload. When unset, fall back to single-frame
 // sends limited by bridgeMaxPayloadSize, exactly as before.
@@ -219,6 +244,14 @@ const runtimeTimers = createRuntimeTimers(
   globalThis as any,
   SOCKET_ID,
 );
+
+// Reserved for native-zone candidate integration only. Instantiating this
+// transport never acquires a lock or enables any public PCB write operation.
+const hostZoneReservation = createHostZoneReservationClient({
+  send: (request) => send({ id: request.id, type: request.type, method: request.method }),
+  isLocalConnected: () => connectionState === 'connected' && connectedPort !== null,
+  timers: runtimeTimers,
+});
 
 function recordLocalConnectionDiagnostic(diagnostic: LocalConnectionDiagnostic): void {
   log(`Local bridge connection phase ${diagnostic.phase}`, {
@@ -268,8 +301,7 @@ function showToast(message: string): void {
 }
 
 function showExternalInteractionHintOnce(error?: unknown): void {
-  const message =
-    'MCP Bridge needs EasyEDA External Interactions permission. Enable it in Extension Manager for MCP Pro Bridge.';
+  const message = 'External Interactions permission: enable MCP Pro Bridge in Extension Manager.';
   log(message, error);
   if (externalInteractionWarningShown) return;
   externalInteractionWarningShown = true;
@@ -300,14 +332,21 @@ const dispatcherToolkit: DispatcherToolkit = {
   // With chunked sends (A5) a single logical payload may span many frames, so
   // the dispatcher's binary self-limit is the aggregate cap, not the frame cap.
   getBridgeMaxPayloadSize: () =>
-    serverSupportsChunking ? maxAggregatePayloadSize : bridgeMaxPayloadSize,
+    remoteRelayClient?.getStatus().state === 'paired' && remoteRelayMaxPayloadSize
+      ? remoteRelayMaxPayloadSize
+      : serverSupportsChunking
+        ? maxAggregatePayloadSize
+        : bridgeMaxPayloadSize,
   normalizeCanvasBinaryResult: (value, fallbackFileName) =>
     normalizeCanvasBinaryResult(value, fallbackFileName, bridgeMaxPayloadSize),
   getBridgeVersion: () => BRIDGE_VERSION,
+  getEasyedaVersion,
 };
 
 const bakedDispatcher: Dispatcher = createDispatcher(dispatcherToolkit);
 let activeDispatcher: Dispatcher = bakedDispatcher;
+const BAKED_METHOD_LIST_HASH =
+  typeof __MCP_BAKED_METHOD_LIST_HASH__ !== 'undefined' ? __MCP_BAKED_METHOD_LIST_HASH__ : '';
 
 function dispatchViaActive(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
   return activeDispatcher.dispatch(method, params);
@@ -337,7 +376,7 @@ let hotSwapBuffer: HotSwapBuffer | null = null;
 // Same algorithm as the server's computeMethodRegistryHash: sha256 of the
 // sorted method list joined by ',', hex, first 16 chars. Sent in the
 // handshake so a stale dispatcher fails loudly server-side.
-let activeMethodListHash = '';
+let activeMethodListHash = BAKED_METHOD_LIST_HASH;
 
 async function sha256Hex(text: string): Promise<string> {
   const subtle = typeof crypto !== 'undefined' ? crypto.subtle : undefined;
@@ -365,16 +404,29 @@ function compareCodeUnits(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-async function refreshMethodListHash(): Promise<void> {
+async function computeMethodListHash(dispatcher: Dispatcher): Promise<string> {
+  // Locale-independent ordering: must produce byte-identical input to the
+  // server's computeMethodRegistryHash (do NOT use localeCompare here).
+  const sorted = [...dispatcher.methodList].sort(compareCodeUnits);
+  return (await sha256Hex(sorted.join(','))).slice(0, 16);
+}
+
+async function refreshActiveMethodListHash(dispatcher: Dispatcher): Promise<void> {
   try {
-    // Locale-independent ordering: must produce byte-identical input to the
-    // server's computeMethodRegistryHash (do NOT use localeCompare here).
-    const sorted = [...activeDispatcher.methodList].sort(compareCodeUnits);
-    activeMethodListHash = (await sha256Hex(sorted.join(','))).slice(0, 16);
+    const methodListHash = await computeMethodListHash(dispatcher);
+    if (activeDispatcher === dispatcher) activeMethodListHash = methodListHash;
   } catch (error) {
     log('failed to compute method list hash', String(error));
-    activeMethodListHash = '';
+    if (activeDispatcher === dispatcher) activeMethodListHash = '';
   }
+}
+
+async function restoreBakedMethodListHash(): Promise<void> {
+  if (BAKED_METHOD_LIST_HASH) {
+    activeMethodListHash = BAKED_METHOD_LIST_HASH;
+    return;
+  }
+  await refreshActiveMethodListHash(bakedDispatcher);
 }
 
 function loaderStatus(): Record<string, unknown> {
@@ -483,8 +535,9 @@ async function commitHotSwap(): Promise<unknown> {
     );
   }
 
+  const candidateMethodListHash = await computeMethodListHash(candidate);
   activeDispatcher = candidate;
-  await refreshMethodListHash();
+  activeMethodListHash = candidateMethodListHash;
   log(`hot-swapped dispatcher to build ${candidate.buildId}`);
   showToast(`MCP Bridge: dispatcher hot-swapped (${candidate.buildId})`);
   return {
@@ -588,7 +641,7 @@ async function handleLoaderMethod(
       hotSwapBuffer = null;
       const wasPushed = activeDispatcher !== bakedDispatcher;
       activeDispatcher = bakedDispatcher;
-      await refreshMethodListHash();
+      await restoreBakedMethodListHash();
       if (wasPushed) {
         log('reverted to baked dispatcher');
         showToast('MCP Bridge: reverted to baked dispatcher');
@@ -606,48 +659,45 @@ async function handleLoaderMethod(
 // ── Remote relay ─────────────────────────────────────────────────────────────
 
 let remoteRelayClient: RemoteRelayClient | null = null;
+const trustedHostedDevice = new HostedDeviceTrust(() =>
+  readPath<HostedDeviceTrustStorage>(getGlobal(), 'sys_Storage'),
+);
 
 function requestRemoteApproval(prompt: RemoteApprovalPrompt): Promise<RemoteApprovalDecision> {
   const dialog = readPath<EasyedaDialogApi>(getGlobal(), 'sys_Dialog');
   const expiresAtMs = Date.parse(prompt.expiresAt);
-  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= Date.now()) {
+  if (!(expiresAtMs > Date.now())) {
     return Promise.resolve('timeout');
   }
-  const showConfirmationMessage = dialog?.showConfirmationMessage?.bind(dialog);
-  if (!showConfirmationMessage) {
-    log('Remote approval dialog unavailable', { toolName: prompt.toolName });
-    showToast('Remote approval dialog is unavailable; request rejected.');
+  if (typeof dialog?.showConfirmationMessage !== 'function') {
+    showToast('No approval UI.');
     return Promise.resolve('rejected');
   }
 
   return new Promise<RemoteApprovalDecision>((resolve) => {
     let settled = false;
-    const timer = setTimeout(() => finish('timeout'), Math.max(0, expiresAtMs - Date.now()));
+    const timer = setTimeout(() => finish('timeout'), expiresAtMs - Date.now());
     function finish(decision: RemoteApprovalDecision): void {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (decision === 'timeout') showToast('Expired: reject, retry.');
       resolve(decision);
     }
 
-    const project = prompt.activeProject?.projectName ?? 'current EasyEDA project';
-    const summary = [
-      prompt.actionSummary,
-      `Method: ${prompt.toolName}`,
-      `Risk: ${prompt.riskLevel}`,
-      `Project: ${project}`,
-      `Input hash: ${prompt.inputHash.slice(0, 12)}`,
-    ].join('\n');
     try {
-      showConfirmationMessage(
-        summary,
+      dialog.showConfirmationMessage?.(
+        `${prompt.actionSummary}\nTool: ${prompt.toolName} (${prompt.riskLevel})\nProject: ${prompt.activeProject?.projectName ?? 'project'}\nHash: ${prompt.inputHash.slice(0, 12)}\nValid for ${Math.ceil((expiresAtMs - Date.now()) / 1000)}s. Reject after expiry.`,
         'Remote MCP Approval',
         'Approve',
         'Reject',
-        (mainButtonClicked) => finish(mainButtonClicked ? 'approved' : 'rejected'),
+        (mainButtonClicked) =>
+          finish(
+            Date.now() >= expiresAtMs ? 'timeout' : mainButtonClicked ? 'approved' : 'rejected',
+          ),
       );
     } catch (error) {
-      log('Remote approval dialog failed', error);
+      log('UI error', error);
       finish('rejected');
     }
   });
@@ -662,27 +712,55 @@ function getRemoteRelayClient(): RemoteRelayClient {
     executeToolRequest: (toolName, input) =>
       dispatchViaActive(toolName, isRecord(input) ? input : {}),
     requestApproval: requestRemoteApproval,
+    onPayloadLimit: (maxBytes) => {
+      remoteRelayMaxPayloadSize = maxBytes;
+    },
+    onTrustedCredential: (credential, freshOwnerConsent) => {
+      void trustedHostedDevice.remember(credential, freshOwnerConsent).then((saved) => {
+        if (!saved) showToast('Cloud device trust could not be saved; this session still works.');
+      });
+    },
+    onTrustedDeviceKey: (key) => {
+      void trustedHostedDevice.rememberKey(key).then((saved) => {
+        if (!saved) showToast('Cloud device key could not be saved; this session still works.');
+      });
+    },
+    onTrustedCredentialInvalidated: forgetTrustedHostedDevice,
     timers: runtimeTimers,
     createWebSocket: (url) => {
-      const WebSocketCtor = (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
-      if (typeof WebSocketCtor !== 'function') {
-        throw new Error('WebSocket is unavailable in the EasyEDA extension runtime.');
+      const native = getWsApi();
+      if (native?.register && native.send && native.close) {
+        // Standard browser WebSocket is unavailable inside the EasyEDA main
+        // extension sandbox; use the official external-interactions API.
+        return createNativeRemoteWebSocket(url, native, runtimeTimers);
       }
-      return new WebSocketCtor(url);
+      const BrowserWebSocket = (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
+      if (typeof BrowserWebSocket === 'function') return new BrowserWebSocket(url);
+      const error = new Error(
+        'Enable External Interactions for Remote Relay WebSocket.',
+      ) as Error & { code: string };
+      error.code = 'REMOTE_SOCKET_UNAVAILABLE';
+      throw error;
     },
   });
   return remoteRelayClient;
 }
 
-function readRemoteActiveProject():
-  | { projectName?: string; documentType: 'schematic' | 'pcb' | 'unknown'; url?: string }
-  | undefined {
+async function readRemoteActiveProject(mode: RemoteRelayMode) {
+  // The official Hosted Cloud must never use tab titles/URLs as project identity:
+  // multiple EasyEDA documents commonly share both, and that could route a
+  // tool call to a different design. Beta native UUID APIs are capability-gated.
+  const native = await readNativeRemoteActiveProject(getGlobal());
+  if (native) return native;
+  if (mode === 'hosted') return undefined;
+
+  // Preserve legacy Custom Remote interoperability when native APIs are absent.
   const href = typeof location !== 'undefined' ? location.href : undefined;
   const title = typeof document !== 'undefined' ? document.title : undefined;
   const projectName = title && title.trim() ? title.trim() : undefined;
   if (!href && !projectName) return undefined;
   const lower = `${href ?? ''} ${projectName ?? ''}`.toLowerCase();
-  const documentType = lower.includes('pcb')
+  const documentType: 'pcb' | 'schematic' | 'unknown' = lower.includes('pcb')
     ? 'pcb'
     : lower.includes('sch')
       ? 'schematic'
@@ -690,33 +768,282 @@ function readRemoteActiveProject():
   return { projectName, documentType, url: href };
 }
 
+// Custom Remote is opt-in for this editor session. Never persist pairing codes,
+// silently connect to the placeholder hosted URL, or auto-open a remote session.
+let selectedConnectionMode: 'local' | 'remote' = 'local';
+
+let connectionPromptGeneration = 0;
+// A late startup callback must not restore earlier trust after an explicit
+// connection choice in this runtime. A fresh extension process starts anew.
+let startupTrustSuppressed = false;
+
+/** EasyEDA's main extension sandbox does not expose browser prompt(). */
+async function promptConnectionValue(message: string, initialValue = ''): Promise<string | null> {
+  const dialog = readPath<EasyedaDialogApi>(getGlobal(), 'sys_Dialog');
+  if (typeof dialog?.showInputDialog === 'function') {
+    return await new Promise<string | null>((resolve) => {
+      try {
+        // This native dialog API is beta: capability-check it, and fail
+        // closed rather than guessing a code if the runtime rejects it.
+        dialog.showInputDialog?.call(
+          dialog,
+          message,
+          'Cloud optional. One-time codes are not saved.',
+          'EasyEDA MCP Pro — Remote Connection',
+          'text',
+          initialValue,
+          { maxlength: 2048 },
+          (value) => resolve(typeof value === 'string' ? value : null),
+        );
+      } catch {
+        showToast('EasyEDA input dialog is unavailable. Local MCP remains available.');
+        resolve(null);
+      }
+    });
+  }
+
+  // Useful only in browser-based harnesses and older runtimes. No expectation
+  // that the main EasyEDA extension process exposes browser prompt().
+  const promptFn = (globalThis as { prompt?: (text: string, value?: string) => string | null })
+    .prompt;
+  if (typeof promptFn !== 'function') {
+    showToast('EasyEDA input dialog is unavailable. Local MCP remains available.');
+    return null;
+  }
+  try {
+    return promptFn(message, initialValue);
+  } catch {
+    showToast('Remote input dialog failed. Local MCP remains available.');
+    return null;
+  }
+}
+
+/** Native owner consent is mandatory before saving a revocable device bearer. */
+function requestTrustedDeviceConsent(): Promise<boolean> {
+  const dialog = readPath<EasyedaDialogApi>(getGlobal(), 'sys_Dialog');
+  if (typeof dialog?.showConfirmationMessage !== 'function') return Promise.resolve(false);
+  return new Promise<boolean>((resolve) => {
+    try {
+      dialog.showConfirmationMessage?.call(
+        dialog,
+        'Remember this EasyEDA profile until you remove its Cloud access? A device signing key is saved in EasyEDA extension settings (not an OS keychain). Anyone with access to this profile may use that key. Only remember a device you trust. The same authorized design and routine permissions may reconnect automatically.',
+        'Remember Cloud on this device?',
+        'Remember device',
+        'This session only',
+        (remember) => resolve(remember === true),
+      );
+    } catch {
+      resolve(false); // Unavailable beta dialog never implies consent.
+    }
+  });
+}
+
+async function connectHostedCloudInternal(): Promise<void> {
+  const generation = ++connectionPromptGeneration;
+  const pairingCode = await promptConnectionValue(
+    'Official EasyEDA MCP Pro Cloud. Open https://easyeda-mcp-pro.oaslananka.dev/cloud and enter its EDA-XXXXXXXX pairing code. No server address is needed.',
+  );
+  if (generation !== connectionPromptGeneration || pairingCode === null) return;
+  const code = pairingCode.trim().toUpperCase();
+  if (!/^EDA-[A-F0-9]{8}$/.test(code)) {
+    showToast('Enter a valid EDA-XXXXXXXX Cloud code.');
+    return;
+  }
+  const remember = await requestTrustedDeviceConsent();
+  if (generation !== connectionPromptGeneration) return;
+  if (!(await prepareExplicitRemoteConnection(generation))) return;
+  const deviceKey = remember ? await createHostedDeviceKey() : undefined;
+  if (generation !== connectionPromptGeneration) return;
+  if (remember && !deviceKey)
+    showToast(
+      'This EasyEDA runtime cannot save a device signing key. Connecting for this session only.',
+    );
+  connectRemoteRelayInternal(
+    'hosted',
+    OFFICIAL_HOSTED_RELAY_URL,
+    code,
+    Boolean(deviceKey),
+    undefined,
+    deviceKey,
+  );
+}
+
+async function connectCustomRemoteInternal(): Promise<void> {
+  const generation = ++connectionPromptGeneration;
+  const existingStatus = remoteRelayClient?.getStatus();
+  const existingUrl = existingStatus?.mode === 'self_hosted' ? (existingStatus.relayUrl ?? '') : '';
+  const rawUrl = await promptConnectionValue(
+    'Custom Cloud WSS address (e.g. wss://my-cloud.example/remote/relay)',
+    existingUrl,
+  );
+  if (generation !== connectionPromptGeneration || rawUrl === null) return;
+  let relayUrl: string;
+  try {
+    relayUrl = validateCustomRemoteRelayUrl(rawUrl);
+  } catch (error) {
+    showToast(`Custom Remote: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  const pairingCode = await promptConnectionValue(
+    'Custom Cloud one-time pairing code (EDA-XXXXXXXX)',
+  );
+  if (generation !== connectionPromptGeneration || pairingCode === null) return;
+  const code = pairingCode.trim().toUpperCase();
+  if (!/^EDA-[A-F0-9]{8}$/.test(code)) {
+    showToast('Custom Cloud requires a valid EDA-XXXXXXXX pairing code.');
+    return;
+  }
+  if (!(await prepareExplicitRemoteConnection(generation))) return;
+  connectRemoteRelayInternal('self_hosted', relayUrl, code);
+}
+
+/** Do not start a new account or mode while previous device trust can survive. */
+async function prepareExplicitRemoteConnection(generation: number): Promise<boolean> {
+  if (generation !== connectionPromptGeneration) return false;
+  // Stop old rotations before queuing the clear behind pending storage writes.
+  startupTrustSuppressed = true;
+  remoteRelayClient?.disconnect('replaced');
+  selectedConnectionMode = 'local';
+  const cleared = await trustedHostedDevice.clearForNewConnection();
+  if (generation !== connectionPromptGeneration) return false;
+  if (!cleared) {
+    showToast(
+      'Could not forget the previous Cloud device. Revoke its Cloud access and clear its saved trust before reconnecting. Local MCP remains available.',
+    );
+  }
+  return cleared;
+}
+
+async function connectRemoteRelayCommandInternal(
+  mode: Exclude<RemoteRelayMode, 'disabled'> = 'hosted',
+  relayUrl?: string,
+  pairingCode?: string,
+): Promise<void> {
+  const generation = ++connectionPromptGeneration;
+  if (relayUrl !== undefined) {
+    try {
+      relayUrl = validateCustomRemoteRelayUrl(relayUrl);
+    } catch (error) {
+      showToast(`Remote Relay: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+  }
+  if (!(await prepareExplicitRemoteConnection(generation))) return;
+  connectRemoteRelayInternal(mode, relayUrl, pairingCode);
+}
+
+function forgetTrustedHostedDevice(): void {
+  void trustedHostedDevice.forget().then((removed) => {
+    if (!removed) showToast('Could not forget this device locally. Revoke its Cloud access.');
+  });
+}
+
+/** An explicit Local/disconnect choice also applies after a failed Cloud startup. */
+function leaveRemoteMode(): void {
+  startupTrustSuppressed = true;
+  const client = remoteRelayClient;
+  const hosted = client?.getStatus().mode === 'hosted';
+  client?.disconnect('user_disabled');
+  // Hosted disconnect already queues storage cleanup. A startup fallback can
+  // leave valid persisted trust without ever constructing a Hosted client.
+  if (!hosted && (trustedHostedDevice.readKey() || trustedHostedDevice.read()))
+    forgetTrustedHostedDevice();
+  selectedConnectionMode = 'local';
+}
+
+function connectLocalInternal(mode: ConnectMode = 'manual'): Promise<void> {
+  connectionPromptGeneration += 1; // Ignore any delayed native dialog callback.
+  if (selectedConnectionMode === 'remote' || mode === 'manual') {
+    leaveRemoteMode();
+  }
+  return connectInternal(mode);
+}
+
 function connectRemoteRelayInternal(
   mode: Exclude<RemoteRelayMode, 'disabled'> = 'hosted',
   relayUrl?: string,
   pairingCode?: string,
+  rememberHostedDevice = false,
+  resumeCredential?: string,
+  deviceKey?: HostedDeviceKey,
 ): void {
-  getRemoteRelayClient().connect({ mode, relayUrl, pairingCode });
+  if (relayUrl !== undefined) {
+    try {
+      relayUrl = validateCustomRemoteRelayUrl(relayUrl);
+    } catch (error) {
+      showToast(`Remote Relay: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+  }
+  const nativeWs = getWsApi();
+  const browserWs = (globalThis as { WebSocket?: unknown }).WebSocket;
+  if (!(nativeWs?.register && nativeWs.send && nativeWs.close) && typeof browserWs !== 'function') {
+    showToast(
+      'Remote Relay requires EasyEDA WebSocket and External Interactions permission; Local is still available.',
+    );
+    return;
+  }
+  disconnectInternal(false);
+  selectedConnectionMode = 'remote';
+  const client = getRemoteRelayClient();
+  client.connect({
+    mode,
+    relayUrl,
+    pairingCode,
+    rememberHostedDevice,
+    resumeCredential,
+    deviceKey,
+  });
+  if (client.getStatus().state === 'disconnected') {
+    // A denied native external-interactions permission is not a transient
+    // outage: restore Local as the user's selected mode instead of looping.
+    selectedConnectionMode = 'local';
+    showToast('Remote could not connect. Choose Connect to resume Local MCP.');
+  }
 }
 
 function disconnectRemoteRelayInternal(): void {
-  getRemoteRelayClient().disconnect('user_disabled');
-  showToast('Remote Relay disabled');
+  connectionPromptGeneration += 1;
+  leaveRemoteMode();
+  showToast('Remote Relay off. Use Connect for the local bridge.');
 }
 
 function showRemoteRelayStatusInternal(): void {
   const status = getRemoteRelayClient().getStatus();
-  const project = status.activeProject?.projectName ?? 'no active project detected';
+  const project = status.activeProject?.projectName ?? 'not yet reported';
   const retry =
     status.nextReconnectDelayMs !== undefined
       ? ` | retry: ${Math.ceil(status.nextReconnectDelayMs / 1000)}s`
       : '';
   const attempts =
-    status.reconnectAttempts && status.reconnectAttempts > 0
-      ? ` | attempts: ${status.reconnectAttempts}`
-      : '';
+    (status.reconnectAttempts ?? 0) > 0 ? ` | attempts: ${status.reconnectAttempts}` : '';
   const error = status.lastError ? ` | last error: ${status.lastError}` : '';
+  const name =
+    status.mode === 'hosted'
+      ? 'EasyEDA MCP Pro Cloud'
+      : status.mode === 'self_hosted'
+        ? 'Custom Cloud'
+        : 'Cloud';
+  const address =
+    status.mode === 'self_hosted' && status.relayUrl ? ' | WSS: ' + status.relayUrl : '';
+  // Display only; match the portal without changing routing identity.
+  const ref =
+    status.mode === 'hosted' &&
+    status.state === 'paired' &&
+    /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(
+      status.sessionId ?? '',
+    );
   showToast(
-    `Remote Relay: ${status.mode}/${status.state} | project: ${project}${attempts}${retry}${error}`,
+    name +
+      ': ' +
+      status.state +
+      (ref ? ' | Connection ref ' + ref.slice(1).join('-').toUpperCase() : '') +
+      ' | project: ' +
+      project +
+      address +
+      attempts +
+      retry +
+      error,
   );
 }
 
@@ -869,6 +1196,7 @@ function closeHandle(handle: SocketHandle | null): void {
 }
 
 function closeSocket(): void {
+  hostZoneReservation.reset();
   closeHandle(socketHandle);
   socketHandle = null;
   connectedPort = null;
@@ -882,6 +1210,7 @@ function recoverConnection(reason: string): void {
   if (!wasConnected && !wasConnecting && !socketHandle) return;
 
   log(reason);
+  hostZoneReservation.reset();
   stopHeartbeat();
   closeHandle(socketHandle);
   socketHandle = null;
@@ -907,11 +1236,12 @@ function recoverConnection(reason: string): void {
   }
 }
 
-function sendHandshake(): void {
+function sendHandshake(mode: ConnectMode): void {
   const sessionToken =
     typeof BRIDGE_SESSION_TOKEN !== 'undefined' ? BRIDGE_SESSION_TOKEN : undefined;
   const handshake: Record<string, unknown> = {
     type: 'handshake',
+    connectionIntent: mode,
     protocol: BRIDGE_PROTOCOL,
     protocolVersion: BRIDGE_VERSION,
     contractVersion: BRIDGE_CONTRACT_VERSION,
@@ -922,7 +1252,8 @@ function sendHandshake(): void {
     loaderVersion: EXTENSION_INFO.extensionVersion,
   };
   // Lets the server fail loudly when this extension serves stale dispatch
-  // logic. Computed asynchronously at startup/swap; omitted if not ready yet.
+  // logic. Production builds stamp the baked hash at build time so it is
+  // available on the first handshake even without browser crypto globals.
   if (activeMethodListHash) {
     handshake.methodListHash = activeMethodListHash;
   }
@@ -933,16 +1264,15 @@ function sendHandshake(): void {
 }
 
 function getEasyedaVersion(): string | undefined {
-  const maybeVersion = readPath<unknown>(getGlobal(), 'sys_Environment.getVersion');
-  if (typeof maybeVersion === 'function') {
-    try {
-      return String(maybeVersion());
-    } catch (error) {
-      log('failed to read EasyEDA version', String(error));
-      return undefined;
-    }
+  try {
+    const environment = readPath<Record<string, unknown>>(getGlobal(), 'sys_Environment');
+    const getVersion = environment?.getEditorCurrentVersion as (() => unknown) | undefined;
+    const value = getVersion?.call(environment);
+    return typeof value === 'string' ? value.trim() || undefined : undefined;
+  } catch (error) {
+    log('version:', String(error));
+    return undefined;
   }
-  return undefined;
 }
 
 function startHeartbeat(): void {
@@ -1046,6 +1376,8 @@ function handleMessage(raw: string): InboundMessageType {
     lastServerActivityMs = Date.now();
   }
   switch (message.type) {
+    case 'local_connection_busy':
+      return 'busy';
     case 'hello':
       applyHelloPayload(message as Record<string, unknown>);
       return 'hello';
@@ -1055,6 +1387,9 @@ function handleMessage(raw: string): InboundMessageType {
     case 'request':
       void handleRequest(message as BridgeRequest);
       return 'request';
+    case 'response':
+      hostZoneReservation.handleResponse(message);
+      return 'ignored';
     default:
       return 'ignored';
   }
@@ -1065,6 +1400,7 @@ async function connectToPort(
   runId: number,
   showSuccessToast: boolean,
   timeoutMs: number,
+  mode: ConnectMode,
 ): Promise<boolean> {
   const url = buildLocalBridgeWebSocketUrl(port);
   const socketId = `${SOCKET_ID}-${runId}-${port}`;
@@ -1138,17 +1474,24 @@ async function connectToPort(
             socketOpened = true;
             clearRegisterFallback();
             socketHandle = resolvedHandle();
+            hostZoneReservation.reset();
             handshakeSent = true;
             log('Local bridge socket opened; sending handshake', {
               port,
               transport: socketHandle.type,
             });
-            sendHandshake();
+            sendHandshake(mode);
           },
           (data) => {
             if (!isCurrentGeneration()) return;
             try {
               const messageType = handleMessage(data);
+              if (messageType === 'busy') {
+                finish(false);
+                disconnectInternal(false);
+                showToast('Another editor is connected. Click Connect to switch.');
+                return;
+              }
               if (messageType === 'hello' && !settled) {
                 socketHandle = resolvedHandle();
                 connectedPort = port;
@@ -1182,6 +1525,7 @@ async function connectToPort(
               });
             }
             if (socketHandle === currentHandle) {
+              hostZoneReservation.reset();
               stopHeartbeat();
               socketHandle = null;
               connectedPort = null;
@@ -1263,6 +1607,7 @@ async function connectToPort(
 }
 async function connectInternal(mode: ConnectMode = 'manual'): Promise<void> {
   const manual = mode === 'manual';
+  if (selectedConnectionMode === 'remote') return;
 
   if (connectionState === 'connected' && connectedPort !== null) {
     if (manual) {
@@ -1301,7 +1646,7 @@ async function connectInternal(mode: ConnectMode = 'manual'): Promise<void> {
       for (const attempt of getLocalBridgeConnectionAttempts(preferredPort)) {
         if (runId !== connectRunId || manualDisconnectRequested) return;
         // Always show success toast so the user knows auto-connect worked.
-        const connected = await connectToPort(attempt.port, runId, true, attempt.timeoutMs);
+        const connected = await connectToPort(attempt.port, runId, true, attempt.timeoutMs, mode);
         if (connected) {
           preferredPort = attempt.port;
           return;
@@ -1356,38 +1701,48 @@ function disconnectInternal(notifyUser: boolean): void {
   } else if (wasConnecting) {
     showToast('MCP Bridge connection cancelled');
   } else {
-    showToast('MCP Bridge disconnected. Auto reconnect is paused until Connect.');
+    showToast('Bridge disconnected. Click Connect to resume.');
   }
 }
 
 function disconnectCommandInternal(): void {
-  disconnectInternal(true);
+  if (selectedConnectionMode === 'remote') {
+    disconnectRemoteRelayInternal();
+  } else {
+    connectionPromptGeneration += 1;
+    leaveRemoteMode();
+    disconnectInternal(true);
+  }
 }
 
 function showStatusInternal(): void {
+  if (selectedConnectionMode === 'remote') {
+    showRemoteRelayStatusInternal();
+    return;
+  }
   autoConnectEnabled = loadAutoConnectSetting();
-  const autoLabel = autoConnectEnabled ? 'Auto-Connect: ON' : 'Auto-Connect: OFF';
+  const autoLabel = `Auto-Connect: ${autoConnectEnabled ? 'ON' : 'OFF'}`;
 
   if (connectionState === 'connected' && connectedPort !== null) {
-    showToast(`MCP Bridge connected to local server | ${autoLabel}`);
+    showToast(
+      `MCP Bridge connected to local server | ${autoLabel} | build ${activeDispatcher.buildId}`,
+    );
     return;
   }
 
   if (connectionState === 'connecting') {
-    showToast(`MCP Bridge connecting to local server | ${autoLabel}`);
+    showToast(`MCP Bridge connecting | ${autoLabel}`);
     return;
   }
 
   if (autoConnectEnabled && !manualDisconnectRequested) {
-    showToast(
-      `MCP Bridge: waiting for server | ${autoLabel} — retrying (attempt ${reconnectAttempts + 1})`,
-    );
+    showToast(`MCP Bridge: waiting for server | ${autoLabel} — attempt ${reconnectAttempts + 1}`);
     scheduleReconnect();
     return;
   }
 
   showToast(
-    `MCP Bridge disconnected | ${autoLabel} — click Connect to connect${localConnectionDiagnosticSuffix()}`,
+    `MCP Bridge disconnected | ${autoLabel} — click Connect${localConnectionDiagnosticSuffix()}`,
   );
 }
 
@@ -1452,7 +1807,7 @@ async function setAutoConnectInternal(enabled: boolean): Promise<void> {
   if (enabled) {
     manualDisconnectRequested = false;
     reconnectAttempts = 0;
-    if (connectionState === 'disconnected') {
+    if (connectionState === 'disconnected' && selectedConnectionMode === 'local') {
       await connectInternal('auto');
     }
   } else {
@@ -1486,14 +1841,38 @@ let activationStarted = false;
 async function handleActivate(): Promise<void> {
   autoConnectEnabled = loadAutoConnectSetting();
   if (activationStarted) {
-    if (autoConnectEnabled && connectionState === 'disconnected' && !activeConnectPromise) {
+    if (
+      autoConnectEnabled &&
+      selectedConnectionMode === 'local' &&
+      connectionState === 'disconnected' &&
+      !activeConnectPromise
+    ) {
       void connectInternal('auto');
     }
     return;
   }
 
   activationStarted = true;
-  if (autoConnectEnabled) {
+  // Explicitly remembered signing keys authorize a fresh challenge only.
+  // Legacy bounded bearer records are never silently promoted to persistent keys.
+  const deviceKey = startupTrustSuppressed ? undefined : trustedHostedDevice.readKey();
+  const trustedCredential =
+    startupTrustSuppressed || deviceKey ? undefined : trustedHostedDevice.read();
+  if (deviceKey || trustedCredential) {
+    connectRemoteRelayInternal(
+      'hosted',
+      OFFICIAL_HOSTED_RELAY_URL,
+      undefined,
+      true,
+      trustedCredential,
+      deviceKey,
+    );
+    if (selectedConnectionMode === 'remote') {
+      showToast('Reconnecting your trusted EasyEDA Cloud device…');
+      return;
+    }
+  }
+  if (autoConnectEnabled && selectedConnectionMode === 'local') {
     showToast(`MCP Bridge: Auto-Connect ON — scanning local server`);
     void connectInternal('auto');
   } else {
@@ -1506,10 +1885,12 @@ async function activateInternal(_status?: 'onStartupFinished', _arg?: string): P
 }
 
 function deactivateInternal(): void {
+  connectionPromptGeneration += 1;
   activationStarted = false;
   disconnectInternal(false);
   remoteRelayClient?.disconnect('disconnected');
   remoteRelayClient = null;
+  selectedConnectionMode = 'local';
   const globalScope = globalThis as any;
   const existing = globalScope[PERSISTENT_RUNTIME_KEY] as PersistentRuntime | undefined;
   if (existing?.deactivate === deactivateInternal) {
@@ -1526,7 +1907,9 @@ interface PersistentRuntime {
   enableAutoConnect: typeof enableAutoConnectInternal;
   disableAutoConnect: typeof disableAutoConnectInternal;
   toggleAutoConnect: typeof toggleAutoConnectInternal;
-  connectRemoteRelay: typeof connectRemoteRelayInternal;
+  connectRemoteRelay: typeof connectRemoteRelayCommandInternal;
+  connectCustomRemote: typeof connectCustomRemoteInternal;
+  connectHostedCloud: typeof connectHostedCloudInternal;
   disconnectRemoteRelay: typeof disconnectRemoteRelayInternal;
   showRemoteRelayStatus: typeof showRemoteRelayStatusInternal;
 }
@@ -1536,18 +1919,23 @@ const PERSISTENT_RUNTIME_KEY = '__easyedaMcpProBridgeRuntime_v8__';
 function getPersistentRuntime(): PersistentRuntime {
   const globalScope = globalThis as any;
   const existing = globalScope[PERSISTENT_RUNTIME_KEY] as PersistentRuntime | undefined;
-  if (existing) return existing;
+  // Retain the entire relay/cancellation owner, or retire a legacy
+  // pre-Cloud runtime before installing its replacement.
+  if (existing?.connectHostedCloud) return existing;
+  existing?.deactivate();
 
   const runtime: PersistentRuntime = {
     activate: activateInternal,
     deactivate: deactivateInternal,
-    connect: connectInternal,
+    connect: connectLocalInternal,
     disconnect: disconnectCommandInternal,
     showStatus: showStatusInternal,
     enableAutoConnect: enableAutoConnectInternal,
     disableAutoConnect: disableAutoConnectInternal,
     toggleAutoConnect: toggleAutoConnectInternal,
-    connectRemoteRelay: connectRemoteRelayInternal,
+    connectRemoteRelay: connectRemoteRelayCommandInternal,
+    connectCustomRemote: connectCustomRemoteInternal,
+    connectHostedCloud: connectHostedCloudInternal,
     disconnectRemoteRelay: disconnectRemoteRelayInternal,
     showRemoteRelayStatus: showRemoteRelayStatusInternal,
   };
@@ -1589,12 +1977,20 @@ export async function toggleAutoConnect(): Promise<void> {
   await persistentRuntime.toggleAutoConnect();
 }
 
-export function connectRemoteRelay(
+export async function connectRemoteRelay(
   mode: Exclude<RemoteRelayMode, 'disabled'> = 'hosted',
   relayUrl?: string,
   pairingCode?: string,
-): void {
-  persistentRuntime.connectRemoteRelay(mode, relayUrl, pairingCode);
+): Promise<void> {
+  await persistentRuntime.connectRemoteRelay(mode, relayUrl, pairingCode);
+}
+
+export async function connectCustomRemote(): Promise<void> {
+  await persistentRuntime.connectCustomRemote();
+}
+
+export async function connectHostedCloud(): Promise<void> {
+  await persistentRuntime.connectHostedCloud();
 }
 
 export function disconnectRemoteRelay(): void {
@@ -1612,6 +2008,8 @@ function expose(): void {
     api.disconnect = disconnect;
     api.showStatus = showStatus;
     api.connectRemoteRelay = connectRemoteRelay;
+    api.connectCustomRemote = connectCustomRemote;
+    api.connectHostedCloud = connectHostedCloud;
     api.disconnectRemoteRelay = disconnectRemoteRelay;
     api.showRemoteRelayStatus = showRemoteRelayStatus;
     api.enableAutoConnect = enableAutoConnect;
@@ -1626,6 +2024,8 @@ function expose(): void {
   globalScope.disconnect = disconnect;
   globalScope.showStatus = showStatus;
   globalScope.connectRemoteRelay = connectRemoteRelay;
+  globalScope.connectCustomRemote = connectCustomRemote;
+  globalScope.connectHostedCloud = connectHostedCloud;
   globalScope.disconnectRemoteRelay = disconnectRemoteRelay;
   globalScope.showRemoteRelayStatus = showRemoteRelayStatus;
   globalScope.enableAutoConnect = enableAutoConnect;
@@ -1637,8 +2037,10 @@ function expose(): void {
 
 expose();
 log('Extension script loaded');
-// Compute the method-list hash early so the first handshake can include it.
-void refreshMethodListHash();
+// Source-only test/dev imports have no build-time define. Production bundles
+// start with the stamped hash and must not replace it with an asynchronous
+// runtime digest before their first handshake.
+if (!activeMethodListHash) void refreshActiveMethodListHash(bakedDispatcher);
 
 // EasyEDA appends activate('onStartupFinished') after evaluating this bundle.
 // The exported activate function above starts the connection only after the

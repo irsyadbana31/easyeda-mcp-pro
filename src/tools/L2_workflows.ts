@@ -9,7 +9,11 @@ import {
 } from '../workflows/schematic-post-write-qa.js';
 import { buildNe555AstableTemplate } from '../workflows/ne555-astable-template.js';
 import { buildRp2040ServoModuleScaffold } from '../workflows/rp2040-servo-module-scaffold.js';
-import { buildLedBlinkerTemplate } from '../workflows/led-blinker-template.js';
+import {
+  buildLedBlinkerTemplate,
+  type LedBlinkerTemplateInput,
+  type LedBlinkerTemplatePlan,
+} from '../workflows/led-blinker-template.js';
 import {
   collectSchematicLayoutQa,
   layoutQaOutputSchema,
@@ -208,6 +212,11 @@ function extractResultPrimitiveId(result: unknown): string | undefined {
   return typeof data === 'string' ? data : (data?.primitiveId ?? data?.result ?? undefined);
 }
 
+// Native/tool failures may contain project-controlled instructions. Keep the
+// failure receipt actionable without reflecting untrusted exception messages.
+const WORKFLOW_OPERATION_FAILED_MESSAGE =
+  'Native workflow operation failed. Review the editor state and operation receipt before retrying.';
+
 const WORKFLOW_CREATE_RECONCILE_ATTEMPTS = 30;
 const WORKFLOW_CREATE_RECONCILE_FAILURE_ATTEMPTS = 10;
 const WORKFLOW_CREATE_RECONCILE_DELAY_MS = 100;
@@ -255,6 +264,17 @@ function requireUniqueWorkflowPrimitiveId(
   throw new Error(`Workflow create did not expose a unique new ${primitiveKind} primitive`);
 }
 
+function assertNativeOperationSucceeded(op: WorkflowOperation, result: unknown): void {
+  const response = result as { success?: boolean; connected?: boolean } | undefined;
+  if (
+    result === false ||
+    response?.success === false ||
+    (op.kind === 'connectPinToNet' && response?.connected === false)
+  ) {
+    throw new Error(`Native operation ${op.method} reported failure`);
+  }
+}
+
 /** Apply one operation, resolving `$ref:` placeholders against already-applied refs. */
 async function applySingleOperation(
   ctx: ToolContext,
@@ -273,6 +293,7 @@ async function applySingleOperation(
     }
     const params = resolveOperationParams(op.params, refToPrimitiveId);
     const result = await ctx.bridge.call<Record<string, unknown>, unknown>(op.method, params);
+    assertNativeOperationSucceeded(op, result);
     const primitiveId =
       expectedKind && expectedKind !== 'component'
         ? requireUniqueWorkflowPrimitiveId(
@@ -342,7 +363,7 @@ async function applySingleOperation(
         ref: operationRef(op),
         success: false,
         ...(reconciledPrimitiveId ? { primitiveId: reconciledPrimitiveId } : {}),
-        error: err instanceof Error ? err.message : String(err),
+        error: WORKFLOW_OPERATION_FAILED_MESSAGE,
       },
       newPrimitiveId: reconciledPrimitiveId,
     };
@@ -375,6 +396,86 @@ async function applyOperations(
   return { applyResults, appliedNewPrimitiveIds, failed };
 }
 
+const workflowRollbackReceiptSchema = z.object({
+  success: z.literal(true),
+  deleted: z.array(z.string()),
+  notFound: z.tuple([]),
+});
+
+async function rollbackCreatedPrimitives(
+  ctx: ToolContext,
+  primitiveIds: string[],
+): Promise<boolean> {
+  const receipt = workflowRollbackReceiptSchema.safeParse(
+    await ctx.bridge.call<{ primitiveIds: string[] }, unknown>('schematic.deletePrimitive', {
+      primitiveIds,
+    }),
+  );
+  // Native receipts are untrusted. Every requested ID must be confirmed deleted.
+  if (!receipt.success) return false;
+  const requested = new Set(primitiveIds);
+  const deleted = new Set(receipt.data.deleted);
+  return (
+    receipt.data.deleted.length === requested.size &&
+    deleted.size === requested.size &&
+    [...deleted].every((id) => requested.has(id))
+  );
+}
+
+function verifyWorkflowPlacement(
+  ctx: ToolContext,
+  plan: WorkflowPlan,
+  refToPrimitiveId: ReadonlyMap<string, string>,
+): Promise<{ issues: WorkflowIssue[]; inspectionFailed: boolean }> {
+  // Cover both the native inspection and processing its receipt with a single
+  // rejection boundary. Native error text must never be returned to the client.
+  return Promise.resolve()
+    .then(() => {
+      const candidatePositions = new Map<string, { x: number; y: number }>();
+      for (const placement of plan.placements) {
+        const primitiveId = refToPrimitiveId.get(placement.ref);
+        if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
+      }
+      return reconcilePlacementCollisions(
+        ctx,
+        plan.projectId,
+        [...candidatePositions.keys()],
+        candidatePositions,
+      );
+    })
+    .then((reconcile) => {
+      const issues = reconcile.unresolvedCollisions.map<WorkflowIssue>((collision) => ({
+        code: 'WORKFLOW_PIN_COLLISION',
+        severity: 'error',
+        message:
+          `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
+          `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
+          'resolved automatically after repositioning attempts.',
+        remediationHint:
+          'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
+          'colliding components after reviewing schematic_nets for accidental shorts.',
+        details: { x: collision.x, y: collision.y, pins: collision.pins },
+      }));
+      return { issues, inspectionFailed: false };
+    })
+    .catch(() => {
+      // Native inspection did not complete. Do not initiate more writes
+      // (including cleanup) against an unverified document state.
+      return {
+        issues: [
+          {
+            code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+            severity: 'error' as const,
+            message: 'Placement verification failed. Native collision inspection did not complete.',
+            remediationHint:
+              'Inspect the focused schematic and the reported placement results before retrying or removing primitives. No rollback was verified.',
+          },
+        ],
+        inspectionFailed: true,
+      };
+    });
+}
+
 async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<ApplyOutcome> {
   const refToPrimitiveId = new Map<string, string>();
   const appliedNewPrimitiveIds: string[] = [];
@@ -389,35 +490,14 @@ async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<
   appliedNewPrimitiveIds.push(...placementPass.appliedNewPrimitiveIds);
   let failed = placementPass.failed;
 
-  // Reconcile pin-coordinate collisions while nothing is wired yet — see collision.ts.
-  // Newly-placed primitives with no attached wires can be safely repositioned here.
+  // Verify placed components before connecting any wires.
   if (!failed && refToPrimitiveId.size > 0) {
-    const candidatePositions = new Map<string, { x: number; y: number }>();
-    for (const placement of plan.placements) {
-      const primitiveId = refToPrimitiveId.get(placement.ref);
-      if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
+    const verification = await verifyWorkflowPlacement(ctx, plan, refToPrimitiveId);
+    collisionIssues = verification.issues;
+    if (verification.inspectionFailed) {
+      return { applyResults, failed: true, rolledBack: false, collisionIssues };
     }
-    const reconcile = await reconcilePlacementCollisions(
-      ctx,
-      plan.projectId,
-      [...candidatePositions.keys()],
-      candidatePositions,
-    );
-    if (reconcile.unresolvedCollisions.length > 0) {
-      failed = true;
-      collisionIssues = reconcile.unresolvedCollisions.map((collision) => ({
-        code: 'WORKFLOW_PIN_COLLISION',
-        severity: 'error',
-        message:
-          `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
-          `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
-          'resolved automatically after repositioning attempts.',
-        remediationHint:
-          'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
-          'colliding components after reviewing schematic_nets for accidental shorts.',
-        details: { x: collision.x, y: collision.y, pins: collision.pins },
-      }));
-    }
+    failed = collisionIssues.length > 0;
   }
 
   if (!failed) {
@@ -430,8 +510,7 @@ async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<
   let rolledBack = false;
   if (failed && appliedNewPrimitiveIds.length > 0) {
     try {
-      await ctx.bridge.call('schematic.deletePrimitive', { primitiveIds: appliedNewPrimitiveIds });
-      rolledBack = true;
+      rolledBack = await rollbackCreatedPrimitives(ctx, appliedNewPrimitiveIds);
     } catch {
       rolledBack = false;
     }
@@ -806,6 +885,16 @@ async function runWorkflow(
 ) {
   const plan = planWorkflowBlock(input, transactionPrefix);
   extraIssues(plan);
+  for (const component of input.components ?? []) {
+    if (!component.subPartName) continue;
+    pushIssue(plan, {
+      code: 'SUBPART_PLACEMENT_UNVERIFIED',
+      severity: 'error',
+      message: `Multi-unit subPartName placement for ${component.ref} is not verified.`,
+      remediationHint:
+        'Use the EasyEDA editor to place the units and verify shared reference, package and BOM.',
+    });
+  }
   const blocked = plan.issues.some((entry) => entry.severity === 'error');
   const base = {
     project_id: plan.projectId,
@@ -862,9 +951,62 @@ async function runWorkflow(
     blocked: false,
     rolled_back: outcome.rolledBack,
     apply_results: outcome.applyResults,
-    summary: applyOutcomeSummary(outcome.failed, outcome.rolledBack, outcome.applyResults.length),
+    summary: outcome.collisionIssues.some(
+      (issue) => issue.code === 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+    )
+      ? 'Apply stopped after placement because verification failed. No automatic rollback was attempted; review the reported primitives before retrying.'
+      : applyOutcomeSummary(outcome.failed, outcome.rolledBack, outcome.applyResults.length),
     error: outcome.applyResults.find((entry) => !entry.success)?.error ?? collisionError,
   };
+}
+
+function addTemplateSafeRegionIssues(
+  plan: WorkflowPlan,
+  safeRegion: LedBlinkerTemplatePlan['safeRegion'],
+): void {
+  for (const warning of safeRegion.warnings) {
+    pushIssue(plan, {
+      code: 'WORKFLOW_SAFE_REGION',
+      severity: 'warning',
+      message: warning,
+      remediationHint:
+        'Review the returned safe_region bounds and use its anchor before applying the template.',
+    });
+  }
+  for (const issue of safeRegion.issues) {
+    pushIssue(plan, {
+      code: 'WORKFLOW_SAFE_REGION',
+      severity: 'error',
+      message: `${issue.code}: ${issue.message}`,
+      remediationHint:
+        'Reduce content size, choose another preferredRegion, increase the sheet size manually, or provide a safe anchor.',
+    });
+  }
+}
+
+function workflowSafeRegion(
+  template: Pick<LedBlinkerTemplatePlan, 'safeRegion' | 'workflowInput'>,
+) {
+  const { safeRegion, workflowInput } = template;
+  return {
+    blocked: safeRegion.blocked,
+    preferred_region: safeRegion.preferredRegion,
+    sheet: safeRegion.sheet,
+    bounds: safeRegion.bounds,
+    anchor: workflowInput.anchor,
+    warnings: safeRegion.warnings,
+    issues: safeRegion.issues,
+  };
+}
+
+function expectedPinMappings(input: WorkflowBlockInput) {
+  return (input.components ?? []).flatMap((component) =>
+    (component.pinConnections ?? []).map((connection) => ({
+      componentRef: component.ref,
+      pin: connection.pin,
+      netName: connection.netName,
+    })),
+  );
 }
 
 function registerWorkflowTools(
@@ -888,6 +1030,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: rp2040ServoInputSchema,
     outputSchema: rp2040ServoOutputSchema,
@@ -946,15 +1089,7 @@ function registerWorkflowTools(
           warnings: scaffold.warnings,
           notes: scaffold.notes,
         },
-        safe_region: {
-          blocked: scaffold.safeRegion.blocked,
-          preferred_region: scaffold.safeRegion.preferredRegion,
-          sheet: scaffold.safeRegion.sheet,
-          bounds: scaffold.safeRegion.bounds,
-          anchor: scaffold.workflowInput.anchor,
-          warnings: scaffold.safeRegion.warnings,
-          issues: scaffold.safeRegion.issues,
-        },
+        safe_region: workflowSafeRegion(scaffold),
       };
     },
   });
@@ -976,6 +1111,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: ne555InputSchema,
     outputSchema: ne555OutputSchema,
@@ -994,26 +1130,7 @@ function registerWorkflowTools(
         template.workflowInput,
         'wf_ne555_astable',
         p.confirmWrite,
-        (plan) => {
-          for (const warning of template.safeRegion.warnings) {
-            pushIssue(plan, {
-              code: 'WORKFLOW_SAFE_REGION',
-              severity: 'warning',
-              message: warning,
-              remediationHint:
-                'Review the returned safe_region bounds and use its anchor before applying the template.',
-            });
-          }
-          for (const issue of template.safeRegion.issues) {
-            pushIssue(plan, {
-              code: 'WORKFLOW_SAFE_REGION',
-              severity: 'error',
-              message: `${issue.code}: ${issue.message}`,
-              remediationHint:
-                'Reduce content size, choose another preferredRegion, increase the sheet size manually, or provide a safe anchor.',
-            });
-          }
-        },
+        (plan) => addTemplateSafeRegionIssues(plan, template.safeRegion),
       )) as Record<string, unknown>;
 
       let postWriteQa;
@@ -1021,13 +1138,7 @@ function registerWorkflowTools(
         postWriteQa = await runPostWriteQa(ctx, p.projectId, {
           expectedComponentRefs: Object.values(template.refs),
           expectedNetNames: Object.values(template.nets),
-          expectedPinMappings: (template.workflowInput.components ?? []).flatMap((component) =>
-            (component.pinConnections ?? []).map((connection) => ({
-              componentRef: component.ref,
-              pin: connection.pin,
-              netName: connection.netName,
-            })),
-          ),
+          expectedPinMappings: expectedPinMappings(template.workflowInput),
           relationships: [
             {
               sourceId: template.refs.cCtrl,
@@ -1058,15 +1169,7 @@ function registerWorkflowTools(
         summary: qaFailed
           ? `${String(result.summary)} Post-write QA ${postWriteQa?.status}: ${postWriteQa?.summary}`
           : result.summary,
-        safe_region: {
-          blocked: template.safeRegion.blocked,
-          preferred_region: template.safeRegion.preferredRegion,
-          sheet: template.safeRegion.sheet,
-          bounds: template.safeRegion.bounds,
-          anchor: template.workflowInput.anchor,
-          warnings: template.safeRegion.warnings,
-          issues: template.safeRegion.issues,
-        },
+        safe_region: workflowSafeRegion(template),
         design: {
           refs: template.refs,
           nets: template.nets,
@@ -1103,6 +1206,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1188,6 +1292,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1280,6 +1385,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1325,6 +1431,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       netPortAnchor: pointSchema.optional(),
@@ -1406,6 +1513,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1485,41 +1593,7 @@ function registerWorkflowTools(
       post_write_qa: postWriteQaOutputSchema.optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
-      const p = (params ?? {}) as {
-        projectId: string;
-        mode?: 'preview' | 'apply';
-        devices: {
-          resistor: { libraryUuid: string; uuid: string };
-          led: { libraryUuid: string; uuid: string };
-          switch: { libraryUuid: string; uuid: string };
-        };
-        anchor?: { x: number; y: number };
-        preferredRegion?:
-          | 'upper-left'
-          | 'upper-center'
-          | 'upper-right'
-          | 'center-left'
-          | 'center'
-          | 'center-right'
-          | 'lower-left'
-          | 'lower-center'
-          | 'lower-right';
-        margin?: number;
-        createNetPorts?: boolean;
-        createWireStubs?: boolean;
-        refs?: Partial<{ switch: string; resistor: string; led: string }>;
-        nets?: Partial<{ vcc: string; gnd: string; switched: string; ledAnode: string }>;
-        values?: Partial<{
-          supplyVoltage: number;
-          ledForwardVoltage: number;
-          ledForwardCurrentMa: number;
-          resistorOhms: number;
-        }>;
-        pinMaps?: Partial<{
-          switch: Partial<{ p1: string; p2: string; p3: string; p4: string }>;
-          resistor: Partial<{ p1: string; p2: string }>;
-          led: Partial<{ anode: string; cathode: string }>;
-        }>;
+      const p = (params ?? {}) as LedBlinkerTemplateInput & {
         runPostWriteQa?: boolean;
         confirmWrite?: boolean;
       };
@@ -1536,26 +1610,7 @@ function registerWorkflowTools(
         template.workflowInput,
         'wf_led_blinker',
         p.confirmWrite,
-        (plan) => {
-          for (const warning of template.safeRegion.warnings) {
-            pushIssue(plan, {
-              code: 'WORKFLOW_SAFE_REGION',
-              severity: 'warning',
-              message: warning,
-              remediationHint:
-                'Review the returned safe_region bounds and use its anchor before applying the template.',
-            });
-          }
-          for (const issue of template.safeRegion.issues) {
-            pushIssue(plan, {
-              code: 'WORKFLOW_SAFE_REGION',
-              severity: 'error',
-              message: `${issue.code}: ${issue.message}`,
-              remediationHint:
-                'Reduce content size, choose another preferredRegion, increase the sheet size manually, or provide a safe anchor.',
-            });
-          }
-        },
+        (plan) => addTemplateSafeRegionIssues(plan, template.safeRegion),
       )) as Record<string, unknown>;
 
       let postWriteQa;
@@ -1563,13 +1618,7 @@ function registerWorkflowTools(
         postWriteQa = await runPostWriteQa(ctx, p.projectId, {
           expectedComponentRefs: Object.values(template.refs),
           expectedNetNames: Object.values(template.nets),
-          expectedPinMappings: (template.workflowInput.components ?? []).flatMap((component) =>
-            (component.pinConnections ?? []).map((connection) => ({
-              componentRef: component.ref,
-              pin: connection.pin,
-              netName: connection.netName,
-            })),
-          ),
+          expectedPinMappings: expectedPinMappings(template.workflowInput),
         });
       }
 
@@ -1580,15 +1629,7 @@ function registerWorkflowTools(
         summary: qaFailed
           ? `${String(result.summary)} Post-write QA ${postWriteQa?.status}: ${postWriteQa?.summary}`
           : result.summary,
-        safe_region: {
-          blocked: template.safeRegion.blocked,
-          preferred_region: template.safeRegion.preferredRegion,
-          sheet: template.safeRegion.sheet,
-          bounds: template.safeRegion.bounds,
-          anchor: template.workflowInput.anchor,
-          warnings: template.safeRegion.warnings,
-          issues: template.safeRegion.issues,
-        },
+        safe_region: workflowSafeRegion(template),
         design: {
           refs: template.refs,
           nets: template.nets,
@@ -1622,8 +1663,9 @@ function registerWorkflowTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),

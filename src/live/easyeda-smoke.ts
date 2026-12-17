@@ -142,7 +142,7 @@ export function buildLiveSmokeChecks(config: LiveSmokeConfig): LiveSmokeCheck[] 
       title: 'Save test project after explicit live write opt-in',
       kind: 'bridge',
       method: 'project.save',
-      params: projectParams,
+      params: { ...projectParams, confirmWrite: true },
       mutates: true,
       requiredForReadOnly: false,
     });
@@ -183,7 +183,15 @@ export async function runLiveSmokeChecks(
     for (const check of buildLiveSmokeChecks(config)) {
       const startedAt = Date.now();
       try {
-        await bridge.call(check.method, check.params, { timeoutMs: config.timeoutMs });
+        const response: unknown = await bridge.call(check.method, check.params, {
+          timeoutMs: config.timeoutMs,
+        });
+        if (response === null || typeof response !== 'object') {
+          throw new Error('Native check returned no structured evidence');
+        }
+        if ('not_available' in response && response.not_available === true) {
+          throw new Error('Native check returned unavailable evidence');
+        }
         results.push({
           id: check.id,
           title: check.title,

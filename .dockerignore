@@ -10,6 +10,12 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+
+# Include only the reviewed first-party matcher fork used at dependency install.
+!vendor/
+vendor/**
+!vendor/picomatch/
+!vendor/picomatch/**
 !tsconfig.json
 !tsconfig.build.json
 
@@ -26,6 +32,30 @@ scripts/**
 !scripts/clean.mjs
 !scripts/sync-versions.mjs
 !scripts/extension-metadata-policy.mjs
+!scripts/build-mcp-apps.mjs
+!scripts/build-private-ground-worker.mjs
+!scripts/private-ground/
+scripts/private-ground/**
+!scripts/private-ground/archive-evidence.py
+!scripts/private-ground/launcher.py
+!scripts/private-ground/native-rpc.txt
+!scripts/private-ground/proxy.py
+!scripts/private-ground/worker.mjs
+!scripts/private-ground/interactive.mjs
+!scripts/private-ground/host.mjs
+!scripts/private-ground/host-session.mjs
+!scripts/private-ground/worker.py
+
+# Only audited read-oriented Skills and the read-only Apps bundle source.
+!apps/
+!apps/project-review.html
+!apps/project-review.ts
+!skills/
+skills/**
+!skills/design-validation/
+!skills/design-validation/**
+!skills/easyeda-component-review/
+!skills/easyeda-component-review/**
 !src/
 !src/**
 

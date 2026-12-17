@@ -123,7 +123,9 @@ export async function gatherLivePrimitiveBounds(
         rotation: normalizeRotation(component.rotation),
         units: 'mil',
         grid: 10,
-        coordinateOrigin: { x: 0, y: 0, yAxis: 'down' as const, source: 'runtime' as const },
+        // Native bbox coordinates are exact, but the bridge does not report the
+        // sheet axis. The verified A4 sheet model uses bottom-left Y-up.
+        coordinateOrigin: { x: 0, y: 0, yAxis: 'up' as const, source: 'derived' as const },
         ...(box
           ? {
               body: {
@@ -138,4 +140,9 @@ export async function gatherLivePrimitiveBounds(
     });
 
   return computePrimitiveBoundsBatch(inputs);
+}
+
+/** A caller must not treat unread component geometry as free space. */
+export function incompleteLiveBoundsMessage(ids: readonly string[]): string {
+  return `Live component bounds are unavailable for: ${[...new Set(ids)].sort().join(', ')}. Refresh the focused schematic and retry after all relevant component bounds are available.`;
 }

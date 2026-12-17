@@ -26,6 +26,7 @@ import {
 } from '../workflows/schematic-post-write-qa.js';
 import { fetchComponentPins } from './schematic-helpers.js';
 import { normalizeSchematicNets } from '../schematic-model/index.js';
+import { reviewDatasheetConstraints } from '../net-validation/datasheet-review.js';
 
 /** Shared error/warning mapper for both the hand-authored and auto-extracted
  *  semantic ERC tools — same NetValidationIssue shape, same response fields. */
@@ -54,7 +55,12 @@ function mapSemanticIssue(issue: NetValidationIssue) {
 async function extractLiveSemanticNetlist(
   ctx: ToolContext,
   projectId: string,
-): Promise<{ nets: NetValidationEntry[]; devices: DeviceValidationEntry[] }> {
+): Promise<{
+  nets: NetValidationEntry[];
+  devices: DeviceValidationEntry[];
+  pinReadFailures: number;
+  componentInventoryComplete: boolean;
+}> {
   const netsResult = (await ctx.bridge.call('schematic.listNets', { projectId })) as Array<{
     netName?: string;
     nodes?: Array<{ component?: string; pin?: string }>;
@@ -63,9 +69,14 @@ async function extractLiveSemanticNetlist(
     projectId,
     limit: 500,
     offset: 0,
-  })) as { items?: Array<{ primitiveId?: string; reference?: string }> };
+  })) as { total?: number; items?: Array<{ primitiveId?: string; reference?: string }> };
   const components = compsResult?.items ?? [];
+  const componentInventoryComplete =
+    typeof compsResult?.total === 'number'
+      ? compsResult.total === components.length
+      : components.length < 500;
 
+  let pinReadFailures = 0;
   const devices: DeviceValidationEntry[] = [];
   for (const c of components) {
     if (!c.primitiveId || !c.reference) continue;
@@ -73,8 +84,10 @@ async function extractLiveSemanticNetlist(
     try {
       pins = await fetchComponentPins(ctx, c.primitiveId);
     } catch {
-      continue; // best-effort; skip components whose pins can't be read live
+      pinReadFailures++;
+      continue; // ordinary inferred ERC still runs best-effort
     }
+    if (pins.length === 0) pinReadFailures++;
     const devicePins: PinValidationMetadata[] = pins.map((p) => ({
       pin: p.pinNumber,
       name: p.pinName,
@@ -93,7 +106,7 @@ async function extractLiveSemanticNetlist(
     })),
   }));
 
-  return { nets, devices };
+  return { nets, devices, pinReadFailures, componentInventoryComplete };
 }
 
 function registerDrcErcTools(
@@ -117,6 +130,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -227,6 +241,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -415,28 +430,176 @@ function registerDrcErcTools(
     details: z.record(z.string(), z.unknown()).optional(),
   });
 
+  const referenceSchema = z.object({
+    partNumber: z.string().trim().min(1).max(150),
+    package: z.string().trim().min(1).max(120),
+    revision: z.string().trim().min(1).max(100),
+    source: z.string().trim().min(3).max(500),
+    section: z.string().trim().min(1).max(120),
+  });
+  const constrainedRef = z
+    .string()
+    .min(1)
+    .max(100)
+    .refine(
+      (value) => value === value.trim(),
+      'Use exact netlist identity without added whitespace.',
+    );
+  const datasheetConstraintSchema = z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('pin_voltage'),
+      componentRef: constrainedRef,
+      pin: constrainedRef,
+      reference: referenceSchema,
+      expectedNet: constrainedRef.optional(),
+      minVoltageV: z.number().finite().optional(),
+      maxVoltageV: z.number().finite().optional(),
+    }),
+    z.object({
+      kind: z.literal('io_domain_voltage'),
+      componentRef: constrainedRef,
+      pin: constrainedRef,
+      supplyPin: constrainedRef,
+      maxAboveSupplyV: z.number().finite().nonnegative(),
+      reference: referenceSchema,
+    }),
+    z.object({
+      kind: z.literal('intentional_nc'),
+      componentRef: constrainedRef,
+      pin: constrainedRef,
+      reference: referenceSchema,
+    }),
+    z.object({
+      kind: z.literal('required_support'),
+      componentRef: constrainedRef,
+      pin: constrainedRef,
+      supportRef: constrainedRef,
+      supportPin: constrainedRef.optional(),
+      function: z.enum(['pull', 'decoupling', 'reset_boot', 'esd', 'protection']),
+      reference: referenceSchema,
+    }),
+    z.object({
+      kind: z.literal('regulator_headroom'),
+      componentRef: constrainedRef,
+      inputPin: constrainedRef,
+      outputPin: constrainedRef,
+      minHeadroomV: z.number().finite().nonnegative(),
+      reference: referenceSchema,
+    }),
+  ]);
+  const datasheetReviewSchema = z.object({
+    status: z.enum(['WARNING', 'UNKNOWN']),
+    source_authenticity: z.literal('CALLER_DECLARED_UNVERIFIED'),
+    netlist_scope: z.enum([
+      'CALLER_SUPPLIED_NOT_LIVE_VERIFIED',
+      'LIVE_BRIDGE_READ_NOT_INDEPENDENTLY_VERIFIED',
+    ]),
+    finding_count: z.number().int().nonnegative(),
+    findings: z.array(
+      z.object({
+        id: z.string(),
+        kind: z.enum([
+          'pin_voltage',
+          'io_domain_voltage',
+          'intentional_nc',
+          'required_support',
+          'regulator_headroom',
+        ]),
+        status: z.enum(['WARNING', 'UNKNOWN']),
+        component_ref: z.string(),
+        related_component_ref: z.string().optional(),
+        related_pin: z.string().optional(),
+        pins: z.array(z.string()),
+        nets: z.array(z.string()),
+        observed_voltages_v: z.array(z.object({ net: z.string(), voltage_v: z.number() })),
+        source: referenceSchema,
+        message: z.string(),
+        evidence: z.enum(['explicit_netlist', 'incomplete_or_ambiguous']),
+      }),
+    ),
+    limitations: z.array(z.string()),
+    engineering_sign_off: z.literal(false),
+  });
+
+  const semanticValidateSchema = z
+    .object({
+      projectId: z.string().optional(),
+      nets: z.array(semanticNetSchema),
+      devices: z.array(semanticDeviceSchema).optional(),
+      interfaces: z.array(semanticInterfaceSchema).optional(),
+      datasheetConstraints: z.array(datasheetConstraintSchema).min(1).max(24).optional(),
+    })
+    .superRefine((input, ctx) => {
+      input.datasheetConstraints?.forEach((constraint, index) => {
+        if (
+          constraint.kind === 'pin_voltage' &&
+          constraint.minVoltageV !== undefined &&
+          constraint.maxVoltageV !== undefined &&
+          constraint.minVoltageV > constraint.maxVoltageV
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['datasheetConstraints', index],
+            message: 'Minimum voltage cannot exceed maximum voltage.',
+          });
+        }
+        if (constraint.kind === 'io_domain_voltage' && constraint.pin === constraint.supplyPin) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['datasheetConstraints', index],
+            message: 'I/O and supply pins must differ.',
+          });
+        }
+        if (
+          constraint.kind === 'regulator_headroom' &&
+          constraint.inputPin === constraint.outputPin
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['datasheetConstraints', index],
+            message: 'Regulator input and output pins must differ.',
+          });
+        }
+      });
+    });
+
+  const semanticAutoSchema = z
+    .object({
+      projectId: z.string(),
+      datasheetConstraints: z.array(datasheetConstraintSchema).min(1).max(24).optional(),
+    })
+    .superRefine((input, ctx) => {
+      // Apply the same cross-field constraints as manual ERC.
+      const checked = semanticValidateSchema.safeParse({
+        projectId: input.projectId,
+        nets: [],
+        datasheetConstraints: input.datasheetConstraints,
+      });
+      if (!checked.success) {
+        for (const issue of checked.error.issues) {
+          ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+        }
+      }
+    });
+
   registry.register({
     name: 'easyeda_semantic_erc_validate',
     title: 'Run semantic ERC validation',
     description:
-      'Run semantic electrical-rule validation over a netlist with pin electrical types to detect output contention, floating inputs, power conflicts, missing power pins, missing decoupling, and voltage-domain mismatches.',
+      'Run typed semantic ERC over caller-supplied pin/net metadata. Optional exact part/package/revision constraints report source-declared voltage, I/O supply-domain, intentional NC, support-part and headroom evidence; a requested but unverified datasheet review never yields passed=true or electrical approval.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'medium',
     confirmWrite: false,
     group: 'drc-erc',
-    version: '1.0.0',
+    version: '1.1.0',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
-    inputSchema: z.object({
-      projectId: z.string().optional(),
-      nets: z.array(semanticNetSchema),
-      devices: z.array(semanticDeviceSchema).optional(),
-      interfaces: z.array(semanticInterfaceSchema).optional(),
-    }),
+    inputSchema: semanticValidateSchema,
     outputSchema: z.object({
       project_id: z.string(),
       passed: z.boolean(),
@@ -445,64 +608,11 @@ function registerDrcErcTools(
       total_issues: z.number().int().nonnegative(),
       errors: z.array(semanticIssueSchema),
       warnings: z.array(semanticIssueSchema),
+      datasheet_review: datasheetReviewSchema.optional(),
+      electrical_approval: z.literal(false).optional(),
     }),
     handler: async (_ctx: ToolContext, params: unknown) => {
-      const parsed = params as {
-        projectId?: string;
-        nets: Array<{
-          id: string;
-          name: string;
-          type: 'power' | 'signal' | 'ground';
-          voltage?: number;
-          nodes: Array<{
-            deviceRef: string;
-            pin: string;
-            electricalType?:
-              | 'input'
-              | 'output'
-              | 'bidirectional'
-              | 'passive'
-              | 'power_input'
-              | 'power_output'
-              | 'power_source'
-              | 'open_drain'
-              | 'tri_state'
-              | 'no_connect';
-            pinName?: string;
-            expectedVoltage?: number;
-          }>;
-        }>;
-        devices?: Array<{
-          id: string;
-          ref: string;
-          category?: string;
-          pins?: Array<{
-            pin: string;
-            name?: string;
-            electricalType:
-              | 'input'
-              | 'output'
-              | 'bidirectional'
-              | 'passive'
-              | 'power_input'
-              | 'power_output'
-              | 'power_source'
-              | 'open_drain'
-              | 'tri_state'
-              | 'no_connect';
-            required?: boolean;
-            expectedNetType?: 'power' | 'signal' | 'ground';
-            expectedVoltage?: number;
-            noConnectAllowed?: boolean;
-          }>;
-          requiresDecoupling?: boolean;
-        }>;
-        interfaces?: Array<{
-          id: string;
-          name: string;
-          pinout: Array<{ pin: string; signal: string; type?: string }>;
-        }>;
-      };
+      const parsed = semanticValidateSchema.parse(params);
 
       const result = validateNets({
         nets: parsed.nets,
@@ -512,15 +622,25 @@ function registerDrcErcTools(
 
       const errors = result.errors.map(mapSemanticIssue);
       const warnings = result.warnings.map(mapSemanticIssue);
+      const datasheet =
+        parsed.datasheetConstraints === undefined
+          ? undefined
+          : reviewDatasheetConstraints(parsed.datasheetConstraints, parsed.nets, parsed.devices);
 
       return {
         project_id: parsed.projectId ?? '',
-        passed: result.valid,
+        // Datasheet-specific results are WARNING or UNKNOWN, never a verified PASS.
+        // A clean semantic/ERC graph cannot satisfy a requested, unverified
+        // datasheet review; keep the legacy no-constraints path unchanged.
+        passed: result.valid && datasheet === undefined,
         error_count: errors.length,
         warning_count: warnings.length,
         total_issues: errors.length + warnings.length,
         errors,
         warnings,
+        ...(datasheet === undefined
+          ? {}
+          : { datasheet_review: datasheet, electrical_approval: false }),
       };
     },
   });
@@ -529,23 +649,20 @@ function registerDrcErcTools(
     name: 'easyeda_semantic_erc_auto',
     title: 'Auto-extract netlist and run semantic ERC',
     description:
-      'Extract nets/devices/pins from the LIVE schematic and run semantic ERC — no hand-authored ' +
-      'netlist needed. Net/pin electrical types are INFERRED from naming conventions, not ' +
-      'verified — treat findings as a first-pass signal, not a substitute for semantic_erc_validate.',
+      'Read LIVE nets, devices and pins for semantic ERC. Optional caller-declared datasheet rules compare pin/net identity without source authentication; UNKNOWN evidence never yields passed=true or electrical approval. Pin types remain inferred; incomplete inventories block datasheet review.',
     profile: 'core',
     evidence: ['inferred', 'runtime-probe'],
     risk: 'low',
     confirmWrite: false,
     group: 'drc-erc',
-    version: '1.0.0',
+    version: '1.1.0',
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
-    inputSchema: z.object({
-      projectId: z.string(),
-    }),
+    inputSchema: semanticAutoSchema,
     outputSchema: z.object({
       project_id: z.string(),
       passed: z.boolean(),
@@ -556,19 +673,53 @@ function registerDrcErcTools(
       warnings: z.array(semanticIssueSchema),
       inferred_net_count: z.number().int().nonnegative(),
       inferred_device_count: z.number().int().nonnegative(),
+      datasheet_review: datasheetReviewSchema.optional(),
+      electrical_approval: z.literal(false).optional(),
       not_available: z.boolean().optional(),
       error: z.string().optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
-      const { projectId } = params as { projectId: string };
+      const { projectId, datasheetConstraints } = semanticAutoSchema.parse(params);
       try {
-        const { nets, devices } = await extractLiveSemanticNetlist(ctx, projectId);
+        const { nets, devices, pinReadFailures, componentInventoryComplete } =
+          await extractLiveSemanticNetlist(ctx, projectId);
+        if (
+          datasheetConstraints !== undefined &&
+          (pinReadFailures > 0 || !componentInventoryComplete)
+        ) {
+          throw new Error(
+            'Live schematic component or pin inventory incomplete; no datasheet review.',
+          );
+        }
         const result = validateNets({ nets, devices });
         const errors = result.errors.map(mapSemanticIssue);
         const warnings = result.warnings.map(mapSemanticIssue);
+        const review =
+          datasheetConstraints === undefined
+            ? undefined
+            : reviewDatasheetConstraints(datasheetConstraints, nets, devices);
+        const datasheet =
+          review === undefined
+            ? undefined
+            : {
+                ...review,
+                netlist_scope: 'LIVE_BRIDGE_READ_NOT_INDEPENDENTLY_VERIFIED' as const,
+                limitations: [
+                  ...review.limitations.map((message) =>
+                    message.replace(
+                      'Caller-supplied device and pin inventories',
+                      'Live-extracted device and pin inventories',
+                    ),
+                  ),
+                  'Live bridge data is not an independent electrical/netlist verification, even when all components are readable.',
+                ],
+              };
         return {
           project_id: projectId,
-          passed: result.valid,
+          // Datasheet-specific results are WARNING or UNKNOWN, never a verified PASS.
+          // A clean semantic/ERC graph cannot satisfy a requested, unverified
+          // datasheet review; keep the legacy no-constraints path unchanged.
+          passed: result.valid && datasheet === undefined,
           error_count: errors.length,
           warning_count: warnings.length,
           total_issues: errors.length + warnings.length,
@@ -576,6 +727,9 @@ function registerDrcErcTools(
           warnings,
           inferred_net_count: nets.length,
           inferred_device_count: devices.length,
+          ...(datasheet === undefined
+            ? {}
+            : { datasheet_review: datasheet, electrical_approval: false }),
         };
       } catch (err) {
         return {
@@ -588,6 +742,7 @@ function registerDrcErcTools(
           warnings: [],
           inferred_net_count: 0,
           inferred_device_count: 0,
+          ...(datasheetConstraints === undefined ? {} : { electrical_approval: false }),
           not_available: true,
           error: err instanceof Error ? err.message : String(err),
         };
@@ -700,6 +855,7 @@ function registerDrcErcTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -833,6 +989,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -952,8 +1109,10 @@ function registerDrcErcTools(
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),

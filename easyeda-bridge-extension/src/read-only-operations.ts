@@ -54,6 +54,7 @@ export interface ReadOnlyOperations {
   getPinNoConnect(params: Record<string, unknown>): Promise<unknown>;
   validateNetlist(params?: Record<string, unknown>): Promise<unknown>;
   getDeviceByLcscId(params: Record<string, unknown>): Promise<unknown>;
+  getDeviceSubParts(params: Record<string, unknown>): Promise<unknown>;
   generateBom(params: Record<string, unknown>): Promise<unknown>;
   validateBom(): Promise<unknown>;
   inventorySearch(): Promise<unknown>;
@@ -135,9 +136,123 @@ async function validateNetlist(dependencies: ReadOnlyOperationsDependencies): Pr
 }
 
 function bomGroupKey(component: any, groupBy: unknown): string {
-  if (groupBy === 'lcsc') return component.lcsc || component.value;
-  if (groupBy === 'footprint') return component.footprint || 'no-footprint';
-  return component.value || 'no-value';
+  const primary =
+    groupBy === 'lcsc'
+      ? component.lcsc || component.value
+      : groupBy === 'footprint'
+        ? component.footprint || 'no-footprint'
+        : component.value || 'no-value';
+  // A display grouping preference must never silently combine BOM parts
+  // with distinct footprints, manufacturer part numbers or vendor IDs.
+  return JSON.stringify([
+    primary,
+    component.value || '',
+    component.footprint || '',
+    component.lcsc || '',
+    component.manufacturer || '',
+    component.manufacturerId || '',
+  ]);
+}
+
+function bomIdentityError(reason: string): Error {
+  return new Error(`BOM_IDENTITY_AMBIGUOUS: ${reason}`);
+}
+
+function verifiedMultiUnitPair(first: any, next: any, existingSubParts: Set<string>): void {
+  // EasyEDA Pro 3.2.209 may omit library UUIDs even for genuine linked units.
+  // Accept that case only with a second exact native symbol UUID, in addition
+  // to the same device, physical ID, reference, and distinct unit names.
+  const sameLibrary =
+    typeof first.deviceLibraryUuid === 'string' &&
+    !!first.deviceLibraryUuid.trim() &&
+    first.deviceLibraryUuid === next.deviceLibraryUuid;
+  const bothLibrariesOmitted = !first.deviceLibraryUuid && !next.deviceLibraryUuid;
+  const sameNativeSymbol =
+    typeof first.symbolUuid === 'string' &&
+    !!first.symbolUuid.trim() &&
+    first.symbolUuid === next.symbolUuid;
+  if (
+    !first.deviceUuid ||
+    first.deviceUuid !== next.deviceUuid ||
+    !(sameLibrary || (bothLibrariesOmitted && sameNativeSymbol))
+  ) {
+    throw bomIdentityError('same physical identity has missing or inconsistent device/library');
+  }
+  if (bomGroupKey(first, 'value') !== bomGroupKey(next, 'value')) {
+    throw bomIdentityError('linked schematic units disagree on the physical BOM part');
+  }
+  if (
+    typeof next.subPartName !== 'string' ||
+    !next.subPartName.trim() ||
+    existingSubParts.has(next.subPartName)
+  ) {
+    throw bomIdentityError('linked units have missing or repeated subpart identity');
+  }
+  existingSubParts.add(next.subPartName);
+}
+
+function bomReference(component: any): string {
+  const reference = typeof component.reference === 'string' ? component.reference.trim() : '';
+  if (!reference) throw bomIdentityError('part has no verified designator');
+  return reference;
+}
+
+function bomUniqueId(component: any): string {
+  return typeof component.uniqueId === 'string' ? component.uniqueId.trim() : '';
+}
+
+function linkedBOMUnit(
+  firstByReference: any | undefined,
+  firstByUniqueId: any | undefined,
+  next: any,
+  uniqueId: string,
+  parts: Map<string, Set<string>>,
+): boolean {
+  if (!firstByReference && !firstByUniqueId) return false;
+  if (!uniqueId || firstByReference !== firstByUniqueId || !firstByReference) {
+    throw bomIdentityError('duplicate designator or mismatched physical unique ID');
+  }
+  const knownParts = parts.get(uniqueId);
+  if (!knownParts?.size) throw bomIdentityError('missing first subpart identity');
+  verifiedMultiUnitPair(firstByReference, next, knownParts);
+  return true;
+}
+
+function physicalBomComponents(components: any[]): any[] {
+  const uniqueIds = new Map<string, any>();
+  const references = new Map<string, any>();
+  const parts = new Map<string, Set<string>>();
+  const physical: any[] = [];
+
+  for (const component of components) {
+    const reference = bomReference(component);
+    const uniqueId = bomUniqueId(component);
+    if (
+      linkedBOMUnit(
+        references.get(reference),
+        uniqueId ? uniqueIds.get(uniqueId) : undefined,
+        component,
+        uniqueId,
+        parts,
+      )
+    ) {
+      continue;
+    }
+    references.set(reference, component);
+    if (uniqueId) {
+      uniqueIds.set(uniqueId, component);
+      parts.set(
+        uniqueId,
+        new Set(
+          typeof component.subPartName === 'string' && component.subPartName.trim()
+            ? [component.subPartName]
+            : [],
+        ),
+      );
+    }
+    physical.push(component);
+  }
+  return physical;
 }
 
 function createBomGroup(component: any) {
@@ -147,6 +262,7 @@ function createBomGroup(component: any) {
     footprint: component.footprint,
     lcsc: component.lcsc,
     manufacturer: component.manufacturer,
+    mpn: component.manufacturerId || undefined,
     quantity: 0,
   };
 }
@@ -161,7 +277,9 @@ async function generateBom(
   const groupBy = params.groupBy || 'value';
   const groups = new Map<string, ReturnType<typeof createBomGroup>>();
 
-  for (const component of result.items) {
+  for (const component of physicalBomComponents(
+    result.items.filter((component) => component.addIntoBom !== false),
+  )) {
     const key = bomGroupKey(component, groupBy);
     const group = groups.get(key) ?? createBomGroup(component);
     if (!groups.has(key)) groups.set(key, group);
@@ -176,6 +294,7 @@ async function generateBom(
     lcsc: group.lcsc,
     quantity: group.quantity,
     manufacturer: group.manufacturer,
+    mpn: group.mpn,
   }));
 }
 
@@ -211,7 +330,16 @@ export function createReadOnlyOperations(
     },
 
     async listPrimitiveIds(params) {
-      return dependencies.schematicTransactionOperations.listPrimitiveIds(params.primitiveKind);
+      if (params.requireVerifiedInventory === true)
+        return dependencies.schematicTransactionOperations.listPrimitiveIds(
+          params.primitiveKind,
+          false,
+          true,
+        );
+      return dependencies.schematicTransactionOperations.listPrimitiveIds(
+        params.primitiveKind,
+        params.includeNativeParts === true,
+      );
     },
 
     async listComponents(params) {
@@ -281,6 +409,45 @@ export function createReadOnlyOperations(
       return dependencies.callFirst(['LIB_Device.getByLcscIds'], [lcscId], libraryUuid, false);
     },
 
+    async getDeviceSubParts(params) {
+      const deviceUuid = String(params.deviceUuid ?? '');
+      const libraryUuid = String(params.libraryUuid ?? '');
+      const raw = await dependencies.callFirst(
+        ['LIB_Device.get', 'lib_Device.get'],
+        deviceUuid,
+        libraryUuid,
+      );
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return { not_available: true, reason: 'DEVICE_NOT_FOUND' };
+      }
+      const device = raw as Record<string, unknown>;
+      if (device.uuid !== deviceUuid || device.libraryUuid !== libraryUuid) {
+        return { not_available: true, reason: 'LIBRARY_SOURCE_MISMATCH' };
+      }
+      const subPartNames = device.subPartNames;
+      if (
+        !Array.isArray(subPartNames) ||
+        !subPartNames.every((part) => typeof part === 'string' && part.length > 0)
+      ) {
+        return { not_available: true, reason: 'SUBPART_METADATA_UNAVAILABLE' };
+      }
+      const association = device.association;
+      const declaredFootprintUuid =
+        association && typeof association === 'object' && !Array.isArray(association)
+          ? (association as Record<string, unknown>).footprintUuid
+          : undefined;
+      return {
+        deviceUuid,
+        libraryUuid,
+        name: typeof device.name === 'string' ? device.name : undefined,
+        subPartNames,
+        multiUnit: subPartNames.length > 1,
+        declaredFootprintUuid:
+          typeof declaredFootprintUuid === 'string' ? declaredFootprintUuid : undefined,
+        evidenceScope: 'library-metadata',
+      };
+    },
+
     async generateBom(params) {
       return generateBom(dependencies, params);
     },
@@ -289,7 +456,14 @@ export function createReadOnlyOperations(
       const result = (await dependencies.schematicComponentInspection.listComponents()) as {
         items: any[];
       };
-      return { totalParts: result.items.length, missing: [], obsolete: [], alternates: [] };
+      return {
+        totalParts: physicalBomComponents(
+          result.items.filter((component) => component.addIntoBom !== false),
+        ).length,
+        missing: [],
+        obsolete: [],
+        alternates: [],
+      };
     },
 
     async inventorySearch() {

@@ -55,6 +55,84 @@ describe('design rule-check operations', () => {
     expect(callFirst).toHaveBeenCalledWith(['PCB_Drc.check'], true, true, true);
   });
 
+  it('does not leak opaque netlist objects when native Import Changes has no explanation', async () => {
+    const { operations, callFirst } = createSubject();
+    callFirst.mockResolvedValue([
+      {
+        name: 'Netlist Error',
+        count: 1,
+        list: [
+          {
+            name: 'Netlist Error',
+            count: 1,
+            list: [
+              {
+                ruleName: 'Import Changes',
+                ruleTypeName: 'Import Changes',
+                errorType: 'Netlist Error',
+                errorObjType: 'Netlist Error',
+                explanation: '',
+                obj1: { typeName: 'Schematic Netlist', uuid: 'private-schematic-id' },
+                obj2: { typeName: 'PCB Netlist', uuid: 'private-pcb-id' },
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    const result = await operations.runDrc();
+    expect(result).toMatchObject({
+      passed: false,
+      errorCount: 1,
+      totalViolations: 1,
+      violations: [
+        {
+          rule: 'Import Changes',
+          description: 'Import Changes (native detail unavailable)',
+          severity: 'error',
+        },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain('private-schematic-id');
+    expect(JSON.stringify(result)).not.toContain('private-pcb-id');
+  });
+
+  it('falls back to a rule-only description when native message fields are blank', async () => {
+    const { operations, callFirst } = createSubject();
+    callFirst.mockResolvedValue([
+      {
+        ruleName: 'Missing connection',
+        errorType: 'Netlist Error',
+        message: ' ',
+        explanation: { str: '' },
+      },
+    ]);
+
+    const result = await operations.runDrc();
+    expect(result.violations[0]?.description).toBe(
+      'Missing connection (native detail unavailable)',
+    );
+    expect(result.passed).toBe(false);
+  });
+
+  it('uses a later explicit detail when an earlier native message field is blank', async () => {
+    const { operations, callFirst } = createSubject();
+    callFirst.mockResolvedValue([
+      {
+        ruleName: 'Import Changes',
+        errorType: 'Netlist Error',
+        message: ' ',
+        description: 'Schematic and PCB netlists differ',
+        obj1: { hidden: 'opaque-native-value' },
+      },
+    ]);
+
+    const result = await operations.runDrc();
+    expect(result.violations[0]?.description).toBe('Schematic and PCB netlists differ');
+    expect(JSON.stringify(result)).not.toContain('opaque-native-value');
+  });
+
   it('counts flat aggregate groups without inventing leaf detail', async () => {
     const { operations, callFirst } = createSubject();
     callFirst.mockResolvedValue([
@@ -169,10 +247,9 @@ describe('design rule-check operations', () => {
     const { operations, callFirst } = createSubject();
     callFirst.mockResolvedValue([
       { list: [{ type: 'warn', count: 2 }] },
-      { list: [{}], type: 'info', count: 0 },
+      { list: [], type: 'info', count: 0 },
       { title: ['WARN', 'group'], count: 1 },
       { title: 'error group', count: 1 },
-      { count: 'not-numeric' },
     ]);
 
     const result = await operations.runDrc();
@@ -186,10 +263,52 @@ describe('design rule-check operations', () => {
     expect(result.violations).toHaveLength(3);
   });
 
-  it('treats a non-array native response as an empty successful check', async () => {
+  it('fails closed for malformed native DRC array entries instead of silently ignoring them', async () => {
     const { operations, callFirst } = createSubject();
-    callFirst.mockResolvedValue({ unexpected: true });
+    for (const invalid of [
+      {},
+      { unexpected: true },
+      { count: 'not-numeric' },
+      { type: 'error', count: -1 },
+      { type: 'error', count: 1.5 },
+      { type: 'error', count: Number.NaN },
+      { type: 'error', count: Number.POSITIVE_INFINITY },
+      { list: { unexpected: true } },
+      { list: [{ unknownChild: true }], type: 'info', count: 0 },
+    ]) {
+      callFirst.mockResolvedValueOnce([invalid]);
+      await expect(operations.runDrc()).rejects.toMatchObject({
+        code: 'CONTEXT_UNAVAILABLE',
+        data: { cause: expect.stringContaining('unsupported native rule-check') },
+      });
+    }
+    expect(callFirst).toHaveBeenCalledTimes(9);
+  });
 
+  it('never converts an unsupported native DRC response into a zero-violation pass', async () => {
+    const { operations, callFirst } = createSubject();
+    for (const unexpected of [
+      undefined,
+      null,
+      true,
+      '',
+      { unexpected: true },
+      { totalViolations: 0, violations: [] },
+    ]) {
+      callFirst.mockResolvedValueOnce(unexpected);
+      await expect(operations.runDrc()).rejects.toMatchObject({
+        code: 'CONTEXT_UNAVAILABLE',
+        data: {
+          cause: expect.stringContaining('unsupported native rule-check response'),
+        },
+      });
+    }
+    expect(callFirst).toHaveBeenCalledTimes(6);
+  });
+
+  it('accepts an actual empty array as a valid zero-finding native DRC response', async () => {
+    const { operations, callFirst } = createSubject();
+    callFirst.mockResolvedValue([]);
     await expect(operations.runDrc()).resolves.toEqual({
       violations: [],
       totalViolations: 0,
@@ -206,6 +325,19 @@ describe('design rule-check operations', () => {
     await expect(operations.runRuleCheck()).resolves.toMatchObject({
       totalViolations: 1,
       passed: true,
+    });
+    expect(callFirst).toHaveBeenCalledTimes(1);
+    expect(callFirst).toHaveBeenCalledWith(['PCB_Drc.check'], true, true, true);
+    expect(logRecoverableError).not.toHaveBeenCalled();
+  });
+
+  it('never turns an invalid PCB DRC into a successful schematic fallback', async () => {
+    const { operations, callFirst, logRecoverableError } = createSubject();
+    callFirst.mockResolvedValueOnce([{ unexpected: true }]).mockResolvedValueOnce([]);
+
+    await expect(operations.runRuleCheck()).rejects.toMatchObject({
+      code: 'CONTEXT_UNAVAILABLE',
+      data: { cause: expect.stringContaining('unsupported native rule-check') },
     });
     expect(callFirst).toHaveBeenCalledTimes(1);
     expect(callFirst).toHaveBeenCalledWith(['PCB_Drc.check'], true, true, true);

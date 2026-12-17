@@ -12,6 +12,7 @@ export interface FeatureMaturityEntry {
 export interface FeatureMaturityReport {
   mcp_tasks: FeatureMaturityEntry;
   mcp_apps: FeatureMaturityEntry;
+  mcp_skills: FeatureMaturityEntry;
   mcp_v2: FeatureMaturityEntry;
   ai_provider: FeatureMaturityEntry;
   otel_export: FeatureMaturityEntry;
@@ -35,10 +36,16 @@ export function getFeatureMaturity(config: EnvConfig): FeatureMaturityReport {
       note: 'The setting is reserved; this server does not advertise or execute MCP Tasks.',
     },
     mcp_apps: {
-      maturity: 'reserved',
+      maturity: 'experimental',
       configured: config.MCP_APPS_ENABLED,
-      effective: false,
-      note: 'The setting is reserved; no MCP Apps UI/resource runtime is registered.',
+      effective: config.MCP_APPS_ENABLED,
+      note: 'Optional sandboxed read-only project review UI; data uses existing policy-enforced MCP tools.',
+    },
+    mcp_skills: {
+      maturity: 'experimental',
+      configured: config.MCP_SKILLS_ENABLED,
+      effective: config.MCP_SKILLS_ENABLED,
+      note: 'Publishes two bundled read-oriented Skills using experimental SDK attachment; default off.',
     },
     mcp_v2: {
       maturity: 'experimental',

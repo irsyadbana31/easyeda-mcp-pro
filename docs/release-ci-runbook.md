@@ -185,6 +185,8 @@ Normal stable releases are prepared by merging the Release Please PR and publish
 
 ### Incomplete stable publication recovery
 
+If npm accepted publication but the shared visibility budget expires, the release may be partially available. The pending stage (metadata, channel dist-tag or canonical tarball) is reported separately; a cached 404 is not evidence that publishing failed. Check exact version/source/integrity, intended dist-tag and actual canonical tarball independently before any retry. See [solo-maintainer recovery](SOLO_MAINTAINER_RECOVERY.md#immutable-release-tags). Do not republish an accepted but still-invisible version or claim full availability based only on npm metadata.
+
 If npm and the immutable GitHub Release were successfully published but the MCP Registry rejects the just-published npm version with `status: 404`, use the **current** `Publish Release` workflow on `main` to recover the existing immutable tag. The publisher retries only the exact missing-version registry error (8 attempts, 15 seconds apart); authentication, package-ownership and other errors still fail immediately.
 
 The recovery verifies that the rebuilt extension is byte-identical to the immutable GitHub Release extension and cryptographically verifies the **already published** extension and SBOM against the existing portable Sigstore bundle, the audited source commit and the release workflow signer. It does not clobber signed assets when newly generated provenance differs. It skips an already-correct npm dist-tag and resumes MCP Registry then GHCR and final published-release verification.
@@ -343,6 +345,29 @@ Expected workflow evidence:
 - prerelease publication proves the rebuilt `.eext` SHA-256 and size equal current live EasyEDA evidence; final published-release verification compares the uploaded GitHub asset to the same approved identity
 
 If any asset is missing or the extension identity differs, do not promote the release as marketplace-ready. Preserve immutable evidence, record the incident, fix the reproducibility or verification defect, and cut a new numbered candidate rather than replacing an existing release artifact.
+
+## EasyEDA Extensions Marketplace submission
+
+The official [Marketplace guide](https://prodocs.easyeda.com/en/api/guide/extensions-marketplace.html)
+describes importing the compiled EEXT through Extension Management, automatic review, and
+display of the packaged README and changelog. No supported Marketplace upload API or GitHub
+Action is documented there. Do not use private browser endpoints, captured session credentials,
+or an unverified publisher action as a release gate.
+
+After the official GitHub release is verified:
+
+1. Download its immutable EEXT and verify its SHA-256 against the published release evidence.
+2. Open [EasyEDA Extensions Marketplace](https://jlcext.com) and sign in to the existing publisher account.
+3. In Extension Management, update the existing MCP Pro Bridge namespace with the new EEXT.
+   Preserve its UUID; do not create another listing for a rejected version.
+4. Verify that the packaged README displays its two demonstration images and detailed usage.
+   The review result is a separate external milestone; a published GitHub release does not mean
+   Marketplace approval.
+
+The EEXT includes actual native-editor and isolated demo-workspace screenshots. The archive budget
+allows these documentation images; executable bundle budgets remain unchanged. The validation
+checks both image references and archive membership. If Marketplace rendering does not support
+local image references, use its documented media mechanism rather than claiming the preview passed.
 
 ## Live schematic transaction rollback evidence
 

@@ -1,3 +1,8 @@
+> **First-time contributor?** Please fill in **Summary** and **Validation**
+> below, and mention any risks you know about. The maintainer handles the
+> critical-path, security, bot-review, and release checklists. No forms,
+> external sign-up, or per-commit DCO sign-off are required.
+
 ## Summary
 
 <!-- What changed and why? Keep the scope focused. -->
@@ -15,6 +20,12 @@
 - Critical paths and owners: <!-- paths + @owner -->
 - Independent human reviewer: <!-- reviewer, or explain the documented solo-maintainer enforcement limitation -->
 - Author self-review evidence: <!-- permissions, secrets, fork behavior, mutation/release impact, rollback -->
+
+## External contributions
+
+No contributor license agreement, additional permission comment, registration,
+or per-commit DCO sign-off is required. Contributions are accepted under the
+project's AGPL-3.0-only license. Preserve third-party attribution and license notices.
 
 ## Validation
 

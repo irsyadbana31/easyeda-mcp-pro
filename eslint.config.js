@@ -1,6 +1,7 @@
 import eslint from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import security from 'eslint-plugin-security';
 
 const dynamicExecutionRule = {
   selector: "NewExpression[callee.name='AsyncFunction']",
@@ -50,6 +51,7 @@ const javascriptAutomationFiles = [
   'scripts/**/*.mjs',
   'scripts/**/*.cjs',
   'easyeda-bridge-extension/scripts/**/*.mjs',
+  'skills/**/scripts/**/*.mjs',
 ];
 
 export default tseslint.config(
@@ -132,6 +134,20 @@ export default tseslint.config(
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-this-alias': 'off',
     },
+  },
+  {
+    // Codacy flags legitimate variable paths even when the root is selected
+    // exclusively from the OS account, never from MCP request parameters, or
+    // is a path already proven to resolve inside ARTIFACT_DIR.
+    // Keep this rule live locally so exceptions require line-specific review.
+    files: [
+      'src/bridge/native-zone-host-writer.ts',
+      'src/tools/L1_fabrication_package.ts',
+      'src/tools/artifact-delivery.ts',
+      'src/tools/L1_pcb_outline_dxf.ts',
+    ],
+    plugins: { security },
+    rules: { 'security/detect-non-literal-fs-filename': 'error' },
   },
   {
     ...tseslint.configs.disableTypeChecked,

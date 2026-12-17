@@ -1,6 +1,6 @@
 {
   "name": "easyeda-mcp-pro",
-  "version": "1.2.0",
+  "version": "1.30.2",
   "mcpName": "io.github.oaslananka/easyeda-mcp-pro",
   "description": "MCP server for EasyEDA Pro: PCB inspection, BOM, exports, and hardware review.",
   "keywords": [
@@ -17,7 +17,7 @@
     "bom"
   ],
   "author": "oaslananka",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/oaslananka/easyeda-mcp-pro.git"
@@ -33,20 +33,21 @@
   },
   "files": [
     "dist",
+    "skills/design-validation",
+    "skills/easyeda-component-review",
     "easyeda-bridge-extension.eext",
     "easyeda-bridge-extension.checksums.json",
     "README.md",
     "LICENSE",
-    "COMMERCIAL-LICENSING.md",
     "LICENSING.md",
     "THIRD_PARTY_NOTICES.md",
     "config/runtime-policy.json",
     "scripts/check-runtime.mjs"
   ],
-  "packageManager": "pnpm@11.28.0",
+  "packageManager": "pnpm@11.29.0",
   "engines": {
     "node": ">=24 <25",
-    "pnpm": "11.28.0"
+    "pnpm": "11.29.0"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -54,7 +55,7 @@
     "dev:hotloop": "BRIDGE_HOT_SWAP_ENABLED=true BRIDGE_HOT_SWAP_WATCH=easyeda-bridge-extension/dist/dispatcher.js TOOL_PROFILE=dev tsx watch src/index.ts",
     "clean": "node scripts/clean.mjs",
     "prebuild": "pnpm runtime:check && node scripts/sync-versions.mjs",
-    "build": "pnpm clean && tsc -p tsconfig.build.json",
+    "build": "pnpm clean && tsc -p tsconfig.build.json && pnpm build:apps",
     "build:extension": "pnpm --filter @easyeda-mcp-pro/bridge-extension build",
     "setup:local": "pnpm build && pnpm build:extension && node dist/index.js --setup-local",
     "doctor": "pnpm build && node dist/index.js --doctor",
@@ -70,6 +71,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run",
     "test:coverage": "vitest run --coverage",
     "test:extension": "pnpm --filter @easyeda-mcp-pro/bridge-extension test",
     "smoke:easyeda": "tsx scripts/live-easyeda-smoke.mts",
@@ -129,34 +131,44 @@
     "check:environment-metadata": "tsx scripts/generate-server-environment.mts --check",
     "lint:server": "eslint src tests vitest.config.ts --max-warnings 0",
     "lint:extension": "eslint easyeda-bridge-extension/src easyeda-bridge-extension/tests easyeda-bridge-extension/scripts --max-warnings 0",
-    "lint:scripts": "eslint scripts eslint.config.js --max-warnings 0"
+    "lint:scripts": "eslint scripts skills eslint.config.js --max-warnings 0",
+    "build:apps": "node scripts/build-mcp-apps.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/node": "^2.0.0",
-    "@modelcontextprotocol/server": "^2.0.0",
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/mcp": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "better-auth": "1.7.30",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "jose": "^6.2.3",
+    "express-rate-limit": "8.7.5",
+    "jose": "^6.2.18",
     "pino": "^10.3.1",
-    "undici": "8.10.2",
-    "ws": "^8.21.0",
+    "undici": "8.14.1",
+    "ws": "^8.23.1",
+    "xmlbuilder2": "5.1.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/client": "^2.2.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^24.13.2",
+    "@types/node": "^24.19.4",
     "@types/ws": "^8.18.1",
-    "@vitest/coverage-v8": "^4.1.11",
-    "eslint": "^10.6.0",
-    "fast-check": "4.9.0",
-    "globals": "^17.7.0",
-    "prettier": "^3.9.4",
+    "@vitest/coverage-v8": "^4.1.12",
+    "esbuild": "0.28.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-security": "4.2.1",
+    "fast-check": "4.11.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.62.1",
+    "typescript-eslint": "^8.74.0",
     "vitepress": "^1.6.4",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

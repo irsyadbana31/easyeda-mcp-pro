@@ -29,7 +29,24 @@ import {
   normalizeNetName,
   normalizeSchematicComponent,
   previewImportedNormalization,
+  validateUniqueComponentOverrides,
 } from '../schematic-model/index.js';
+
+/** Only classify a wrong tab when the native focused-document getter confirms PCB (3).
+ * A failed or unsupported focus read is not evidence that the caller selected a PCB.
+ * The follow-up getter is read-only and does not switch editor tabs.
+ */
+async function focusedDocumentIsPcb(ctx: ToolContext): Promise<boolean> {
+  try {
+    const reply = await ctx.bridge.call<
+      { path: string; args: unknown[] },
+      { result?: { documentType?: unknown } }
+    >('api.call', { path: 'DMT_SelectControl.getCurrentDocumentInfo', args: [] });
+    return reply?.result?.documentType === 3;
+  } catch {
+    return false;
+  }
+}
 
 const schematicRegionPreferenceSchema = z.enum([
   'upper-left',
@@ -52,19 +69,7 @@ const importedNormalizationPreviewInputSchema = z
     resolveMetadataExpressions: z.boolean().default(true),
     componentOverrides: z.array(NormalizationComponentOverrideSchema).max(500).default([]),
   })
-  .superRefine((value, ctx) => {
-    const seen = new Set<string>();
-    value.componentOverrides.forEach((override, index) => {
-      if (seen.has(override.componentId)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `Duplicate component override for ${override.componentId}`,
-          path: ['componentOverrides', index, 'componentId'],
-        });
-      }
-      seen.add(override.componentId);
-    });
-  });
+  .superRefine(validateUniqueComponentOverrides);
 
 const searchDeviceInputSchema = z.object({
   key: z
@@ -83,6 +88,17 @@ const searchDeviceInputSchema = z.object({
         'the full library metadata object — use this when the goal is just picking a deviceItem ' +
         'for place_component, to avoid paying for fields you will not read.',
     ),
+});
+
+const deviceSubPartsInputSchema = z.object({
+  deviceUuid: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/i)
+    .describe('Exact device UUID from search_device'),
+  libraryUuid: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/i)
+    .describe('Exact source library UUID'),
 });
 
 const readConsistencySchema = z.object({
@@ -225,6 +241,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -334,6 +352,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -358,6 +378,9 @@ function registerSchematicReadTools(
           deviceLibraryUuid: z.string().optional(),
           deviceName: z.string().optional(),
           symbolName: z.string().optional(),
+          uniqueId: z.string().optional(),
+          subPartName: z.string().optional(),
+          addIntoBom: z.boolean().optional(),
           x: z.number().optional(),
           y: z.number().optional(),
           rotation: z.number().optional(),
@@ -430,6 +453,9 @@ function registerSchematicReadTools(
             deviceLibraryUuid?: string;
             deviceName?: string;
             symbolName?: string;
+            uniqueId?: string;
+            subPartName?: string;
+            addIntoBom?: boolean;
             x?: number;
             y?: number;
             rotation?: number;
@@ -453,6 +479,9 @@ function registerSchematicReadTools(
               deviceLibraryUuid: c.deviceLibraryUuid,
               deviceName: normalized.deviceName,
               symbolName: normalized.symbolName,
+              ...(c.uniqueId ? { uniqueId: c.uniqueId } : {}),
+              ...(c.subPartName ? { subPartName: c.subPartName } : {}),
+              ...(typeof c.addIntoBom === 'boolean' ? { addIntoBom: c.addIntoBom } : {}),
               x: normalized.x,
               y: normalized.y,
               rotation: normalized.rotation,
@@ -499,6 +528,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -545,6 +576,7 @@ function registerSchematicReadTools(
         const observation = await readStable(
           () =>
             ctx.bridge.call('system.inspectWires', {
+              projectId,
               limit,
               offset,
               ...schematicReadBridgeParams(scope, pageUuid),
@@ -606,6 +638,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -719,6 +753,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: searchDeviceInputSchema,
     outputSchema: z.object({
@@ -768,6 +804,83 @@ function registerSchematicReadTools(
   });
 
   registry.register({
+    name: 'easyeda_schematic_device_subparts',
+    title: 'Read device subparts',
+    description:
+      'Read the exact sub-part names and declared footprint from a device library record. ' +
+      'Use the UUIDs returned by search_device. This is read-only metadata: it does not ' +
+      'place units, prove shared designators, pin connectivity, or a single BOM component.',
+    profile: 'core',
+    evidence: ['official-docs'],
+    risk: 'low',
+    confirmWrite: false,
+    group: 'schematic',
+    version: '1.0.0',
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
+    },
+    inputSchema: deviceSubPartsInputSchema,
+    outputSchema: z.object({
+      device_uuid: z.string(),
+      library_uuid: z.string(),
+      name: z.string().optional(),
+      sub_part_names: z.array(z.string()).optional(),
+      multi_unit: z.boolean().optional(),
+      declared_footprint_uuid: z.string().optional(),
+      evidence_scope: z.literal('library-metadata').optional(),
+      not_available: z.boolean().optional(),
+      error: z.string().optional(),
+    }),
+    handler: async (ctx: ToolContext, params: unknown) => {
+      const { deviceUuid, libraryUuid } = deviceSubPartsInputSchema.parse(params);
+      try {
+        const result = (await ctx.bridge.call('library.getDeviceSubParts', {
+          deviceUuid,
+          libraryUuid,
+        })) as Record<string, unknown> | undefined;
+        if (
+          !result ||
+          result.not_available ||
+          !Array.isArray(result.subPartNames) ||
+          !result.subPartNames.every((name) => typeof name === 'string' && name.length > 0)
+        ) {
+          return {
+            device_uuid: deviceUuid,
+            library_uuid: libraryUuid,
+            not_available: true,
+            error:
+              typeof result?.reason === 'string'
+                ? result.reason
+                : 'Device subpart metadata unavailable',
+          };
+        }
+        return {
+          device_uuid: deviceUuid,
+          library_uuid: libraryUuid,
+          name: typeof result.name === 'string' ? result.name : undefined,
+          sub_part_names: result.subPartNames,
+          multi_unit: result.subPartNames.length > 1,
+          declared_footprint_uuid:
+            typeof result.declaredFootprintUuid === 'string'
+              ? result.declaredFootprintUuid
+              : undefined,
+          evidence_scope: 'library-metadata' as const,
+        };
+      } catch (error) {
+        return {
+          device_uuid: deviceUuid,
+          library_uuid: libraryUuid,
+          not_available: true,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    },
+  });
+
+  registry.register({
     name: 'easyeda_schematic_sheet_info',
     title: 'Get schematic sheet info',
     description:
@@ -781,6 +894,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -847,6 +962,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -973,8 +1090,10 @@ function registerSchematicReadTools(
     group: 'schematic',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1085,6 +1204,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       primitiveId: z.string(),
@@ -1106,6 +1227,8 @@ function registerSchematicReadTools(
       ),
       success: z.boolean(),
       error: z.string().optional(),
+      error_code: z.enum(['CONTEXT_UNAVAILABLE', 'PIN_READ_UNAVAILABLE']).optional(),
+      not_available: z.boolean().optional(),
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
       const { primitiveId } = params as { primitiveId: string };
@@ -1113,11 +1236,21 @@ function registerSchematicReadTools(
         const pins = await fetchComponentPins(ctx, primitiveId);
         return { primitiveId, pins, success: true };
       } catch (err) {
+        const nativeContextUnavailable =
+          typeof err === 'object' &&
+          err !== null &&
+          'code' in err &&
+          err.code === 'CONTEXT_UNAVAILABLE';
+        const wrongFocus = nativeContextUnavailable || (await focusedDocumentIsPcb(ctx));
         return {
           primitiveId,
           pins: [],
           success: false,
-          error: err instanceof Error ? err.message : String(err),
+          not_available: true,
+          error_code: wrongFocus ? 'CONTEXT_UNAVAILABLE' : 'PIN_READ_UNAVAILABLE',
+          error: wrongFocus
+            ? 'Focus a schematic document containing this component and retry.'
+            : 'Unable to read schematic component pins. Verify the component primitive ID and focus a schematic document before retrying.',
         };
       }
     },
@@ -1140,6 +1273,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1248,8 +1383,10 @@ function registerSchematicReadTools(
     group: 'schematic',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -1399,6 +1536,7 @@ function registerSchematicReadTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID to audit'),
@@ -1639,6 +1777,7 @@ function registerSchematicReadTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: importedNormalizationPreviewInputSchema,
     outputSchema: z.object({

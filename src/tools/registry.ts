@@ -12,7 +12,7 @@ import { type ToolProfile, getEnabledProfiles } from '../config/profiles.js';
 import { z, ZodError } from 'zod';
 import { SERVER_VERSION } from '../config/version.js';
 import { getGlobalMetricsCollector, type ObservabilityCategory } from '../observability/index.js';
-import { type RemoteIdentity } from '../remote/scope.js';
+import { requiredScopeForRisk, type RemoteIdentity } from '../remote/scope.js';
 import { type RemoteRiskLevel } from '../remote/protocol.js';
 import { type RemoteGatewayToolResult } from '../remote/gateway.js';
 
@@ -36,6 +36,61 @@ export interface StructuredError {
   message: string;
   /** Optional structured details for the client */
   details?: Record<string, unknown>;
+}
+
+const DOCUMENT_TARGET_CONTROLS = {
+  expectedPcbUuid: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe('Expected focused PCB document UUID; reject a different focused PCB before a write.'),
+  expectedSchematicPageUuid: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      'Expected focused schematic page UUID; reject a different focused page before a write.',
+    ),
+};
+
+const DOCUMENT_TARGET_RESULT = z.object({
+  uuid: z.string(),
+  name: z.string(),
+  documentType: z.enum(['pcb', 'schematic']),
+  projectUuid: z.string().trim().min(1).optional(),
+});
+
+/** Guarded native evidence must never identify a different document than the caller selected. */
+function verifiedTargetDocumentEvidence(
+  value: unknown,
+  expectedPcbUuid: unknown,
+  expectedSchematicPageUuid: unknown,
+  expectedProjectUuid: unknown,
+) {
+  const parsed = DOCUMENT_TARGET_RESULT.safeParse(value);
+  const expectedType = expectedPcbUuid !== undefined ? 'pcb' : 'schematic';
+  const expectedUuid = expectedPcbUuid ?? expectedSchematicPageUuid;
+  if (
+    !parsed.success ||
+    parsed.data.uuid !== expectedUuid ||
+    parsed.data.documentType !== expectedType ||
+    (expectedProjectUuid !== undefined && parsed.data.projectUuid !== expectedProjectUuid) ||
+    !parsed.data.name.trim()
+  ) {
+    throw new Error('TARGET_DOCUMENT_EVIDENCE_MISMATCH: selected document could not be verified.');
+  }
+  return parsed.data;
+}
+
+function isDocumentWriteTool(tool: ToolDefinition): boolean {
+  return (
+    tool.confirmWrite &&
+    (tool.name.startsWith('easyeda_pcb_') ||
+      tool.name.startsWith('easyeda_schematic_') ||
+      tool.name === 'easyeda_api_call')
+  );
 }
 
 const READ_ALL_SCOPE = 'easyeda:read';
@@ -64,9 +119,18 @@ function registeredInputSchema(tool: ToolDefinition, context: ToolContext): z.Zo
 
 type RemoteGatewayFailure = Extract<RemoteGatewayToolResult, { ok: false }>;
 
-class RemoteRelayRouteError extends Error {
+export class RemoteRelayRouteError extends Error {
   constructor(readonly failure: RemoteGatewayFailure) {
-    super(`Remote relay ${failure.code}: ${failure.message}`);
+    // Some MCP clients display only text content and drop structuredContent.
+    // The short-lived approval ID is still bound to the exact user, session,
+    // tool and input hash; exposing it enables a normal approved retry.
+    const retryId =
+      failure.code === 'APPROVAL_REQUIRED' &&
+      typeof failure.approvalId === 'string' &&
+      /^appr_[A-Za-z0-9_-]+$/.test(failure.approvalId)
+        ? ` Use remoteApprovalId="${failure.approvalId}" when retrying the same tool call.`
+        : '';
+    super(`Remote relay ${failure.code}: ${failure.message}${retryId}`);
     this.name = 'RemoteRelayRouteError';
   }
 }
@@ -108,8 +172,28 @@ const STATIC_GROUP_SCOPES: Partial<Record<ToolDefinition['group'], string[]>> = 
 };
 
 function specialToolScopes(tool: ToolDefinition): string[] | undefined {
+  // These reviewed schematic inspections use read-only native RPCs without
+  // reserving a transaction. Preserve existing writer clients, but keep other
+  // workflow tools (including confirmed autofix apply) behind their write scopes.
+  if (
+    (tool.name === 'easyeda_schematic_connectivity_fingerprint' ||
+      tool.name === 'easyeda_schematic_layout_autofix') &&
+    tool.risk === 'low' &&
+    !tool.confirmWrite &&
+    tool.annotations.readOnlyHint === true &&
+    sideEffectForTool(tool) === 'read-only'
+  ) {
+    return ['schematic:read', READ_ALL_SCOPE, 'schematic:write'];
+  }
+
+  // Beginning a transaction reserves an exclusive document lock even before
+  // the first native write. A read-only client must not be able to hold it.
+  if (tool.name === 'easyeda_project_begin_transaction') return ['project:write'];
   if (tool.name === 'easyeda_execute') return ['bridge:execute'];
-  if (tool.name === 'easyeda_api_call') return [tool.confirmWrite ? 'api:write' : 'api:read'];
+  if (tool.name === 'easyeda_dev_hot_swap') return ['bridge:execute'];
+  if (tool.name === 'easyeda_live_write_regression') return ['diagnostics:write'];
+  if (tool.name === 'easyeda_api_call') return ['api:write'];
+  if (tool.name === 'easyeda_api_read') return ['api:read'];
   if (tool.name === 'easyeda_api_inventory' || tool.name === 'easyeda_component_probe') {
     return ['api:read'];
   }
@@ -120,12 +204,20 @@ export function getRequiredToolScopes(tool: ToolDefinition): string[] {
   const special = specialToolScopes(tool);
   if (special) return special;
   const staticScopes = STATIC_GROUP_SCOPES[tool.group];
-  if (staticScopes) return staticScopes;
+  if (staticScopes) {
+    if (tool.confirmWrite) {
+      return staticScopes.map((scope) =>
+        scope.endsWith(':read') ? scope.replace(/:read$/, ':write') : scope,
+      );
+    }
+    return staticScopes;
+  }
   if (tool.group === 'schematic') {
     return [tool.confirmWrite ? 'schematic:write' : 'schematic:read'];
   }
   if (tool.group === 'bom') return [tool.name.includes('sourcing') ? 'bom:source' : 'bom:read'];
   if (tool.group === 'catalog') return [tool.confirmWrite ? 'catalog:write' : 'catalog:read'];
+  if (tool.group === 'library') return [tool.confirmWrite ? 'library:write' : 'library:read'];
   if (tool.group === 'project') return [tool.confirmWrite ? 'project:write' : 'project:read'];
   return [tool.confirmWrite ? WRITE_ALL_SCOPE : READ_ALL_SCOPE];
 }
@@ -151,6 +243,17 @@ function hasRequiredToolScopes(
 /**
  * Build a structured error content block for MCP responses.
  */
+/**
+ * Apply the exact interactive registry scope parser to a particular tool,
+ * avoiding a second grant parser in Tasks.
+ */
+export function isToolScopeAllowedByServer(
+  tool: ToolDefinition,
+  configuredScopes: string,
+): boolean {
+  return hasRequiredToolScopes(parseToolScopes(configuredScopes), getRequiredToolScopes(tool));
+}
+
 /** Shallow-copies `value` without `fields` — used to drop large duplicate
  *  payloads (e.g. a base64 image) from structuredContent/text once they've
  *  already been extracted into a dedicated content block. See
@@ -259,6 +362,56 @@ function handlerHeaders(extra: McpHandlerExtra | undefined): unknown {
   return extra?.requestInfo?.headers ?? extra?.http?.req?.headers;
 }
 
+/** Explicit native workflows eligible for a temporary, verified project edit grant.
+ *  Keep new tools fail-closed until their side effects have been reviewed. */
+const ROUTINE_PROJECT_WRITES = new Set([
+  'easyeda_schematic_place_component',
+  'easyeda_schematic_add_wire',
+  'easyeda_schematic_add_text',
+  'easyeda_schematic_add_rectangle',
+  'easyeda_schematic_add_circle',
+  'easyeda_schematic_add_polygon',
+  'easyeda_schematic_modify_primitive',
+  'easyeda_schematic_set_pin_no_connect',
+  'easyeda_schematic_create_net_flag',
+  'easyeda_schematic_create_net_port',
+  'easyeda_schematic_connect_pin_to_net',
+  'easyeda_schematic_connect_pins_by_net',
+  'easyeda_schematic_set_title_block',
+  'easyeda_project_save',
+  'easyeda_pcb_add_text',
+  'easyeda_pcb_add_track',
+  'easyeda_pcb_modify_component',
+  'easyeda_pcb_add_silkscreen_line',
+]);
+
+// These exact bounded edits were already eligible for a verified native same-design
+// grant. The MCP hint also covers overwriting existing fields; it is not itself
+// a native authorization decision. Never extend this exception to deletions,
+// external effects, unknown tools or high-risk operations.
+const REVIEWED_ROUTINE_OVERWRITES = new Set([
+  'easyeda_schematic_modify_primitive',
+  'easyeda_schematic_set_pin_no_connect',
+  'easyeda_schematic_set_title_block',
+  'easyeda_project_save',
+  'easyeda_pcb_modify_component',
+]);
+
+export function projectSessionConsentEligible(tool: ToolDefinition): boolean {
+  if (tool.risk === 'high') return false;
+  const effect = sideEffectForTool(tool);
+  if (remoteRiskForTool(tool) === 'export') {
+    return effect === 'artifact-write' && tool.annotations.destructiveHint !== true;
+  }
+  return (
+    tool.risk === 'medium' &&
+    tool.confirmWrite &&
+    effect === 'design-mutation' &&
+    ROUTINE_PROJECT_WRITES.has(tool.name) &&
+    (tool.annotations.destructiveHint !== true || REVIEWED_ROUTINE_OVERWRITES.has(tool.name))
+  );
+}
+
 function remoteIdentityFromExtra(extra: unknown): RemoteIdentity | undefined {
   const handlerExtra = extra as McpHandlerExtra | undefined;
   const auth = handlerAuthInfo(handlerExtra);
@@ -270,6 +423,11 @@ function remoteIdentityFromExtra(extra: unknown): RemoteIdentity | undefined {
     if (!userId) return undefined;
     return {
       userId,
+      clientId: auth.clientId,
+      hostedConsentEpoch:
+        typeof claims.hostedConsentEpoch === 'string' ? claims.hostedConsentEpoch : undefined,
+      hostedIssuedAt: typeof claims.iat === 'number' ? claims.iat : undefined,
+      hostedTokenScopes: auth.scopes,
       scopes: (auth.scopes ?? []).map(normalizeRemoteScope) as RemoteIdentity['scopes'],
       expiresAt: auth.expiresAt ? new Date(auth.expiresAt * 1000) : undefined,
     };
@@ -281,6 +439,8 @@ function remoteIdentityFromExtra(extra: unknown): RemoteIdentity | undefined {
   const expiresAtHeader = readHeader(headers, 'x-remote-expires-at');
   return {
     userId,
+    // Self-hosted header identities do not prove a separate OAuth client;
+    // retain per-action approval rather than guessing a trusted client ID.
     scopes: parseRemoteScopes(readHeader(headers, 'x-remote-scopes') ?? 'easyeda.read'),
     expiresAt: expiresAtHeader ? new Date(expiresAtHeader) : undefined,
   };
@@ -333,6 +493,32 @@ export function remoteRiskForTool(tool: ToolDefinition): RemoteRiskLevel {
 interface PreparedToolContext {
   context: ToolContext;
   release?: () => void;
+  /** Critical relay failures must survive domain tools' best-effort read fallbacks. */
+  getTerminalRelayFailure?: () => RemoteRelayRouteError | undefined;
+}
+
+const TERMINAL_RELAY_CODES = new Set([
+  'IDENTITY_MISSING',
+  'IDENTITY_EXPIRED',
+  'SCOPE_MISSING',
+  'SESSION_UNPAIRED',
+  'SESSION_DISCONNECTED',
+  'SESSION_EXPIRED',
+  'SESSION_AMBIGUOUS',
+  'PROJECT_INACTIVE',
+  'REMOTE_EXTENSION_TIMEOUT',
+]);
+
+function remoteResultOrThrow<TResult>(
+  result: RemoteGatewayToolResult,
+  recordTerminalFailure: (failure: RemoteRelayRouteError) => void,
+): TResult {
+  if (!result.ok) {
+    const error = new RemoteRelayRouteError(result);
+    if (TERMINAL_RELAY_CODES.has(result.code)) recordTerminalFailure(error);
+    throw error;
+  }
+  return result.result as TResult;
 }
 
 async function contextForRemoteRelay(
@@ -362,6 +548,7 @@ async function contextForRemoteRelay(
   const identity = remoteIdentityFromExtra(extra);
   const riskLevel = remoteRiskForTool(tool);
   let grantId: string | undefined;
+  let terminalRelayFailure: RemoteRelayRouteError | undefined;
 
   if (riskLevel !== 'read') {
     const authorization = await gateway.authorizeToolInvocation({
@@ -371,11 +558,16 @@ async function contextForRemoteRelay(
       riskLevel,
       input: parsed,
       approvalId,
+      sessionApprovalEligible: projectSessionConsentEligible(tool),
     });
     if (!authorization.ok) throw new RemoteRelayRouteError(authorization);
     sessionId = authorization.sessionId;
     grantId = authorization.grantId;
   }
+
+  // Pin the entire MCP invocation, not just each native sub-operation.
+  // This prevents mixed-document reads when focus changes mid-workflow.
+  let selectionGuard = gateway.captureFollowedSelection(identity);
 
   return {
     context: {
@@ -383,15 +575,22 @@ async function contextForRemoteRelay(
       bridge: {
         ...context.bridge,
         get connected() {
-          return true;
+          // Ordinary tools still dispatch through the relay so its precise
+          // SESSION_UNPAIRED/PROJECT_INACTIVE errors survive. Diagnostics must
+          // not claim the editor is connected just because MCP OAuth succeeded.
+          return tool.group === 'diagnostics'
+            ? gateway.hasRoutableSession(identity, sessionId)
+            : true;
         },
         call: async <TParams, TResult>(
           method: string,
           params?: TParams,
           opts?: { timeoutMs?: number; traceparent?: string },
         ): Promise<TResult> => {
+          selectionGuard ??= gateway.captureFollowedSelection(identity);
           const result = await gateway.routeToolRequest({
             identity,
+            selectionGuard,
             sessionId,
             toolName: method,
             riskLevel,
@@ -399,12 +598,14 @@ async function contextForRemoteRelay(
             grantId,
             deadlineMs: opts?.timeoutMs,
           });
-          if (!result.ok) throw new RemoteRelayRouteError(result);
-          return result.result as TResult;
+          return remoteResultOrThrow<TResult>(result, (error) => {
+            terminalRelayFailure ??= error;
+          });
         },
       },
     },
     release: grantId ? () => void gateway.revokeInvocationGrant(grantId) : undefined,
+    getTerminalRelayFailure: () => terminalRelayFailure,
   };
 }
 
@@ -464,6 +665,11 @@ function confirmWriteResponse(tool: ToolDefinition, raw: Record<string, unknown>
   });
 }
 
+function assertNoTerminalRelayFailure(prepared: PreparedToolContext): void {
+  const failure = prepared.getTerminalRelayFailure?.();
+  if (failure) throw failure;
+}
+
 async function executeToolWithMetrics(
   context: ToolContext,
   tool: ToolDefinition,
@@ -475,14 +681,77 @@ async function executeToolWithMetrics(
   let prepared: PreparedToolContext | undefined;
   try {
     prepared = await contextForRemoteRelay(context, tool, raw, extra, parsed);
-    const result = await tool.handler(prepared.context, parsed);
+    const controls = rawRecord(parsed);
+    const expectedPcbUuid = controls.expectedPcbUuid;
+    const expectedSchematicPageUuid = controls.expectedSchematicPageUuid;
+    const expectedProjectUuid = controls.expectedProjectUuid;
+    const bridge = prepared.context.bridge;
+    if (expectedPcbUuid !== undefined || expectedSchematicPageUuid !== undefined) {
+      const status = rawRecord(await bridge.call('system.getStatus', {}));
+      if (status.documentTargetGuard !== true) {
+        throw new Error(
+          'TARGET_DOCUMENT_GUARD_UNAVAILABLE: active extension does not support focused-document write guards; update and restart the EasyEDA extension. No write attempted.',
+        );
+      }
+      if (expectedProjectUuid !== undefined && status.documentProjectGuard !== true) {
+        throw new Error(
+          'TARGET_PROJECT_GUARD_UNAVAILABLE: active extension does not support focused-project guards; update and restart it. No write attempted.',
+        );
+      }
+    }
+    let targetDocument: unknown;
+    const wrappedContext: ToolContext =
+      expectedPcbUuid !== undefined || expectedSchematicPageUuid !== undefined
+        ? {
+            ...prepared.context,
+            bridge: {
+              ...prepared.context.bridge,
+              call: async <TParams, TResult>(
+                method: string,
+                params?: TParams,
+                opts?: { timeoutMs?: number; traceparent?: string },
+              ): Promise<TResult> => {
+                const bridgeParams = rawRecord(params);
+                const pcbMatches = method.startsWith('pcb.') || method === 'api.call';
+                const schematicMatches = method.startsWith('schematic.') || method === 'api.call';
+                const result = await bridge.call<Record<string, unknown>, TResult>(
+                  method,
+                  {
+                    ...bridgeParams,
+                    ...(pcbMatches && expectedPcbUuid !== undefined ? { expectedPcbUuid } : {}),
+                    ...(expectedProjectUuid !== undefined ? { expectedProjectUuid } : {}),
+                    ...(schematicMatches && expectedSchematicPageUuid !== undefined
+                      ? { expectedSchematicPageUuid }
+                      : {}),
+                  },
+                  opts,
+                );
+                if (result && typeof result === 'object' && 'targetDocument' in result) {
+                  targetDocument = verifiedTargetDocumentEvidence(
+                    result.targetDocument,
+                    expectedPcbUuid,
+                    expectedSchematicPageUuid,
+                    expectedProjectUuid,
+                  );
+                }
+                return result;
+              },
+            },
+          }
+        : prepared.context;
+    const result = await tool.handler(wrappedContext, parsed);
+    assertNoTerminalRelayFailure(prepared);
+    const resultWithTarget =
+      targetDocument && result && typeof result === 'object' && !Array.isArray(result)
+        ? { ...result, targetDocument }
+        : result;
     getGlobalMetricsCollector().recordTimed({
       category: categoryForTool(tool),
       name: tool.name,
       durationMs: Date.now() - startedAt,
       ok: true,
     });
-    return result;
+    return resultWithTarget;
   } catch (err) {
     getGlobalMetricsCollector().recordTimed({
       category: categoryForTool(tool),
@@ -528,6 +797,23 @@ function formatToolSuccess(tool: ToolDefinition, result: unknown) {
   };
 }
 
+function hostedOAuthScopes(tool: ToolDefinition): string[] {
+  const scope = requiredScopeForRisk(remoteRiskForTool(tool));
+  // Global Hosted Cloud auth also requires read permission for privileged tools.
+  return scope === 'easyeda.read' ? [scope] : ['easyeda.read', scope];
+}
+
+function hostedOAuthMetadataUrl(context: ToolContext): string | undefined {
+  const resource = context.config.hostedOAuthResource;
+  if (typeof resource !== 'string') return undefined;
+  try {
+    const url = new URL(resource);
+    return `${url.origin}/.well-known/oauth-protected-resource/mcp`;
+  } catch {
+    return undefined;
+  }
+}
+
 function toolFailureResponse(tool: ToolDefinition, context: ToolContext, err: unknown) {
   if (err instanceof ZodError) {
     return structuredErrorResponse({
@@ -538,7 +824,9 @@ function toolFailureResponse(tool: ToolDefinition, context: ToolContext, err: un
   }
 
   if (err instanceof RemoteRelayRouteError) {
-    return structuredErrorResponse({
+    // The gateway knows whether a non-read operation may have been dispatched.
+    const outcomeUnknown = err.failure.outcomeUnknown === true;
+    const response = structuredErrorResponse({
       errorCode: ErrorCodes.REMOTE_RELAY,
       message: err.message,
       details: {
@@ -547,8 +835,21 @@ function toolFailureResponse(tool: ToolDefinition, context: ToolContext, err: un
         status: err.failure.status,
         approvalId: err.failure.approvalId,
         approvalExpiresAt: err.failure.approvalExpiresAt,
+        ...(outcomeUnknown ? { outcomeUnknown: true } : {}),
       },
     });
+    if (err.failure.code !== 'SCOPE_MISSING') return response;
+    const metadataUrl = hostedOAuthMetadataUrl(context);
+    if (!metadataUrl) return response;
+    const requestedScopes = hostedOAuthScopes(tool);
+    return {
+      ...response,
+      _meta: {
+        'mcp/www_authenticate': [
+          `Bearer resource_metadata="${metadataUrl}", scope="${requestedScopes.join(' ')}", error="insufficient_scope", error_description="Grant ${requestedScopes.at(-1)} to use this tool"`,
+        ],
+      },
+    };
   }
 
   const msg = err instanceof Error ? err.message : String(err);
@@ -563,7 +864,7 @@ function toolFailureResponse(tool: ToolDefinition, context: ToolContext, err: un
   });
 }
 
-async function handleRegisteredToolCall(
+export async function handleRegisteredToolCall(
   tool: ToolDefinition,
   context: ToolContext,
   input: unknown,
@@ -585,6 +886,8 @@ async function handleRegisteredToolCall(
     if (confirmError) return confirmError;
 
     const parsed = tool.inputSchema.parse(domainInputForTool(context, input) ?? {});
+    const refusal = tool.preflightRefusal?.(context, parsed);
+    if (refusal !== undefined) return formatToolSuccess(tool, refusal);
     const result = await executeToolWithMetrics(context, tool, raw, extra, parsed);
     return formatToolSuccess(tool, result);
   } catch (err) {
@@ -623,7 +926,30 @@ export class ToolRegistry {
     if (this.tools.has(definition.name)) {
       throw new Error(`Tool "${definition.name}" is already registered.`);
     }
-    this.tools.set(definition.name, definition as unknown as ToolDefinition);
+    const normalized = definition as unknown as ToolDefinition;
+    const guarded =
+      isDocumentWriteTool(normalized) && normalized.inputSchema instanceof z.ZodObject;
+    const inputSchema = normalized.inputSchema;
+    const outputSchema = normalized.outputSchema;
+    this.tools.set(
+      definition.name,
+      guarded && inputSchema instanceof z.ZodObject
+        ? {
+            ...normalized,
+            inputSchema: inputSchema.safeExtend({
+              expectedPcbUuid:
+                inputSchema.shape.expectedPcbUuid ?? DOCUMENT_TARGET_CONTROLS.expectedPcbUuid,
+              expectedSchematicPageUuid:
+                inputSchema.shape.expectedSchematicPageUuid ??
+                DOCUMENT_TARGET_CONTROLS.expectedSchematicPageUuid,
+            }),
+            outputSchema:
+              outputSchema instanceof z.ZodObject
+                ? outputSchema.safeExtend({ targetDocument: DOCUMENT_TARGET_RESULT.optional() })
+                : outputSchema,
+          }
+        : normalized,
+    );
   }
 
   get(name: string): ToolDefinition | undefined {
@@ -645,7 +971,12 @@ export class ToolRegistry {
    *    - structured error codes
    *    - bridge‑disconnected friendly error interception
    */
-  registerAllOnServer(server: McpServer, context: ToolContext): void {
+  registerAllOnServer(
+    server: McpServer,
+    context: ToolContext,
+    observeResult?: (extra: unknown, succeeded: boolean) => void,
+  ): void {
+    const hostedMetadata = hostedOAuthMetadataUrl(context);
     for (const tool of this.getEnabledTools()) {
       server.registerTool(
         tool.name,
@@ -655,8 +986,15 @@ export class ToolRegistry {
           inputSchema: registeredInputSchema(tool, context),
           outputSchema: registeredOutputSchema(tool),
           annotations: tool.annotations,
+          ...(hostedMetadata
+            ? { _meta: { securitySchemes: [{ type: 'oauth2', scopes: hostedOAuthScopes(tool) }] } }
+            : {}),
         },
-        async (input: unknown, ctx: unknown) => handleRegisteredToolCall(tool, context, input, ctx),
+        async (input: unknown, ctx: unknown) => {
+          const result = await handleRegisteredToolCall(tool, context, input, ctx);
+          observeResult?.(ctx, !('isError' in result && result.isError));
+          return result;
+        },
       );
     }
   }

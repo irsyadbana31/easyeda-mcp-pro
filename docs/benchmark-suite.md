@@ -107,3 +107,17 @@ A regression is any failed scenario, overall score below the policy threshold, o
 3. Extend `scripts/run-evals.mts` if the scenario uses a new local module/tool family.
 4. Run `pnpm eval:golden`. To intentionally refresh the tracked baseline, run `pnpm eval:golden:update`.
 5. Commit the updated benchmark result when the suite intentionally changes.
+
+## Local Vitest micro-benchmarks
+
+In addition to the behavioural golden-eval suite, deterministic CPU micro-benchmarks cover net
+validation, power-tree analysis, schematic layout planning/graph building, and SPICE deck generation
+and output parsing. All inputs are synthetic and in memory; no live EasyEDA session, vendor API, or
+ngspice installation is needed.
+
+```bash
+pnpm bench
+```
+
+These benchmarks are local, optional performance diagnostics rather than merge-critical acceptance
+checks. The required golden-eval suite remains part of the protected CI quality gate.

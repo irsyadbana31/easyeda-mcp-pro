@@ -1,3 +1,4 @@
+import { NATIVE_A4 } from '../../fixtures/native-a4-sheet.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { gatherLivePlacementCheck } from '../../../src/schematic-model/live-placement-check.js';
 import { type ToolContext } from '../../../src/tools/types.js';
@@ -23,7 +24,7 @@ function component(primitiveId: string, x: number, y: number, rotation = 0) {
   return { primitiveId, reference: primitiveId, component_kind: 'part', x, y, rotation };
 }
 
-const RAW_SHEET_INFO = { page_size: { width: 1682, height: 1189 } };
+const RAW_SHEET_INFO = NATIVE_A4;
 
 describe('gatherLivePlacementCheck', () => {
   let bridgeCall: ReturnType<typeof vi.fn>;
@@ -44,7 +45,7 @@ describe('gatherLivePlacementCheck', () => {
       width: 50,
       height: 30,
       x: 100,
-      y: -200,
+      y: 200,
     });
 
     expect(result.mode).toBe('check-placement');
@@ -57,12 +58,12 @@ describe('gatherLivePlacementCheck', () => {
     bridgeCall.mockImplementation(async (method: string) => {
       if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
       if (method === 'schematic.listComponents') {
-        return { total: 1, items: [component('blocker', 924, -294)] };
+        return { total: 1, items: [component('blocker', 924, 285)] };
       }
       if (method === 'schematic.primitiveBounds') {
         return {
           items: [
-            { primitiveId: 'blocker', bounds: { minX: 924, maxX: 945, minY: -294, maxY: -285 } },
+            { primitiveId: 'blocker', bounds: { minX: 924, maxX: 945, minY: 285, maxY: 294 } },
           ],
           combined: null,
         };
@@ -74,7 +75,7 @@ describe('gatherLivePlacementCheck', () => {
       width: 21,
       height: 9,
       x: 924,
-      y: -294,
+      y: 285,
     });
 
     expect(result.mode).toBe('check-placement');
@@ -84,17 +85,47 @@ describe('gatherLivePlacementCheck', () => {
     expect(result.conflicts.some((c) => c.regionId === 'existing:blocker')).toBe(true);
   });
 
+  it.each([{ x: 100, y: 300 }, {}])(
+    'refuses incomplete relevant occupancy: %j',
+    async (position) => {
+      bridgeCall.mockImplementation(async (method: string) => {
+        if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
+        if (method === 'schematic.listComponents')
+          return { total: 1, items: [component('unknown-blocker', 100, 300)] };
+        if (method === 'schematic.primitiveBounds') return { items: [] };
+        throw new Error(`Unexpected method ${method}`);
+      });
+      await expect(
+        gatherLivePlacementCheck(makeCtx(bridgeCall), 'proj-1', {
+          width: 20,
+          height: 10,
+          ...position,
+        }),
+      ).rejects.toThrow(/bounds.*unknown-blocker/i);
+      const excluded = await gatherLivePlacementCheck(
+        makeCtx(bridgeCall),
+        'proj-1',
+        {
+          width: 20,
+          height: 10,
+          x: 100,
+          y: 300,
+        },
+        { excludePrimitiveIds: ['unknown-blocker'] },
+      );
+      expect(excluded).toMatchObject({ mode: 'check-placement', accepted: true });
+    },
+  );
+
   it('excludes a primitiveId from the occupied-region set', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
       if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
       if (method === 'schematic.listComponents') {
-        return { total: 1, items: [component('moving', 100, -100)] };
+        return { total: 1, items: [component('moving', 100, 100)] };
       }
       if (method === 'schematic.primitiveBounds') {
         return {
-          items: [
-            { primitiveId: 'moving', bounds: { minX: 100, maxX: 121, minY: -100, maxY: -91 } },
-          ],
+          items: [{ primitiveId: 'moving', bounds: { minX: 100, maxX: 121, minY: 91, maxY: 100 } }],
           combined: null,
         };
       }
@@ -104,7 +135,7 @@ describe('gatherLivePlacementCheck', () => {
     const result = await gatherLivePlacementCheck(
       makeCtx(bridgeCall),
       'proj-1',
-      { width: 21, height: 9, x: 100, y: -100 },
+      { width: 21, height: 9, x: 100, y: 100 },
       { excludePrimitiveIds: ['moving'] },
     );
 
@@ -157,7 +188,7 @@ describe('gatherLivePlacementCheck', () => {
       width: 50,
       height: 30,
       x: 100,
-      y: -200,
+      y: 200,
     });
 
     expect(result.mode).toBe('check-placement');
@@ -177,13 +208,13 @@ describe('gatherLivePlacementCheck', () => {
     const result = await gatherLivePlacementCheck(
       makeCtx(bridgeCall),
       'proj-1',
-      { width: 50, height: 30, x: 500, y: -500 },
+      { width: 50, height: 30, x: 500, y: 500 },
       {
         reservedRegions: [
           {
             id: 'reserved',
             kind: 'caller-reserved',
-            bounds: { x: 500, y: -500, width: 50, height: 30 },
+            bounds: { x: 500, y: 500, width: 50, height: 30 },
           },
         ],
         minimumClearance: 5,

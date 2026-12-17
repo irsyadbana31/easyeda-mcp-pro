@@ -43,6 +43,7 @@ jobs:
             "$RELEASE_VERIFIER_ROOT/config" \
             "$RELEASE_VERIFIER_ROOT/scripts" \
             "$RELEASE_VERIFIER_ROOT/src/release"
+          cp scripts/resolve-release-runtime.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp scripts/verify-published-release.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp scripts/check-release-extension-identity.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp scripts/release-readiness.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
@@ -68,17 +69,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Resolve immutable release runtime
+        id: release_runtime
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT_SHA"
+          node "$RELEASE_VERIFIER_ROOT/scripts/resolve-release-runtime.mjs" "$GITHUB_WORKSPACE"
+
       - name: Setup pnpm
-        uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          version: '11.28.0'
+          version: ${{ steps.release_runtime.outputs.pnpm_version }}
           install: false
           node-version-file: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.21.0'
+          node-version: ${{ steps.release_runtime.outputs.node_version }}
           package-manager-cache: false
 
       - name: Rebuild deterministic release package locally
@@ -101,14 +109,14 @@ jobs:
             --github-output "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry for read-only verification
-        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Verify published release
         env:
@@ -132,7 +140,7 @@ jobs:
 
       - name: Upload published release verification
         if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published-release-verification-${{ inputs.tag_name }}
           path: reports/published-release.json

@@ -64,6 +64,9 @@ vi.mock('../../../src/bridge/manager.js', () => ({
     easyedaVersion = '2.0.0';
     extensionVersion = '0.20.0';
     extensionVersionMismatch = true;
+    bridgeRole = 'follower';
+    ownerServerVersion = undefined;
+    ownerVersionMismatch = true;
     get ownershipConflict() {
       return mocks.ownershipConflict;
     }
@@ -133,6 +136,15 @@ describe('createServer', () => {
     expect(mocks.storageClose).toHaveBeenCalledTimes(1);
     expect(mocks.disconnect).toHaveBeenCalledWith('server shutdown');
     expect(mocks.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not disclose environment-originated configuration in startup logs', async () => {
+    const sensitiveProfile = 'PRIVATE_PROFILE_VALUE_DO_NOT_LOG';
+    const instance = await createServer(
+      config({ TOOL_PROFILE: sensitiveProfile as EnvConfig['TOOL_PROFILE'] }),
+    );
+    expect(JSON.stringify(mocks.logger.info.mock.calls)).not.toContain(sensitiveProfile);
+    await instance.shutdown();
   });
 
   it('keeps the MCP server available when a legacy owner exposes no follower relay', async () => {
@@ -224,11 +236,19 @@ describe('createServer', () => {
     expect(instance.context.bridge.easyedaVersion).toBe('2.0.0');
     expect(instance.context.bridge.extensionVersion).toBe('0.20.0');
     expect(instance.context.bridge.extensionVersionMismatch).toBe(true);
+    expect(instance.context.bridge.bridgeRole).toBe('follower');
+    expect(instance.context.bridge.ownerServerVersion).toBeUndefined();
+    expect(instance.context.bridge.ownerVersionMismatch).toBe(true);
   });
 
   it('exposes keylessSourcingEnabled through the tool context config', async () => {
     const instance = await createServer(config({ KEYLESS_SOURCING_ENABLED: false }));
     expect(instance.context.config.keylessSourcingEnabled).toBe(false);
+  });
+
+  it('exposes the extension RPC topic allowlist through the tool context config', async () => {
+    const instance = await createServer(config({ BRIDGE_EXTENSION_RPC_TOPICS: 'mcp.rcp.*' }));
+    expect(instance.context.config.BRIDGE_EXTENSION_RPC_TOPICS).toBe('mcp.rcp.*');
   });
 
   it('exposes the same storage instance through the tool context', async () => {

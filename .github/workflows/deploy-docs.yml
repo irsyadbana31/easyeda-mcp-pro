@@ -34,10 +34,10 @@ jobs:
           persist-credentials: false
 
       - name: Install pnpm
-        # pnpm/setup v3.0.0
-        uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024
+        # pnpm/setup v3.2.0
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: '11.28.0'
+          version: '11.29.0'
           install: false
           node-version-file: false
 
@@ -45,7 +45,7 @@ jobs:
         # actions/setup-node v7.0.0
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: '24.21.0'
+          node-version: '24.23.0'
           cache: pnpm
 
       - name: Verify runtime pin parity
@@ -80,7 +80,7 @@ jobs:
       - name: Deploy to GitHub Pages (attempt 1)
         id: deploy1
         continue-on-error: true
-        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       - name: Backoff before retry 2
         if: steps.deploy1.outcome == 'failure'
@@ -90,7 +90,7 @@ jobs:
         id: deploy2
         if: steps.deploy1.outcome == 'failure'
         continue-on-error: true
-        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       - name: Backoff before retry 3
         if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
@@ -99,4 +99,4 @@ jobs:
       - name: Deploy to GitHub Pages (attempt 3)
         id: deploy3
         if: steps.deploy1.outcome == 'failure' && steps.deploy2.outcome == 'failure'
-        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

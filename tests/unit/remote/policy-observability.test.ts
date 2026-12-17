@@ -93,19 +93,21 @@ describe('remote approval policy', () => {
     });
 
     expect(
-      store.findPending({
+      store.findRetryable({
         userId: 'user_1',
         sessionId: 'sess_1',
         toolName: 'easyeda_schematic_add_text',
+        riskLevel: 'write',
         inputHash: 'hash_exact',
         now: new Date('2026-07-03T00:01:00.000Z'),
       }),
     ).toMatchObject({ approvalId: 'pending_exact' });
     expect(
-      store.findPending({
+      store.findRetryable({
         userId: 'user_1',
         sessionId: 'sess_1',
         toolName: 'easyeda_schematic_add_text',
+        riskLevel: 'write',
         inputHash: 'hash_expired',
         now: new Date('2026-07-03T00:01:00.000Z'),
       }),
@@ -155,6 +157,22 @@ describe('remote scope checks', () => {
     expect(checkRemoteScope({ userId: 'u1', scopes: ['easyeda.read'] }, 'write')).toMatchObject({
       ok: false,
       code: 'SCOPE_MISSING',
+      message: expect.stringContaining('Reconnect your MCP client requesting easyeda.write'),
+    });
+    const exportDenied = checkRemoteScope({ userId: 'u1', scopes: ['easyeda.read'] }, 'export');
+    expect(exportDenied).toMatchObject({
+      ok: false,
+      code: 'SCOPE_MISSING',
+      message: expect.stringContaining('Reconnect your MCP client requesting easyeda.export'),
+    });
+    expect(exportDenied).toMatchObject({
+      message: expect.stringContaining('needs approval in EasyEDA'),
+    });
+    const highRisk = checkRemoteScope({ userId: 'u1', scopes: ['easyeda.read'] }, 'destructive');
+    expect(highRisk).toMatchObject({
+      ok: false,
+      code: 'SCOPE_MISSING',
+      message: 'Remote tool requires easyeda.project_admin.',
     });
     expect(
       checkRemoteScope({ userId: 'u1', scopes: ['easyeda.project_admin'] }, 'destructive'),

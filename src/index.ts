@@ -15,61 +15,119 @@ import { loadEnvConfig } from './config/env.js';
 import { createServer } from './server/factory.js';
 import { createHttpTransport } from './server/transports/http.js';
 import { RemoteGateway } from './remote/gateway.js';
+import { createHostedCloudRuntime } from './cloud/runtime.js';
+import { createHostedUsageAuditLog } from './cloud/usage.js';
 import { assertSupportedNodeRuntime } from './runtime/policy.js';
+import { runPcbExportEvidence } from './cli/pcb-export-evidence.js';
+import { runPrivateGroundCheck } from './cli/private-ground.js';
 
-async function main() {
+async function handleLocalCommand(): Promise<boolean> {
+  if (process.argv[2] === 'pcb-export-evidence') {
+    if (process.argv[3] !== '--help') assertSupportedNodeRuntime();
+    process.exitCode = runPcbExportEvidence(process.argv.slice(3));
+    return true;
+  }
+  if (['private-ground-check', 'private-ground-session'].includes(process.argv[2] ?? '')) {
+    assertSupportedNodeRuntime();
+    process.exitCode = await runPrivateGroundCheck(
+      process.argv.slice(3),
+      process.argv[2] === 'private-ground-session',
+    );
+    return true;
+  }
   const cli = parseCliArgs(process.argv.slice(2));
 
   if (!['doctor', 'help', 'version'].includes(cli.command)) assertSupportedNodeRuntime();
 
   if (cli.command === 'init') {
     await runInteractiveInit();
-    return;
+    return true;
   }
 
   if (cli.command === 'setup') {
     process.stdout.write(
       `${runSetup({ client: cli.setupClient as SetupOptions['client'], profile: cli.setupProfile })}\n`,
     );
-    return;
+    return true;
   }
 
   if (cli.command === 'extension') {
     process.stdout.write(`${runExtension({ open: cli.extensionOpen, copy: cli.extensionCopy })}\n`);
-    return;
+    return true;
   }
 
   if (cli.command === 'setup-local') {
     process.stdout.write(`${formatSetupLocalReport()}\n`);
-    return;
+    return true;
   }
 
   if (cli.command === 'doctor') {
     const report = await createDoctorReport();
     process.stdout.write(`${formatDoctorReport(report, { fix: cli.doctorFix })}\n`);
     process.exitCode = doctorExitCode(report);
-    return;
+    return true;
   }
 
   if (cli.command === 'help') {
     process.stdout.write(`${formatHelp()}\n`);
-    return;
+    return true;
   }
 
   if (cli.command === 'version') {
     process.stdout.write(`${formatVersion()}\n`);
-    return;
+    return true;
   }
 
+  return false;
+}
+
+async function main() {
+  if (await handleLocalCommand()) return;
   const config = loadEnvConfig();
+  const hostedCloud = await createHostedCloudRuntime(config);
+  const registeredHostedToolNames = new Set<string>();
   const remoteGateway =
-    config.MCP_BRIDGE_BACKEND === 'remote_relay' ? new RemoteGateway() : undefined;
-  const instance = await createServer(config, { remoteGateway });
+    config.MCP_BRIDGE_BACKEND === 'remote_relay'
+      ? new RemoteGateway(
+          hostedCloud
+            ? {
+                audit: createHostedUsageAuditLog(hostedCloud.usage, registeredHostedToolNames),
+                resumeStore: hostedCloud.devices,
+              }
+            : {},
+        )
+      : undefined;
+  if (hostedCloud && remoteGateway) {
+    hostedCloud.auth.setOwnerDeletionHandler(async (userId) => {
+      const identity = { userId, scopes: ['easyeda.read'] as const };
+      // Every online and remembered offline association belongs to this owner.
+      // If one cannot be revoked, fail closed before deleting the account.
+      for (const session of remoteGateway.listPairedExtensions(identity)) {
+        if (!remoteGateway.revokePairedExtension(identity, session.sessionId)) {
+          throw new Error('Could not revoke an owned EasyEDA connection.');
+        }
+      }
+    });
+  }
+  const instance = await createServer(config, {
+    remoteGateway,
+    hostedOAuthResource: hostedCloud ? config.OAUTH_AUDIENCE : undefined,
+    hostedUsage: hostedCloud?.usage,
+  });
+
+  // Populate the display-only allowlist from registered tools before HTTP
+  // starts. Local mode does not use the Hosted Cloud audit callback.
+  instance.registry.getEnabledTools().forEach((tool) => registeredHostedToolNames.add(tool.name));
 
   if (config.TRANSPORT === 'http') {
     const httpTransport = createHttpTransport(config, {
       gateway: remoteGateway,
       serverFactory: instance.createSessionServer,
+      hostedAuth: hostedCloud?.auth,
+      hostedUsage: hostedCloud?.usage,
+      openAiDomainChallengeToken: hostedCloud
+        ? process.env.CLOUD_OPENAI_APPS_CHALLENGE_TOKEN || undefined
+        : undefined,
     });
     instance.httpTransport = httpTransport;
     await httpTransport.start();
@@ -80,8 +138,12 @@ async function main() {
   process.stderr.write(`easyeda-mcp-pro ready on ${config.TRANSPORT} transport\n`);
 
   const shutdown = async () => {
-    await instance.httpTransport?.close();
-    await instance.shutdown();
+    try {
+      await instance.httpTransport?.close();
+      await instance.shutdown();
+    } finally {
+      hostedCloud?.close();
+    }
   };
 
   process.once('SIGINT', () => {

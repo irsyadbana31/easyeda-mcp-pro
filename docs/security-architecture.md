@@ -113,11 +113,11 @@ Tools are organized into hierarchical profiles: `core` < `pro` < `full` < `dev` 
 
 | Profile        | Registered tools |
 | -------------- | ---------------: |
-| `core`         |               73 |
-| `pro`          |              100 |
-| `full`         |              114 |
-| `dev`          |              119 |
-| `experimental` |              119 |
+| `core`         |               84 |
+| `pro`          |              119 |
+| `full`         |              136 |
+| `dev`          |              141 |
+| `experimental` |              144 |
 
 <!-- capability-counts:end -->
 
@@ -381,6 +381,8 @@ Every unsafe configuration override has a safe default. The following table docu
 
 Path traversal protection is enforced in all export tools — artifact paths are validated against the resolved `ARTIFACT_DIR` before read or write operations, whether that directory was derived from `DATA_DIR` or explicitly configured.
 
+Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN local delivery rejects a symbolic-link artifact root or descendant directory, checks each canonical parent, and opens the new file exclusively (no overwrite; no-follow where supported). The configured local artifact workspace and its ancestors must remain under the operator’s control; portable Node filesystem APIs cannot lock all ancestors against concurrent changes by another process with the same OS privileges. Cloud inline delivery does not open a server artifact path.
+
 ---
 
 ## 9. CI/CD Security
@@ -409,7 +411,7 @@ The required quality gate runs `pnpm check:architecture` against `.github/archit
 
 ### 9.3 Branch Protection
 
-- `main` is protected by the active repository ruleset `main-protection`; there are no bypass actors.
+- `main` is protected by the active repository ruleset `main-standard`. One existing owner-only `pull_request` bypass exception is configured; it is **not** approval to bypass routine CI/review. Any actual use must follow the documented emergency exception and audit procedure in [Repository Governance](REPOSITORY_GOVERNANCE.md).
 - The current solo-maintainer policy has required human approvals: `0`. Independent approval becomes mandatory when a second eligible human maintainer has review access, as defined in [Repository Governance](REPOSITORY_GOVERNANCE.md).
 - Required status checks must pass on an up-to-date head: `quality (24)`, `codeql`, `semgrep`, `Socket Security: Project Report`, and `dependency-review`.
 - Pull requests must resolve review conversations before merge.

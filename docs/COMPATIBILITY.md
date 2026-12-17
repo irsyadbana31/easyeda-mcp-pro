@@ -10,18 +10,18 @@ Version ranges in this overview are support-policy targets, not exact live-valid
 
 | Environment | Supported Versions        | Tested Status           | Notes                                                                                                |
 | :---------- | :------------------------ | :---------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Node.js** | `24.x` (pinned `24.21.0`) | **Enforced**            | Startup and automation preflights reject other major versions.                                       |
-| **pnpm**    | `11.28.0`                 | **Enforced for source** | Required for a source checkout; pnpm is not required for an installed package or production runtime. |
+| **Node.js** | `24.x` (pinned `24.23.0`) | **Enforced**            | Startup and automation preflights reject other major versions.                                       |
+| **pnpm**    | `11.29.0`                 | **Enforced for source** | Required for a source checkout; pnpm is not required for an installed package or production runtime. |
 | **npm**     | `*`                       | **Verified**            | Supported via `npx` execution.                                                                       |
 | **Docker**  | `v20.x` or newer          | **Verified**            | Fully containerized execution using alpine/node.                                                     |
 
 Restore the repository toolchain with:
 
 ```bash
-nvm install 24.21.0
-nvm use 24.21.0
+nvm install 24.23.0
+nvm use 24.23.0
 corepack enable
-corepack prepare pnpm@11.28.0 --activate
+corepack prepare pnpm@11.29.0 --activate
 node scripts/check-runtime.mjs --require-pnpm
 ```
 
@@ -36,6 +36,35 @@ node scripts/check-runtime.mjs --require-pnpm
 | **v2.1.x**                  | **Needs Validation**          | Mostly compatible, but some schematic APIs may be missing.                                                                                                                                                                 |
 | **v2.0.x**                  | **Needs Validation**          | Underlying extension APIs might not expose required methods.                                                                                                                                                               |
 | **v1.x** (Standard Edition) | **Unsupported**               | Standard edition does not support the Pro extension platform.                                                                                                                                                              |
+
+### Project-scoped native reads
+
+When a PCB or schematic list read returns `not_available` with a
+`project identity mismatch`, the extension deliberately rejects the entire
+read before returning data from another project or document. Diagnostic
+suffixes distinguish `wrong-focused-document-type`,
+`focused-document-uuid-unavailable`, `current-project-uuid-mismatch`, and
+`document-parent-project-mismatch`. These labels do **not** include private
+project/document UUIDs. Open the intended PCB or schematic page and check
+the exact focused project before repeating a read. No suffix grants permission
+to bypass the before/after identity guard; focus changes during a read also
+discard the response.
+
+When multiple EasyEDA Desktop/Web sessions share a local bridge listener,
+the server now preserves a **currently connected matching-version** extension
+rather than letting a stale extension replace it. New same-version reloads
+still replace the previous connection; a stale extension can still establish
+a diagnostic-only connection when no matching-version session is available.
+Recheck `easyeda_bridge_status` and `system.loaderStatus` before a native
+acceptance run. Connection priority is **not** proof of project focus or
+electrical correctness.
+
+Pad and component-pad native enumeration APIs are still beta in current
+EasyEDA Pro documentation. Their availability in a particular editor build
+alone does not establish a production-ready pad-to-net topology reader or
+electrical power-loop approval.
+
+The EasyEDA Pro **3.2.206** Windows desktop `URL is not a constructor` auto-connect failure was reported in [issue #704](https://github.com/oaslananka/easyeda-mcp-pro/issues/704). The fixed-loopback URL construction regression is covered by automated extension tests without a global `URL` constructor. The reporter confirmed an equivalent workaround in a custom diagnostic build, but an official release installed and independently exercised on that exact Windows/EasyEDA version is **not yet live-verified**. Install the matched extension build containing the fix and fully restart EasyEDA before checking bridge status.
 
 ---
 

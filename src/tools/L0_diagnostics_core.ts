@@ -31,6 +31,24 @@ const featureMaturityEntrySchema = z.object({
 
 const featureMaturitySchema = z.record(z.string(), featureMaturityEntrySchema);
 
+const nativeZoneSafetySchema = z.object({
+  storage: z.enum(['readable', 'unavailable']),
+  pendingFence: z.enum(['absent', 'present', 'unknown']),
+  coordinator: z.literal('unavailable'),
+  coldReopenVerified: z.literal(false),
+  publicApplyEnabled: z.literal(false),
+  recoveryState: z
+    .enum([
+      'invalid-marker',
+      'requires-focused-pcb',
+      'focus-mismatch',
+      'awaiting-independent-recovery',
+      'unresolved',
+    ])
+    .optional(),
+  recoveryReleaseAuthorized: z.literal(false).optional(),
+});
+
 const bridgeDiagnosticsSchema = z.object({
   manager_uptime_ms: z.number().optional(),
   active_port: z.number().optional(),
@@ -42,6 +60,17 @@ const bridgeDiagnosticsSchema = z.object({
   owner_pid: z.number().int().positive().optional(),
   owner_port: z.number().int().min(1).max(65535).optional(),
 });
+
+async function getHostReservationState(
+  ctx: ToolContext,
+): Promise<'unreserved' | 'reserved' | 'unknown'> {
+  try {
+    const state = await ctx.bridge.inspectNativeZoneHostReservation?.();
+    return state === 'unreserved' || state === 'reserved' ? state : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
 function getBridgeDiagnostics(ctx: ToolContext): BridgeDiagnosticsSnapshot {
   const lastHeartbeat = ctx.bridge.lastHeartbeatMs;
@@ -60,6 +89,27 @@ function getBridgeDiagnostics(ctx: ToolContext): BridgeDiagnosticsSnapshot {
   };
 }
 
+function healthStatus(connected: boolean, mismatches: boolean[]): 'ok' | 'degraded' {
+  return connected && !mismatches.some(Boolean) ? 'ok' : 'degraded';
+}
+
+function healthStatusError(
+  ctx: ToolContext,
+  config: EnvConfig,
+  ownerVersionMismatch: boolean,
+): string | undefined {
+  if (ctx.bridge.ownershipConflict?.message) return ctx.bridge.ownershipConflict.message;
+  if (ownerVersionMismatch) {
+    return `Another local easyeda-mcp-pro process (server ${
+      ctx.bridge.ownerServerVersion ?? 'older than this field'
+    }) owns the bridge; calls are forwarded and checked against its version. Close that process or match versions.`;
+  }
+  if (config.MCP_BRIDGE_BACKEND === 'remote_relay' && !ctx.bridge.connected) {
+    return 'No authorized EasyEDA editor is ready. Pair your extension and, for Hosted Cloud, select the focused project.';
+  }
+  return undefined;
+}
+
 function registerDiagnosticsCore(
   registry: { register: (def: ToolDefinition) => void },
   config: EnvConfig,
@@ -68,7 +118,7 @@ function registerDiagnosticsCore(
     name: 'easyeda_health_check',
     title: 'Health check',
     description:
-      'Return server health status in one call: runtime version, active profile, bridge state, EasyEDA version, keyless sourcing state, and starter catalog size. Intended as the single actionable status check after first connecting the bridge extension.',
+      'Return server health status in one call: runtime version, active profile, bridge state and whether another local server owns it, EasyEDA version, keyless sourcing state, and starter catalog size. Intended as the single actionable status check after first connecting the bridge extension.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'low',
@@ -78,6 +128,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -91,6 +143,9 @@ function registerDiagnosticsCore(
       extension_version: z.string().optional(),
       extension_version_mismatch: z.boolean(),
       registry_mismatch: z.boolean(),
+      bridge_role: z.enum(['owner', 'follower']).optional(),
+      owner_server_version: z.string().optional(),
+      owner_version_mismatch: z.boolean(),
       keyless_sourcing_enabled: z.boolean(),
       catalog_device_count: z.number().int().nonnegative(),
       blocked_by_other_instance: z.boolean().optional(),
@@ -103,12 +158,13 @@ function registerDiagnosticsCore(
       const extensionVersionMismatch = ctx.bridge.extensionVersionMismatch ?? false;
       const registryMismatch = ctx.bridge.registryMismatch ?? false;
       const ownershipConflict = ctx.bridge.ownershipConflict;
+      const ownerVersionMismatch = ctx.bridge.ownerVersionMismatch ?? false;
       return {
-        status: !ctx.bridge.connected
-          ? ('degraded' as const)
-          : extensionVersionMismatch || registryMismatch
-            ? ('degraded' as const)
-            : ('ok' as const),
+        status: healthStatus(ctx.bridge.connected, [
+          extensionVersionMismatch,
+          registryMismatch,
+          ownerVersionMismatch,
+        ]),
         version: SERVER_VERSION,
         node_version: process.version,
         profile: ctx.profile,
@@ -118,12 +174,15 @@ function registerDiagnosticsCore(
         extension_version: ctx.bridge.extensionVersion,
         extension_version_mismatch: extensionVersionMismatch,
         registry_mismatch: registryMismatch,
+        bridge_role: ctx.bridge.bridgeRole,
+        owner_server_version: ctx.bridge.ownerServerVersion,
+        owner_version_mismatch: ownerVersionMismatch,
         keyless_sourcing_enabled: ctx.config.keylessSourcingEnabled ?? true,
         catalog_device_count: STARTER_DEVICE_CATALOG.length,
         blocked_by_other_instance: ownershipConflict?.blockedByOtherInstance,
         owner_pid: ownershipConflict?.ownerPid,
         owner_port: ownershipConflict?.ownerPort,
-        status_error: ownershipConflict?.message,
+        status_error: healthStatusError(ctx, config, ownerVersionMismatch),
         ups: process.uptime(),
       };
     },
@@ -142,6 +201,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -157,12 +218,17 @@ function registerDiagnosticsCore(
       owner_pid: z.number().int().positive().optional(),
       owner_port: z.number().int().min(1).max(65535).optional(),
       diagnostics: bridgeDiagnosticsSchema.optional(),
+      native_zone_safety: nativeZoneSafetySchema.optional(),
+      native_zone_safety_warning: z.string().optional(),
+      native_zone_host_reservation: z.enum(['unreserved', 'reserved', 'unknown']),
     }),
     handler: async (ctx: ToolContext) => {
+      const hostReservation = await getHostReservationState(ctx);
       if (!ctx.bridge.connected) {
         const ownershipConflict = ctx.bridge.ownershipConflict;
         return {
           connected: false,
+          native_zone_host_reservation: hostReservation,
           uptime_ms: process.uptime() * 1000,
           status_error: ownershipConflict?.message,
           blocked_by_other_instance: ownershipConflict?.blockedByOtherInstance,
@@ -179,9 +245,16 @@ function registerDiagnosticsCore(
           capabilities?: string[];
           devMode?: boolean;
           lastHeartbeatMs?: number;
+          nativeZoneSafety?: unknown;
         };
+        const nativeZoneSafety = nativeZoneSafetySchema.safeParse(data.nativeZoneSafety);
         return {
           connected: true,
+          native_zone_host_reservation: hostReservation,
+          native_zone_safety: nativeZoneSafety.success ? nativeZoneSafety.data : undefined,
+          native_zone_safety_warning: nativeZoneSafety.success
+            ? undefined
+            : 'The connected MCP Pro Bridge does not report the current native copper-zone safety contract. Reinstall the matching extension build and check again. Zone apply remains disabled.',
           bridge_version: data.bridgeVersion,
           easyeda_version: data.easyedaVersion,
           capabilities: data.capabilities,
@@ -193,6 +266,7 @@ function registerDiagnosticsCore(
       } catch (err) {
         return {
           connected: true,
+          native_zone_host_reservation: hostReservation,
           uptime_ms: process.uptime() * 1000,
           status_error: err instanceof Error ? err.message : String(err),
           diagnostics: getBridgeDiagnostics(ctx),
@@ -215,6 +289,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -268,6 +344,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       include_flags: z.boolean().default(false),
@@ -314,6 +392,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -359,6 +439,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -388,6 +470,7 @@ function registerDiagnosticsCore(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       includeRecentEvents: z.boolean().default(true),
@@ -490,8 +573,10 @@ function registerDiagnosticsCore(
     group: 'diagnostics',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: false,
-      idempotentHint: false,
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -577,6 +662,7 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       filter: z.string().optional(),
@@ -653,6 +739,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: apiInventoryInputSchema,
     outputSchema: z.object({

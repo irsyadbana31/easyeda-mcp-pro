@@ -34,6 +34,32 @@ describe('capability documentation policy', () => {
     expect(section).toContain("`'top'` \\| `'bottom' (optional)`");
   });
 
+  it('documents rectangle and closed-polyline board geometry without write authorization', () => {
+    const toolsDoc = readFileSync(resolve(repoRoot, 'docs/reference/tools.md'), 'utf8');
+    const section = toolsDoc.split('## `easyeda_pcb_zone_preflight`')[1]?.split('\n## `')[0] ?? '';
+    for (const expected of [
+      'x is the left X anchor',
+      'y is the top Y anchor',
+      'x + width',
+      'y - height (native negative-Y)',
+      'boardGeometry',
+      'intersection-confirmed',
+      'outside-board',
+      'unsupported-outline',
+      'unavailable',
+      'intersectionVerified',
+      'keepout',
+      'observed',
+      'closed-polyline',
+      'inside/partial/outside',
+      'outline is the native rectangle only',
+      'null for polygons',
+      'readyToApply always stays false',
+    ]) {
+      expect(section).toContain(expected);
+    }
+  });
+
   it('does not retain superseded tool-count claims', () => {
     const publicDocs = [
       readFileSync(resolve(repoRoot, 'README.md'), 'utf8'),

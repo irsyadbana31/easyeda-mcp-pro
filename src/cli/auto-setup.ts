@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { getLogger } from '../utils/logger.js';
 import {
   type ClientDefinition,
   type ClientName,
@@ -19,17 +18,8 @@ import {
   ok,
   info,
   warn,
+  readJsonFile,
 } from './client-definitions.js';
-
-// ── Safe logger fallback for CLI paths where pino may not be initialized yet ──
-
-function logError(message: string, err?: unknown): void {
-  try {
-    getLogger().error(err, message);
-  } catch {
-    console.error(message, err);
-  }
-}
 
 // ── Server entry builder ────────────────────────────────────
 
@@ -62,15 +52,6 @@ function buildServerEntry(profile: string, client: ClientDefinition): Record<str
   }
 
   return base;
-}
-
-function readJsonFile(path: string): Record<string, unknown> {
-  try {
-    const raw = readFileSync(path, 'utf8');
-    return JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return {};
-  }
 }
 
 function writeJsonFile(path: string, data: Record<string, unknown>): void {
@@ -268,7 +249,13 @@ export function runExtension(options: SetupOptions): string {
   lines.push('  2. Go to Settings → Extensions → Extension Manager');
   lines.push('  3. Click "Import Extension" and select the .eext file above');
   lines.push('  4. Enable "Allow External Interaction" for the extension');
-  lines.push('  5. Click MCP Bridge → Connect in the menu bar');
+  lines.push('  5. Fully quit and restart EasyEDA Pro (required after every import or upgrade)');
+  lines.push(
+    '  6. Click MCP Bridge → Connect, then MCP Bridge → Status to inspect the running build',
+  );
+  lines.push(
+    '  Important: Extension Manager success confirms installation, not active runtime code.',
+  );
 
   return lines.join('\n');
 }
@@ -466,8 +453,6 @@ export async function runInteractiveInit(): Promise<void> {
     console.log('════════════════════════════════════════════════════════════');
     console.log('🎉 Setup wizard complete! Please restart your client IDE.');
     console.log('════════════════════════════════════════════════════════════');
-  } catch (err) {
-    logError('Error during setup wizard', err);
   } finally {
     rl.close();
   }

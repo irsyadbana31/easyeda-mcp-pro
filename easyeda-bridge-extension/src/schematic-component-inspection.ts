@@ -1,4 +1,4 @@
-import { isRecord, logRecoverableError } from './utils.js';
+import { isRecord, logRecoverableError, nativeScalarString } from './utils.js';
 
 export interface SchematicComponentInspectionOperationDependencies {
   readFirstPath<T>(paths: readonly string[]): T | undefined;
@@ -7,15 +7,6 @@ export interface SchematicComponentInspectionOperationDependencies {
 
 export interface SchematicComponentInspectionOperations {
   listComponents(limit?: number, offset?: number, allPages?: unknown): Promise<unknown>;
-}
-
-function nativeScalarString(value: unknown): string {
-  return typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    typeof value === 'bigint'
-    ? String(value)
-    : '';
 }
 
 function readOtherPropertyValue(
@@ -109,8 +100,14 @@ export function createSchematicComponentInspectionOperations({
     const otherProperty = readRecordState(component, 'OtherProperty', readState);
     const manufacturerId = nativeScalarString(readState(component, 'ManufacturerId'));
     const deviceName = nativeScalarString(device?.name);
+    const uniqueId = nativeScalarString(readState(component, 'UniqueId')).trim();
+    const subPartName = nativeScalarString(readState(component, 'SubPartName')).trim();
+    const addIntoBom = readState(component, 'AddIntoBom');
 
     return {
+      ...(typeof addIntoBom === 'boolean' ? { addIntoBom } : {}),
+      ...(uniqueId ? { uniqueId } : {}),
+      ...(subPartName ? { subPartName } : {}),
       primitiveId: nativeScalarString(readState(component, 'PrimitiveId')),
       reference: nativeScalarString(readState(component, 'Designator')),
       value: resolveComponentDisplayValue(
@@ -131,6 +128,7 @@ export function createSchematicComponentInspectionOperations({
       deviceLibraryUuid: nativeScalarString(device?.libraryUuid),
       deviceName,
       symbolName: nativeScalarString(symbol?.name),
+      symbolUuid: nativeScalarString(symbol?.uuid),
       x: readState(component, 'X'),
       y: readState(component, 'Y'),
       rotation: readState(component, 'Rotation'),

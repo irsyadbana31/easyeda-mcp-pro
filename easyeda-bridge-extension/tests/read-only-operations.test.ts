@@ -59,6 +59,31 @@ describe('read-only dispatcher operations', () => {
     await expect(operations.listPrimitiveIds({ primitiveKind: 'wire' })).resolves.toEqual({
       primitiveKind: 'wire',
     });
+    await operations.listPrimitiveIds({
+      primitiveKind: 'text',
+      requireVerifiedInventory: true,
+      includeNativeParts: true,
+    });
+    expect(dependencies.schematicTransactionOperations.listPrimitiveIds).toHaveBeenLastCalledWith(
+      'text',
+      false,
+      true,
+    );
+    await operations.listPrimitiveIds({ primitiveKind: 'text', requireVerifiedInventory: 'true' });
+    expect(dependencies.schematicTransactionOperations.listPrimitiveIds).toHaveBeenLastCalledWith(
+      'text',
+      false,
+    );
+    await operations.listPrimitiveIds({ primitiveKind: 'component', includeNativeParts: true });
+    expect(dependencies.schematicTransactionOperations.listPrimitiveIds).toHaveBeenLastCalledWith(
+      'component',
+      true,
+    );
+    await operations.listPrimitiveIds({ primitiveKind: 'component', includeNativeParts: 'true' });
+    expect(dependencies.schematicTransactionOperations.listPrimitiveIds).toHaveBeenLastCalledWith(
+      'component',
+      false,
+    );
     await expect(
       operations.listComponents({ limit: 2, offset: 3, allPages: false }),
     ).resolves.toMatchObject({
@@ -188,6 +213,115 @@ describe('read-only dispatcher operations', () => {
       false,
     );
   });
+
+  it('reads #995 exact library subparts without any design mutation', async () => {
+    const callFirst = vi.fn(async () => ({
+      uuid: 'dev-1',
+      libraryUuid: 'lib-1',
+      name: 'OPA2333AIDR',
+      subPartNames: ['A', 'B'],
+      association: { footprintUuid: 'footprint-1' },
+    }));
+    const ops = createReadOnlyOperations(createDependencies({ callFirst }) as any);
+    const result = await ops.getDeviceSubParts({ deviceUuid: 'dev-1', libraryUuid: 'lib-1' });
+
+    expect(callFirst).toHaveBeenCalledExactlyOnceWith(
+      ['LIB_Device.get', 'lib_Device.get'],
+      'dev-1',
+      'lib-1',
+    );
+    expect(result).toEqual({
+      deviceUuid: 'dev-1',
+      libraryUuid: 'lib-1',
+      name: 'OPA2333AIDR',
+      subPartNames: ['A', 'B'],
+      multiUnit: true,
+      declaredFootprintUuid: 'footprint-1',
+      evidenceScope: 'library-metadata',
+    });
+  });
+
+  it('does not misrepresent missing #995 subpart metadata as a verified single-part device', async () => {
+    const callFirst = vi.fn(async () => ({ uuid: 'dev-2', libraryUuid: 'lib-1', name: 'Unknown' }));
+    const ops = createReadOnlyOperations(createDependencies({ callFirst }) as any);
+    await expect(
+      ops.getDeviceSubParts({ deviceUuid: 'dev-2', libraryUuid: 'lib-1' }),
+    ).resolves.toMatchObject({ not_available: true, reason: 'SUBPART_METADATA_UNAVAILABLE' });
+  });
+
+  it('refuses #995 a library getter that returns another device identity', async () => {
+    const callFirst = vi.fn(async () => ({
+      uuid: 'wrong-device',
+      libraryUuid: 'lib-1',
+      subPartNames: ['A', 'B'],
+    }));
+    const ops = createReadOnlyOperations(createDependencies({ callFirst }) as any);
+    await expect(
+      ops.getDeviceSubParts({ deviceUuid: 'dev-1', libraryUuid: 'lib-1' }),
+    ).resolves.toMatchObject({ not_available: true, reason: 'LIBRARY_SOURCE_MISMATCH' });
+  });
+
+  it.each([
+    ['missing device', undefined, 'DEVICE_NOT_FOUND'],
+    ['array response', [], 'DEVICE_NOT_FOUND'],
+    ['string response', 'untrusted', 'DEVICE_NOT_FOUND'],
+    [
+      'wrong library',
+      { uuid: 'dev-1', libraryUuid: 'wrong-lib', subPartNames: ['A'] },
+      'LIBRARY_SOURCE_MISMATCH',
+    ],
+    [
+      'non-array units',
+      { uuid: 'dev-1', libraryUuid: 'lib-1', subPartNames: 'A' },
+      'SUBPART_METADATA_UNAVAILABLE',
+    ],
+    [
+      'mixed units',
+      { uuid: 'dev-1', libraryUuid: 'lib-1', subPartNames: ['A', 42] },
+      'SUBPART_METADATA_UNAVAILABLE',
+    ],
+    [
+      'empty unit name',
+      { uuid: 'dev-1', libraryUuid: 'lib-1', subPartNames: ['A', ''] },
+      'SUBPART_METADATA_UNAVAILABLE',
+    ],
+  ])('does not turn #995 %s into success', async (_, raw, reason) => {
+    const callFirst = vi.fn(async () => raw);
+    const ops = createReadOnlyOperations(createDependencies({ callFirst }) as any);
+    await expect(
+      ops.getDeviceSubParts({ deviceUuid: 'dev-1', libraryUuid: 'lib-1' }),
+    ).resolves.toMatchObject({ not_available: true, reason });
+    expect(callFirst).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['no association', undefined, undefined],
+    ['invalid association', ['not-a-map'], undefined],
+    ['non-string footprint', { footprintUuid: 42 }, undefined],
+    ['valid footprint', { footprintUuid: 'foot-2' }, 'foot-2'],
+  ])(
+    'reports #995 single-unit source metadata with %s',
+    async (_, association, expectedFootprint) => {
+      const callFirst = vi.fn(async () => ({
+        uuid: 'dev-1',
+        libraryUuid: 'lib-1',
+        name: 42,
+        subPartNames: [],
+        association,
+      }));
+      const ops = createReadOnlyOperations(createDependencies({ callFirst }) as any);
+      await expect(
+        ops.getDeviceSubParts({ deviceUuid: 'dev-1', libraryUuid: 'lib-1' }),
+      ).resolves.toMatchObject({
+        deviceUuid: 'dev-1',
+        libraryUuid: 'lib-1',
+        subPartNames: [],
+        multiUnit: false,
+        declaredFootprintUuid: expectedFootprint,
+        evidenceScope: 'library-metadata',
+      });
+    },
+  );
 
   it('builds netlist validation output and surfaces inferred/native warnings', async () => {
     const floatingPins = [{ primitiveId: 'u2', designator: 'U2', pinNumber: '3' }];
@@ -324,6 +458,225 @@ describe('read-only dispatcher operations', () => {
       obsolete: [],
       alternates: [],
     });
+  });
+
+  it('counts a real two-unit schematic device as one physical BOM component', async () => {
+    const units = [
+      {
+        primitiveId: 'symbol-1',
+        reference: 'U7',
+        value: 'AMP',
+        footprint: 'SOIC-8',
+        lcsc: 'C100',
+        manufacturer: 'TI',
+        manufacturerId: 'AMP-8',
+        uniqueId: 'physical-7',
+        deviceUuid: 'device-7',
+        deviceLibraryUuid: 'library-7',
+        subPartName: 'AMP.1',
+      },
+      {
+        primitiveId: 'symbol-2',
+        reference: 'U7',
+        value: 'AMP',
+        footprint: 'SOIC-8',
+        lcsc: 'C100',
+        manufacturer: 'TI',
+        manufacturerId: 'AMP-8',
+        uniqueId: 'physical-7',
+        deviceUuid: 'device-7',
+        deviceLibraryUuid: 'library-7',
+        subPartName: 'AMP.2',
+      },
+    ];
+    const dependencies = createDependencies({
+      schematicComponentInspection: {
+        listComponents: vi.fn(async () => ({ total: 2, items: units })),
+      },
+    });
+    const operations = createReadOnlyOperations(dependencies as any);
+    await expect(operations.generateBom({})).resolves.toMatchObject([
+      { reference: 'U7', quantity: 1, value: 'AMP', footprint: 'SOIC-8' },
+    ]);
+    await expect(operations.validateBom()).resolves.toMatchObject({ totalParts: 1 });
+  });
+
+  it.each([
+    ['distinct physical IDs with a duplicate reference', { uniqueId: 'physical-8' }],
+    ['mismatched physical device', { deviceUuid: 'wrong-device' }],
+    ['mismatched library', { deviceLibraryUuid: 'other-library' }],
+    ['mismatched BOM part identity', { manufacturerId: 'different-part' }],
+    ['repeated same unit', { subPartName: 'AMP.1' }],
+    ['missing unit identity', { subPartName: undefined }],
+  ])('refuses ambiguous BOM identity: %s', async (_reason, override) => {
+    const first = {
+      primitiveId: 'symbol-1',
+      reference: 'U7',
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+      manufacturer: 'TI',
+      manufacturerId: 'AMP-8',
+      uniqueId: 'physical-7',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: 'library-7',
+      subPartName: 'AMP.1',
+    };
+    const second = { ...first, primitiveId: 'symbol-2', subPartName: 'AMP.2', ...override };
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({ items: [first, second] })),
+        },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).rejects.toThrow(/BOM.*IDENTITY|BOM.*AMBIGUOUS/);
+  });
+
+  it('groups native units without library UUIDs only when both share a verified symbol UUID', async () => {
+    const first = {
+      reference: 'U7',
+      uniqueId: 'physical-7',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: '',
+      symbolUuid: 'symbol-7',
+      subPartName: 'AMP.1',
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+    };
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({
+            items: [first, { ...first, subPartName: 'AMP.2' }],
+          })),
+        },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).resolves.toMatchObject([
+      { reference: 'U7', quantity: 1, value: 'AMP' },
+    ]);
+    await expect(operations.validateBom()).resolves.toMatchObject({ totalParts: 1 });
+  });
+
+  it.each([
+    ['missing symbol UUID', { symbolUuid: '' }],
+    ['different symbol UUID', { symbolUuid: 'other-symbol' }],
+    ['one library UUID supplied', { deviceLibraryUuid: 'library-7' }],
+    ['different device UUID', { deviceUuid: 'other-device' }],
+    ['different physical ID', { uniqueId: 'physical-8' }],
+    ['conflicting footprint', { footprint: 'QFN-16' }],
+    ['repeated subpart', { subPartName: 'AMP.1' }],
+  ])('does not merge native multi-unit identity with %s', async (_, changed) => {
+    const first = {
+      reference: 'U7',
+      uniqueId: 'physical-7',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: '',
+      symbolUuid: 'symbol-7',
+      subPartName: 'AMP.1',
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+    };
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({
+            items: [first, { ...first, subPartName: 'AMP.2', ...changed }],
+          })),
+        },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).rejects.toThrow('BOM_IDENTITY_AMBIGUOUS');
+  });
+
+  it('preserves distinct physical units even when their part numbers match', async () => {
+    const base = {
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+      manufacturer: 'TI',
+      manufacturerId: 'AMP-8',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: 'library-7',
+      subPartName: 'AMP.1',
+    };
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({
+            items: [
+              { ...base, reference: 'U7', uniqueId: 'physical-7' },
+              { ...base, reference: 'U8', uniqueId: 'physical-8' },
+            ],
+          })),
+        },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).resolves.toMatchObject([
+      { reference: 'U7, U8', quantity: 2 },
+    ]);
+  });
+
+  it('refuses to merge two symbols when the first unit identity is absent', async () => {
+    const primary = {
+      reference: 'U7',
+      uniqueId: 'physical-7',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: 'library-7',
+      subPartName: undefined,
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+    };
+    const ops = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({
+            items: [primary, { ...primary, subPartName: 'AMP.2' }],
+          })),
+        },
+      }) as any,
+    );
+    await expect(ops.generateBom({})).rejects.toThrow(/BOM_IDENTITY_AMBIGUOUS/);
+  });
+
+  it('excludes explicit non-BOM units without changing the physical quantity', async () => {
+    const primary = {
+      reference: 'U7',
+      uniqueId: 'physical-7',
+      deviceUuid: 'device-7',
+      deviceLibraryUuid: 'library-7',
+      subPartName: 'AMP.1',
+      addIntoBom: true,
+      value: 'AMP',
+      footprint: 'SOIC-8',
+      lcsc: 'C100',
+    };
+    const noBom = {
+      reference: 'TP1',
+      uniqueId: 'physical-tp',
+      deviceUuid: 'device-tp',
+      deviceLibraryUuid: 'library-tp',
+      subPartName: 'TP.1',
+      addIntoBom: false,
+      value: 'TP',
+      footprint: 'PAD',
+      lcsc: '',
+    };
+    const ops = createReadOnlyOperations(
+      createDependencies({
+        schematicComponentInspection: {
+          listComponents: vi.fn(async () => ({
+            items: [primary, { ...primary, subPartName: 'AMP.2', addIntoBom: false }, noBom],
+          })),
+        },
+      }) as any,
+    );
+    await expect(ops.generateBom({})).resolves.toMatchObject([{ reference: 'U7', quantity: 1 }]);
+    await expect(ops.validateBom()).resolves.toMatchObject({ totalParts: 1 });
   });
 
   it('keeps inventory placeholders explicitly empty', async () => {

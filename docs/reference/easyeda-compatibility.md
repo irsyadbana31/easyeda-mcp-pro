@@ -4,7 +4,7 @@
 
 This matrix records exact runtime evidence. Broad support ranges elsewhere in the repository are policy targets; only rows below are live-validation claims.
 
-- **Last reviewed:** 2026-10-09
+- **Last reviewed:** 2026-12-16
 - **Review policy:** refresh each live record within 90 days or mark it stale/blocked.
 
 ## Commit-bound release gate
@@ -30,27 +30,2956 @@ A record can remain historically valid while being stale for a new release candi
 
 ## Exact-version matrix
 
-| EasyEDA Pro      | OS / architecture           | MCP validation build | Released fix version | Extension package | Evidence status | Validated  | Review by  |
-| ---------------- | --------------------------- | -------------------- | -------------------- | ----------------- | --------------- | ---------- | ---------- |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.2.0                | 1.2.0                | 1.2.0             | Live validated  | 2026-10-09 | 2027-01-07 |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.1.0-rc.5           | 1.1.0-rc.5           | 1.1.0-rc.5        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.1.0-rc.4           | 1.1.0-rc.4           | 1.1.0-rc.4        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.1.0-rc.3           | 1.1.0-rc.3           | 1.1.0-rc.3        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.1.0-rc.2           | 1.1.0-rc.2           | 1.1.0-rc.2        | Live validated  | 2026-09-28 | 2026-12-27 |
-| 3.2.149.88089769 | Ubuntu 24.04.5 LTS / x86_64 | 1.1.0                | 1.1.0                | 1.1.0             | Live validated  | 2026-09-15 | 2026-12-14 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.1-rc.1           | 1.0.1-rc.1           | 1.0.1-rc.1        | Live validated  | 2026-08-28 | 2026-11-26 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.8           | 1.0.0-rc.8           | 0.99.8            | Live validated  | 2026-08-27 | 2026-11-25 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.7           | 1.0.0-rc.7           | 0.99.7            | Live validated  | 2026-08-27 | 2026-11-25 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.6           | 1.0.0-rc.6           | 0.99.6            | Live validated  | 2026-08-22 | 2026-11-20 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.5           | 1.0.0-rc.5           | 0.99.5            | Live validated  | 2026-08-21 | 2026-11-19 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.4           | 1.0.0-rc.4           | 0.99.4            | Live validated  | 2026-08-17 | 2026-11-15 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.3           | 1.0.0-rc.3           | 0.99.3            | Live validated  | 2026-08-11 | 2026-11-09 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.2           | 1.0.0-rc.2           | 0.99.2            | Live validated  | 2026-08-10 | 2026-11-08 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.2           | 1.0.0-rc.2           | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 1.0.0-rc.1           | 1.0.0-rc.1           | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
-| 3.2.149.88089769 | Ubuntu 24.04.4 LTS / x86_64 | 0.35.4               | 0.35.4               | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+| EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
+| -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.30.1               | 1.30.1                | 1.30.1            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | 1.29.0                | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | 1.29.0                | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.28.0               | 1.28.0                | 1.28.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.27.0               | 1.27.0                | 1.27.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-15 | 2027-03-15 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-14 | 2027-03-14 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.1               | 1.26.1                | 1.26.1            | Live validated  | 2026-12-14 | 2027-03-14 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.0               | 1.26.0                | 1.26.0            | Live validated  | 2026-12-13 | 2027-03-13 |
+| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.8               | 1.24.8                | 1.24.8            | Live validated  | 2026-12-05 | 2027-03-05 |
+| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.7               | 1.24.7                | 1.24.7            | Live validated  | 2026-12-05 | 2027-03-05 |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.7               | 1.24.7                | 1.24.7            | Live validated  | 2026-12-02 | 2027-03-01 |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.6               | 1.24.6                | 1.24.6            | Live validated  | 2026-12-02 | 2027-03-01 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.4               | 1.24.4                | 1.24.4            | Live validated  | 2026-11-28 | 2027-02-26 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.2               | 1.24.2                | 1.24.2            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.1               | 1.24.1                | 1.24.1            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.0               | 1.24.0                | 1.24.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.1               | 1.23.1                | 1.23.1            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.0               | 1.23.0                | 1.23.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.22.0               | 1.22.0                | 1.22.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.21.0               | 1.21.0                | 1.21.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.20.0               | 1.20.0                | 1.20.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.1               | 1.19.1                | 1.19.1            | Live validated  | 2026-11-25 | 2027-02-23 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.0               | 1.19.0                | 1.19.0            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.3               | 1.18.3                | 1.18.3            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.2               | 1.18.2                | 1.18.2            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.1               | 1.18.1                | 1.18.1            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.0               | 1.18.0                | 1.18.0            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.17.0               | 1.17.0                | 1.17.0            | Live validated  | 2026-11-20 | 2027-02-18 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.1               | 1.16.1                | 1.16.1            | Live validated  | 2026-11-19 | 2027-02-17 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.0               | 1.16.0                | 1.16.0            | Live validated  | 2026-11-19 | 2027-02-17 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.6               | 1.15.6                | 1.15.6            | Live validated  | 2026-11-15 | 2027-02-13 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.3               | 1.15.3                | 1.15.3            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.2               | 1.15.2                | 1.15.2            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                | 1.15.0            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                | 1.15.0            | Live validated  | 2026-11-12 | 2027-02-10 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.14.0               | 1.14.0                | 1.14.0            | Live validated  | 2026-11-12 | 2027-02-09 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.13.0               | 1.13.0                | 1.13.0            | Live validated  | 2026-11-09 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.2               | 1.11.2                | 1.11.2            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.1               | 1.11.1                | 1.11.1            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                | 1.11.0            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                | 1.11.0            | Live validated  | 2026-11-07 | 2027-02-05 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.2               | 1.10.2                | 1.10.2            | Live validated  | 2026-11-06 | 2027-02-02 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.0               | 1.10.0                | 1.10.0            | Live validated  | 2026-11-06 | 2027-02-02 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                 | 1.8.1             | Live validated  | 2026-11-04 | 2027-01-31 |
+| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                 | 1.8.1             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.0                | 1.8.0                 | 1.8.0             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.7.0                | 1.7.0                 | 1.7.0             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.6.0                | 1.6.0                 | 1.6.0             | Live validated  | 2026-10-28 | 2027-01-26 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.5                | 1.5.5                 | 1.5.5             | Live validated  | 2026-10-27 | 2027-01-23 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.3                | 1.5.3                 | 1.5.3             | Live validated  | 2026-10-24 | 2027-01-21 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.1                | 1.5.1                 | 1.5.1             | Live validated  | 2026-10-23 | 2027-01-21 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.0                | 1.5.0                 | 1.5.0             | Live validated  | 2026-10-23 | 2027-01-21 |
+| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.3.0                | 1.3.0                 | 1.3.0             | Live validated  | 2026-10-16 | 2027-01-14 |
+| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.1                | 1.2.1                 | 1.2.1             | Live validated  | 2026-10-16 | 2027-01-14 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.0                | 1.2.0                 | 1.2.0             | Live validated  | 2026-10-09 | 2027-01-07 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.5           | 1.1.0-rc.5            | 1.1.0-rc.5        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.4           | 1.1.0-rc.4            | 1.1.0-rc.4        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.3           | 1.1.0-rc.3            | 1.1.0-rc.3        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.2           | 1.1.0-rc.2            | 1.1.0-rc.2        | Live validated  | 2026-09-28 | 2026-12-27 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0                | 1.1.0                 | 1.1.0             | Live validated  | 2026-09-15 | 2026-12-14 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.1-rc.1           | 1.0.1-rc.1            | 1.0.1-rc.1        | Live validated  | 2026-08-28 | 2026-11-26 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.8           | 1.0.0-rc.8            | 0.99.8            | Live validated  | 2026-08-27 | 2026-11-25 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.7           | 1.0.0-rc.7            | 0.99.7            | Live validated  | 2026-08-27 | 2026-11-25 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.6           | 1.0.0-rc.6            | 0.99.6            | Live validated  | 2026-08-22 | 2026-11-20 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.5           | 1.0.0-rc.5            | 0.99.5            | Live validated  | 2026-08-21 | 2026-11-19 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.4           | 1.0.0-rc.4            | 0.99.4            | Live validated  | 2026-08-17 | 2026-11-15 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.3           | 1.0.0-rc.3            | 0.99.3            | Live validated  | 2026-08-11 | 2026-11-09 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-10 | 2026-11-08 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                       |
+| Electron                                 | `not independently recorded`                                                             |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured for this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                       |
+| Kernel                                   | `7.0.0-48-generic`                                                                       |
+| Architecture                             | `x86_64`                                                                                 |
+| Node.js used by validation server        | `24.23.0`                                                                                |
+| Validation package version               | `1.30.1`                                                                                 |
+| Fix version represented by evidence      | `1.30.1`                                                                                 |
+| Compatibility-sensitive base commit      | `e679c6cb21fb3775ca1904e34ddc7cdd86d77cb9`                                               |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                 |
+| Installed extension package metadata     | `1.30.1`                                                                                 |
+| Live-validated extension package SHA-256 | `26b4a0e6c4bcb9b313e8fb32b14135ee874b80d7c52b51d560d30db02e666d73`                       |
+| Live-validated extension package size    | `403635 bytes`                                                                           |
+| Loader-reported version                  | `1.30.1`                                                                                 |
+| Bridge contract                          | `1.0.0`                                                                                  |
+| Dispatcher                               | `baked`                                                                                  |
+| Method registry hash                     | `4ae75b786795fddb`                                                                       |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                        |
+
+The installed extension package and loader both reported version `1.30.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                    | Level  | Status   | Result                                                                                                                                                                                                                                | Evidence                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.30.1 candidate archive imported into native editor and cold-restarted | `live` | `passed` | Candidate 403635-byte .eext SHA-256 26b4a0e6c4bc… imported in isolated native Extensions Manager; after full editor stop/relaunch, installed extension inventory reported 1.30.1; native doctor was connected with versionMatch true. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+| Six required native read-only smoke checks on exact 1.30.1 candidate          | `live` | `passed` | Post-restart: system.getStatus, system.apiInventory, schematic.listNets, schematic.listComponents, bom.generate, design.erc all passed with write opt-in disabled, bridge 1.30.1, method hash 4ae75b786795fddb.                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+| Five-file disposable project integrity after graceful close                   | `live` | `passed` | Five separate SHA-256 checks of isolated .eprj3, PCB and schematic files all match pretest hashes after session destroy and service stop; no design mutation was requested.                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+
+### Known limitations
+
+- The initial same-process smoke after extension import failed only the BOM gate because the active dispatcher still reported 1.30.0. After explicit session close, full native editor stop and restart, freshly installed version 1.30.1 passed every required read-only check. This version-lock protection was not weakened.
+- This run validated the exact release-branch source and official-style local .eext build on Ubuntu 26.04 EasyEDA Pro 4.1.128. HTTP OpenAI domain challenge security was verified by focused automated HTTP tests, not by a real provider-issued token or OpenAI external verification.
+- No write-mode smoke, external ChatGPT/Claude client acceptance, cross-account reviewer scenario or Windows/macOS native editor acceptance is claimed; all five disposable design files remained unchanged.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.29.0`                                                                       |
+| Fix version represented by evidence      | `1.29.0`                                                                       |
+| Compatibility-sensitive base commit      | `0e3f702b86707954d1cca0808f336915a683aba1`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.29.0`                                                                       |
+| Live-validated extension package SHA-256 | `1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.29.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.29.0` during this validation.
+
+### Capability evidence
+
+| Capability                                  | Level  | Status   | Result                                                                                                                                   | Evidence                                                                                                                                            |
+| ------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate native handshake            | `live` | `passed` | Cold-started native editor and loader matched 1.29.0, expected registry and archive identity.                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Six-check read-only smoke matrix            | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed.                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Local PADS netlist export and non-overwrite | `live` | `passed` | Native export delivered 243 bytes into a new nested file, returned the correct SHA256, refused repeat destination and preserved content. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Disposable fixture integrity                | `live` | `passed` | All five recorded design file hashes match before and after the smoke and local export.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+
+### Known limitations
+
+- All six required read-only native checks passed, and a real PADS netlist was exported through the registered Local tool handler into a new nested directory. A second request to the exact destination refused replacement; content SHA256 was unchanged. The five design file hashes were unchanged after graceful close. No design mutation was requested.
+- The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source. The installed EEXT is byte-identical to the published 1.29.0 archive; extension source is unchanged from prior native evidence.
+- This exact native test covers Linux Local only. The link-path refusal scenarios use automated regression fixtures. Cloud host file rendering, Hosted follow-mode, Windows/macOS native runtime and provider directory acceptance are outside this test. The local artifact root and its ancestors remain an operator-controlled workspace.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.29.0`                                                                       |
+| Fix version represented by evidence      | `1.29.0`                                                                       |
+| Compatibility-sensitive base commit      | `4f9851a57ce5ea0e0d50697ba67e50e456748eb6`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.29.0`                                                                       |
+| Live-validated extension package SHA-256 | `1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.29.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.29.0` during this validation.
+
+### Capability evidence
+
+| Capability                       | Level  | Status   | Result                                                                                                                | Evidence                                                                                                                                              |
+| -------------------------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate native handshake | `live` | `passed` | Cold-started native editor, loader and server matched 1.29.0; matching registry and archive SHA256.                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Six-check read-only smoke matrix | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1 after cold restart. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Disposable fixture integrity     | `live` | `passed` | All five recorded fixture file hashes match after graceful close; no explicit design write was requested.             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+
+### Known limitations
+
+- Native read-only matrix: all six checks passed after cold restart; no explicit design-write test enabled, all five fixture hashes unchanged. The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source.
+- First attempt after in-place import saw the old 1.28.0 running loader and blocked BOM by the version guard. Closing and restarting the isolated editor resolved the mismatch.
+- Local Linux desktop evidence only, not a real Hosted Cloud follow-mode, new export delivery native acceptance, web-editor, Windows/macOS native runtime, Marketplace approval or provider-directory acceptance.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.28.0`                                                                       |
+| Fix version represented by evidence      | `1.28.0`                                                                       |
+| Compatibility-sensitive base commit      | `095d5583b3bb153abcd2d2f053803a679e8d172b`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.28.0`                                                                       |
+| Live-validated extension package SHA-256 | `1a0c53163b593bf1dcf038614120e767fafb8558bbd12ec4ba3c943c9e202c2c`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.28.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.28.0` during this validation.
+
+### Capability evidence
+
+| Capability                       | Level  | Status   | Result                                                                                                                 | Evidence                                                                                                                                              |
+| -------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate native handshake | `live` | `passed` | Native editor and loader reported 1.28.0; matching method registry and exact candidate archive identity.               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json) |
+| Six-check read-only smoke matrix | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1.                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json) |
+| Disposable fixture integrity     | `live` | `passed` | All five recorded project file hashes match before and after the smoke run. No explicit write operation was requested. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json) |
+
+### Known limitations
+
+- All six required read-only smoke checks passed; no write test was enabled. All five recorded fixture file hashes match after the test.
+- This record covers Linux desktop Local MCP, not a live Hosted Cloud follow-mode test, web-editor, Windows/macOS native runtime, Marketplace approval or directory acceptance.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.27.0`                                                                       |
+| Fix version represented by evidence      | `1.27.0`                                                                       |
+| Compatibility-sensitive base commit      | `7ae71d60831d2a4a1810ff0b9e959153d03acb99`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.27.0`                                                                       |
+| Live-validated extension package SHA-256 | `d93862c62594b8beb3a35f5dfd03979c5f459a5f05b9ee507d7355ab0402c98d`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.27.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.27.0` during this validation.
+
+### Capability evidence
+
+| Capability                                             | Level  | Status    | Result                                                                                                                                                                                           | Evidence                                                                                                                                              |
+| ------------------------------------------------------ | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate extension imported into native EasyEDA | `live` | `passed`  | Actual Extension Manager imported and displayed the 403635-byte candidate EEXT, followed by isolated editor restart and Local MCP connection. The archive SHA-256 is bound to the tested source. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+| Six-check read-only smoke matrix                       | `live` | `passed`  | System status, runtime API inventory, schematic nets, components, BOM generation and native ERC all returned structured evidence from the focused disposable P1.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+| Disposable fixture integrity                           | `live` | `limited` | Four of five file hashes unchanged, including P1 schematic and PCB1. Schematic configuration .ecfg changed; no full-file equality claim. No explicit write operation was requested.              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+
+### Known limitations
+
+- All six required read-only smoke checks passed; no write test was enabled. Four of five file hashes remained identical, including the schematic and PCB. The disposable schematic configuration (.ecfg) changed during the run; its cause was not independently established. No assertion of byte-identical entire fixture or mutation rollback is made.
+- This record covers Linux desktop Local MCP using the exact candidate archive. It does not independently establish web-editor, Windows/macOS native runtime, first-party Hosted Cloud, Marketplace approval, ChatGPT directory acceptance or future release artifact identity.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                                             |
+| Electron                                 | `not independently recorded`                                                                                   |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this bounded GUI validation.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                                             |
+| Architecture                             | `x86_64`                                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                                      |
+| Validation package version               | `1.26.3`                                                                                                       |
+| Fix version represented by evidence      | `1.26.3`                                                                                                       |
+| Compatibility-sensitive base commit      | `b56c095fed1c3641bba070439d3c25c9004ee532`                                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                       |
+| Installed extension package metadata     | `1.26.3`                                                                                                       |
+| Live-validated extension package SHA-256 | `3219f9f40d8cff2a85e45c30382750fb51cf8222c6928bde01ef399d48359220`                                             |
+| Live-validated extension package size    | `258078 bytes`                                                                                                 |
+| Loader-reported version                  | `1.26.3`                                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                                        |
+| Dispatcher                               | `baked`                                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                              |
+
+The installed extension package and loader both reported version `1.26.3` during this validation.
+
+### Capability evidence
+
+| Capability                                                                 | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Official 1.26.3 EEXT imported and executed in EasyEDA                      | `live` | `passed`  | Official GitHub Release EEXT SHA-256 3219f9... (258078 bytes), installed extension manager confirmed 1.26.3, external-interaction permission enabled only for isolated test profile.                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Real owner-authenticated Cloud pairing, selection, scoped native read      | `live` | `passed`  | Actual signed-in owner browser generated initial one-time pairing; official untouched EEXT 1.26.3 was connected as a remembered signing-key device to live deployed Cloud1.26.3. Only the isolated five-file test schematic P1 was selected and actual remoteSessionId-scoped schematic.getSheetInfo returned P1.       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Real signed remembered-device cold reconnect and exact design auto-restore | `live` | `passed`  | Native CLI session close --destroy and stop, isolated editor reopened in a new CLI session with the SAME isolated profile and without entering any new code/login. Cloud reported rememberedDevice true and connected; after schematic P1 opened, stored selection returned and remoteSessionId read returned P1 again. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Owner revoked disposable Cloud device pairing; server session removed      | `live` | `passed`  | Authenticated owner workspace Remove access/Confirm removal action for the isolated test device; fresh Cloud extensions API returned sessions 0 and selectedDesign absent. Native test editor stopped, both original and isolated project-copy five-file hashes unchanged.                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Independent human OAuth, write/export and final 1.26.4 archive acceptance  | `live` | `limited` | No independent second human OAuth identity, no live high-risk write/export, and no 1.26.4 final archive was tested. The 1.26.4 release candidate differs from the exact 1.26.3 native-tested source only by release-managed extension version literal; acceptance and publication remain separate gates.                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+
+### Known limitations
+
+- Native-tested package was the immutable official 1.26.3 GitHub Release EEXT with direct Cloud owner pilot at 1.26.3, NOT a 1.26.4 EEXT artifact. The 1.26.4 candidate changes only the release-managed extension version literal in compatibility-sensitive source.
+- Single Ubuntu 26.04.1 LTS x86_64 EasyEDA Pro 4.1.128 native editor and one authorized owner account, using an entirely disposable five-file project copy; a second independent human account and other platforms were not acceptance-tested.
+- Native sheet metadata P1 identity returned correctly through Cloud; geometry itself was not exposed by this EasyEDA version (read returned geometry_available=false).
+- No real signed high-risk write, export/save/physical fabrication, independently reviewed new-user onboarding or multi-client cross-project permission adversarial trial was performed. No original project files were modified.
+- OAuth and Cloudflare security controls were not bypassed; the QA signing key and pairing were revoked through the authenticated owner UI and ephemeral test session ended.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-1d7ce78-cloud-candidate-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-1d7ce78-cloud-candidate-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                                             |
+| Electron                                 | `not independently recorded`                                                                                   |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this bounded GUI validation.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                                             |
+| Architecture                             | `x86_64`                                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                                      |
+| Validation package version               | `1.26.2`                                                                                                       |
+| Fix version represented by evidence      | `1.26.2`                                                                                                       |
+| Compatibility-sensitive base commit      | `1d7ce787b237100a086b34996fff91d905abc32e`                                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                       |
+| Installed extension package metadata     | `1.26.2`                                                                                                       |
+| Live-validated extension package SHA-256 | `32791af6669f957d9c4a55ed7434f9b80a7b9cff06b25abeae6fb81b32e1b55a`                                             |
+| Live-validated extension package size    | `258078 bytes`                                                                                                 |
+| Loader-reported version                  | `1.26.2`                                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                                        |
+| Dispatcher                               | `baked`                                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                              |
+
+The installed extension package and loader both reported version `1.26.2` during this validation.
+
+### Capability evidence
+
+| Capability                                                                                   | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                           | Evidence                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact unmodified candidate package imported in actual EasyEDA                                | `live` | `passed`  | Official EasyEDA Pro 4.1.128 GUI successfully imported MCP Pro Bridge version 1.26.2 from 258078-byte exact source EEXT SHA-256 32791af...; external interaction permission was enabled only in the disposable profile. Archive dist/index.js SHA-256 077a9c... was calculated, but installed JS was not independently rehashed. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-ubuntu-26-04-easyeda-4.1.128-1d7ce78-v1.26.3-original-eext-custom-wss.json)                                                                                              |
+| Actual native Custom WSS pairing, exact P1 selection and remote read                         | `live` | `passed`  | Unmodified package connected via explicit Custom Cloud WSS to a localhost synthetic owner, complete TLS upgrade logged, one-time pairing succeeded, correct P1 selected and the remote schematic.getSheetInfo native call returned success and expected schema keys. Both original and copied five-file hashes unchanged.        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-ubuntu-26-04-easyeda-4.1.128-1d7ce78-v1.26.3-original-eext-custom-wss.json)                                                                                              |
+| Hosted signed remembered-device continuity was tested separately using a QA-only URL variant | `live` | `limited` | The separate QA-only Hosted variant ran a real native P-256 remembered device, cold restart, automatic same-P1 restoration, real remote read and revocation/key erase; it changed the endpoint/prompt/display name and therefore does not prove exact unmodified Hosted Cloud end-to-end pairing.                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1264#issuecomment-7725430379)                                                                                                                                                                                                                                              |
+| Public release and production acceptance                                                     | `live` | `limited` | No real production provider login, public Hosted deployment, independent second user, destructive write, fabrication output, or automated release occurred in this candidate native run. Release and #850 rollout are separate HOLD gates.                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-ubuntu-26-04-easyeda-4.1.128-1d7ce78-v1.26.3-original-eext-custom-wss.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1264#issuecomment-7725430379) |
+
+### Known limitations
+
+- This exact-package live acceptance covers only Ubuntu 26.04 x86_64 and native read-only Custom WSS using a synthetic local TLS relay; it does not exercise the official Hosted URL or remembered P-256 with the untouched original package.
+- The extension version, method-registry hash and dispatcher build ID are verified against the exact EEXT archive manifest and baked dispatcher metadata. Loader status was not independently queried in this Custom WSS pass; the matched version reflects GUI-installed manifest and source literal. Contract 1.0.0 and baked/non-hot-swap build are verified source/package properties, not newly measured from the running local MCP server.
+- Separate remembered-device/cold-reconnect/revocation acceptance used a QA-only Hosted endpoint variant, and must not be conflated with this exact original archive.
+- Electron/Chromium, native method registry runtime report and installed-file byte hash were not independently measured in this run. The GUI import and native request prove execution of the exact selected archive but do not assert a separate byte-for-byte readout of installed script storage.
+- The future 1.26.3 release changes only release-managed metadata from this 1.26.2-labeled source-validation package; no final 1.26.3 archive hash, public release or deployed pilot is claimed here.
+- No production OAuth, independent human, write/save/export, cross-platform native support, or public rollout validation. Temporary test TLS CA was removed, editor/relay stopped, original and copied design files unchanged.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-778e88e-title-block
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-778e88e-title-block`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                             |
+| Electron                                 | `not independently recorded`                                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                             |
+| Architecture                             | `x86_64`                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                      |
+| Validation package version               | `1.26.2`                                                                                       |
+| Fix version represented by evidence      | `1.26.2`                                                                                       |
+| Compatibility-sensitive base commit      | `778e88ef172b4603245ece1989b80a268b39299d`                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                       |
+| Installed extension package metadata     | `1.26.2`                                                                                       |
+| Live-validated extension package SHA-256 | `900696b0441ec3bfbd3437039ff129c3b1e4160ca960ff932ff15c73f24f09a6`                             |
+| Live-validated extension package size    | `257000 bytes`                                                                                 |
+| Loader-reported version                  | `1.26.2`                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                        |
+| Dispatcher                               | `baked`                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                              |
+
+The installed extension package and loader both reported version `1.26.2` during this validation.
+
+### Capability evidence
+
+| Capability                                         | Level  | Status    | Result                                                                                                                                                                                                                                   | Evidence                                                                                                                                                                                                                                                     |
+| -------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact 1.26.2 candidate import and local connection | `live` | `passed`  | Fresh profile imported the SHA-256 identified 257000-byte EEXT, external interactions enabled explicitly, live bridge 4.1.128 / protocol 1.0.0, dev mode false; measured loader 1.26.2, baked dispatcher d666ax3f66x836f and 89 methods. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710) |
+| Value-only title block update                      | `live` | `passed`  | Reviewed updated with only value supplied; independent native read-back confirmed other 32 fields and title-block/field visibility unchanged.                                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710) |
+| Save, cold restart and reconnect                   | `live` | `passed`  | GUI save persisted marker on disk; full editor stop/reopen and local MCP reconnect; native read-back found marker.                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710) |
+| Scoped rollback and fixture integrity              | `live` | `passed`  | Second value-only update restored blank Reviewed; save/close confirmed marker absent, original five hashes unchanged; disposable metadata changed.                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710) |
+| Hosted and cross-platform native acceptance        | `live` | `limited` | Exact 1.26.2 local Ubuntu-only title-block acceptance; no exact 1.26.2 Hosted or independent human acceptance.                                                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710) |
+
+### Known limitations
+
+- Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.2 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.
+- Installed version confirmed by fresh GUI import and native extension inventory; live loader independently measured via read-only production BridgeManager. Electron and Chromium versions were not independently measured.
+- Explicit GUI Ctrl+S used for disk persistence; a successful write response alone does not establish persistence.
+- Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.
+- Scoped title-block write/restore and local reconnect only. The connection-reference feature was tested on the predecessor source candidate; not a claim of exact 1.26.2 Hosted acceptance or general electrical/manufacturing validation.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-c57cf7e-title-block
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-c57cf7e-title-block`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                             |
+| Electron                                 | `not independently recorded`                                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                             |
+| Architecture                             | `x86_64`                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                      |
+| Validation package version               | `1.26.1`                                                                                       |
+| Fix version represented by evidence      | `1.26.1`                                                                                       |
+| Compatibility-sensitive base commit      | `c57cf7e90927ff307f82adad5a83ae2f98d9f89c`                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                       |
+| Installed extension package metadata     | `1.26.1`                                                                                       |
+| Live-validated extension package SHA-256 | `3f167dc17d24512bca0ec2df8d0b353474655cf414ac11f754ae4e621cd87178`                             |
+| Live-validated extension package size    | `256933 bytes`                                                                                 |
+| Loader-reported version                  | `1.26.1`                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                        |
+| Dispatcher                               | `baked`                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                              |
+
+The installed extension package and loader both reported version `1.26.1` during this validation.
+
+### Capability evidence
+
+| Capability                                         | Level  | Status    | Result                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                             |
+| -------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact 1.26.1 candidate import and local connection | `live` | `passed`  | Fresh profile imported the SHA-256 identified 256933-byte EEXT, enabled external interactions via editor UI, live bridge 4.1.128 / protocol 1.0.0, dev mode false. Subsequent read-only loader probe confirmed 1.26.1, baked dispatcher d666ax3f66x836f and 89 methods. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json), [PR #1256](https://github.com/oaslananka/easyeda-mcp-pro/pull/1256) |
+| Value-only title block update                      | `live` | `passed`  | Reviewed updated with only value supplied; independent native read-back confirmed all other 32 fields and whole-block/field visibility unchanged.                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json), [PR #1256](https://github.com/oaslananka/easyeda-mcp-pro/pull/1256) |
+| Save, cold restart and reconnect                   | `live` | `passed`  | GUI save persisted marker on disk; editor stopped, reopened and local MCP reconnected. Native read-back found marker.                                                                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json), [PR #1256](https://github.com/oaslananka/easyeda-mcp-pro/pull/1256) |
+| Scoped rollback and fixture integrity              | `live` | `passed`  | Second value-only update restored blank Reviewed; native read-back, save and close verified marker absent. Original five hashes unchanged; disposable metadata changed.                                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json), [PR #1256](https://github.com/oaslananka/easyeda-mcp-pro/pull/1256) |
+| Hosted and cross-platform native acceptance        | `live` | `limited` | Local Ubuntu-only title-block acceptance; no independent human or Hosted 1.26.1 validation.                                                                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json), [PR #1256](https://github.com/oaslananka/easyeda-mcp-pro/pull/1256) |
+
+### Known limitations
+
+- Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.1 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.
+- Package metadata and fresh import establish installed version; a subsequent read-only loader status probe on the same isolated profile independently confirmed loader 1.26.1, baked dispatcher and 89 methods. Electron and Chromium versions were not independently measured.
+- Explicit GUI Ctrl+S was used for disk persistence; success of a write response alone does not prove persistence.
+- Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.
+- Only the scoped title-block fix and local reconnect were validated; not a general electrical, export, or manufacturing acceptance claim.
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-13-7b8d7dd-native
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-13-7b8d7dd-native`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                             |
+| Electron                                 | `not independently recorded`                                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                             |
+| Architecture                             | `x86_64`                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                      |
+| Validation package version               | `1.26.0`                                                                                       |
+| Fix version represented by evidence      | `1.26.0`                                                                                       |
+| Compatibility-sensitive base commit      | `7b8d7dd3bc1346660af9d293ec3059b4ec6d1a0d`                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                       |
+| Installed extension package metadata     | `1.26.0`                                                                                       |
+| Live-validated extension package SHA-256 | `503c4e8fc073c8b1d17b32e25f238b3fb982cb63925a751de63a0ae52366b006`                             |
+| Live-validated extension package size    | `256301 bytes`                                                                                 |
+| Loader-reported version                  | `1.26.0`                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                        |
+| Dispatcher                               | `baked`                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                              |
+
+The installed extension package and loader both reported version `1.26.0` during this validation.
+
+### Capability evidence
+
+| Capability                                          | Level  | Status    | Result                                                                                                                                                                                              | Evidence                                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact production bridge identity after cold restart | `live` | `passed`  | Installed/re-exported EEXT byte-identical; server/extension/loader 1.26.0, baked dispatcher and 89-method registry match, local owner connection.                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+| Documented native read-only smoke                   | `live` | `passed`  | 6/6 structured responses: system status, API inventory, schematic nets/components, BOM and ERC.                                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+| PCB placement and native assembly package           | `live` | `passed`  | Two components/four pads, BOM R1 and R2, CPL two components, 11 Gerber entries, manifest and independent file SHA-256/CRC checks passed. Missing test part numbers warned; no fabrication approval. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+| Persisted DXF circular-cutout outline               | `live` | `passed`  | Two native contours, verified complex bounds 40 x 25 mm; no exact containment claim.                                                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+| Disposable fixture integrity                        | `live` | `passed`  | 15 files across three retest copies and five original fixture files byte-identical; editor stopped and bridge listeners closed.                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+| Hosted and cross-platform native acceptance         | `live` | `limited` | Local Ubuntu-only evidence; no Hosted or independent user acceptance.                                                                                                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-13-ubuntu-26-04-easyeda-4.1.128-7b8d7dd-native-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234) |
+
+### Known limitations
+
+- Exact 1.26.0 candidate validated locally on Ubuntu x86_64 / EasyEDA Pro 4.1.128 Half Offline; Windows and macOS desktop native acceptance and Hosted Cloud/provider acceptance were not performed.
+- The final-version run reads pre-existing disposable fixtures and exports local files. Actual DXF import, save, cold-reopen and rollback were exercised on the earlier 1.26.0 candidate, not repeated as design writes on this exact build.
+- Complex outline bounds are verified, not exact containment of components in cutout geometry.
+- Two synthetic resistors lack JLCPCB part numbers, and the fixture intentionally contains electrical/placement warnings; this is not electrical correctness, manufacturing readiness or order approval.
+- Electron and Chromium versions were not independently measured.
+
+## 4.1.105.0339a6cd on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3b335933-readonly
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3b335933-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                          |
+| Electron                                 | `not independently recorded`                                                                |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                          |
+| Kernel                                   | `7.0.0-44-generic`                                                                          |
+| Architecture                             | `x86_64`                                                                                    |
+| Node.js used by validation server        | `24.23.0`                                                                                   |
+| Validation package version               | `1.24.8`                                                                                    |
+| Fix version represented by evidence      | `1.24.8`                                                                                    |
+| Compatibility-sensitive base commit      | `3b335933874870aa3da98f42c376dcfe47ccad7c`                                                  |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                    |
+| Installed extension package metadata     | `1.24.8`                                                                                    |
+| Live-validated extension package SHA-256 | `b6339580f0835ae5687e6e2fdcac5f9df671250545054b261d9d8e622bbe59ab`                          |
+| Live-validated extension package size    | `255345 bytes`                                                                              |
+| Loader-reported version                  | `1.24.8`                                                                                    |
+| Bridge contract                          | `1.0.0`                                                                                     |
+| Dispatcher                               | `baked`                                                                                     |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                          |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                           |
+
+The installed extension package and loader both reported version `1.24.8` during this validation.
+
+### Capability evidence
+
+| Capability                                            | Level  | Status    | Result                                                                                                                                                                                                | Evidence                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact production bridge identity after normal restart | `live` | `passed`  | Installed/re-exported EEXT byte-identical to exact-source package; baked dispatcher, loader, extension, 88-method registry and owner bridge match.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447) |
+| Documented native read-only smoke                     | `live` | `passed`  | 6/6 structured responses: system status, API inventory, schematic nets and components, BOM and ERC.                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447) |
+| Disposable project identity and unchanged files       | `live` | `passed`  | Official CLI verified exact current project before and after; all five fixture files SHA-256 unchanged after editor shutdown.                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447) |
+| Scoped active folder project listing                  | `live` | `passed`  | Two native reads returned the verified active folder exactly once with friendly name, active/open=true; other rows open state unknown, status=active_project_outside_scope, complete=false, six rows. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447) |
+| Hosted Cloud and provider acceptance                  | `live` | `limited` | Local-only test; no Hosted or independent real-user acceptance.                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                      |
+
+### Known limitations
+
+- Exact pre-bump 1.24.8 candidate tested, with identical full source tree on protected main after squash; not an installed 1.25.0 package. Stable minor promotion still requires the executable release gates.
+- Native project.list verifies the active folder exactly once in a bounded partial list (complete=false); this is not a complete team or cloud inventory. Other projects retain unknown open state.
+- Repository smoke PASS means six structured read-only native responses, not electrical correctness, complete BOM or ERC cleanliness. No writes, rollback, save/export persistence, PCB geometry or full workflow acceptance in this run.
+- This run is on 4.1.105, not 4.1.126; no Hosted Cloud, provider callbacks, independent-account isolation, origin or historical credential remediation, or production deployment acceptance.
+- Electron and Chromium versions not independently measured.
+
+## 4.1.105.0339a6cd on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3709dabb-readonly
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3709dabb-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                          |
+| Electron                                 | `not independently recorded`                                                                |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                          |
+| Kernel                                   | `7.0.0-44-generic`                                                                          |
+| Architecture                             | `x86_64`                                                                                    |
+| Node.js used by validation server        | `24.23.0`                                                                                   |
+| Validation package version               | `1.24.7`                                                                                    |
+| Fix version represented by evidence      | `1.24.7`                                                                                    |
+| Compatibility-sensitive base commit      | `3709dabb29b512a193f7c28875295cf7a8e590f4`                                                  |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                    |
+| Installed extension package metadata     | `1.24.7`                                                                                    |
+| Live-validated extension package SHA-256 | `3f279f89877552a2322a7442a6aadcdf3edc82724757b02080af628768e7eb47`                          |
+| Live-validated extension package size    | `254995 bytes`                                                                              |
+| Loader-reported version                  | `1.24.7`                                                                                    |
+| Bridge contract                          | `1.0.0`                                                                                     |
+| Dispatcher                               | `baked`                                                                                     |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                          |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                           |
+
+The installed extension package and loader both reported version `1.24.7` during this validation.
+
+### Capability evidence
+
+| Capability                                            | Level  | Status    | Result                                                                                                                                        | Evidence                                                                                                                                                                                                                                    |
+| ----------------------------------------------------- | ------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact production bridge identity after normal restart | `live` | `passed`  | Installed/re-exported EEXT byte-identical to exact-source package; live baked dispatcher, loader, extension, registry and owner bridge match. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3709dabb-readonly-smoke.json)                                                                         |
+| Documented native read-only smoke                     | `live` | `passed`  | 6/6 structured responses: system status, API inventory, schematic nets and components, BOM and ERC.                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3709dabb-readonly-smoke.json)                                                                         |
+| Disposable project identity and unchanged files       | `live` | `passed`  | Official CLI verified exact current project before and after; all five tracked fixture files SHA-256 unchanged after editor shutdown.         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3709dabb-readonly-smoke.json)                                                                         |
+| Scoped project-list completeness                      | `live` | `limited` | Active project UUID matched, but local folder project absent from scoped project list; independent CLI identity verification used.            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3709dabb-readonly-smoke.json)                                                                         |
+| Hosted Cloud and provider acceptance                  | `live` | `limited` | Local-only test; no Hosted or real-user acceptance.                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3709dabb-readonly-smoke.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) |
+
+### Known limitations
+
+- Exact pre-bump 1.24.7 protected-main source for the 1.24.8 release candidate; not an installed 1.24.8 artifact. Sequential stable promotion still requires the executable release gates.
+- Initial strict project-list identity assertion stopped before design reads: scoped project.list reports the correct active project UUID but omits the local folder project from its listed rows. Independent official CLI session and current-project identity checks confirmed the same disposable target before and after the successful run. No complete project-list acceptance claimed.
+- Repository smoke PASS means structured native responses for six read-only checks, not electrical correctness, complete BOM, or ERC cleanliness. No numeric drawable geometry, repeated inventory fingerprint, native writes, rollback, save/export persistence, or fresh PCB-zone/flip acceptance claimed.
+- This run is on 4.1.105, not 4.1.126; the separate 4.1.126 device-metadata fixture evidence retains its original limited scope. No Hosted Cloud, provider callbacks, independent account isolation, or production deployment acceptance.
+- No design files changed; editor settings accepted at default in the isolated test profile. Electron and Chromium were not independently measured.
+
+## 4.1.105.0339a6cd on Windows 11 Pro (x86_64) — easyeda-pro-4-1-105-windows-11-x64-2026-12-02-64a47b08-readonly
+
+Record ID: `easyeda-pro-4-1-105-windows-11-x64-2026-12-02-64a47b08-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                          |
+| Electron                                 | `not independently recorded`                                                                |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this run.) |
+| Operating system                         | Windows 11 Pro                                                                              |
+| Kernel                                   | `10.0.26300`                                                                                |
+| Architecture                             | `x86_64`                                                                                    |
+| Node.js used by validation server        | `24.23.0`                                                                                   |
+| Validation package version               | `1.24.7`                                                                                    |
+| Fix version represented by evidence      | `1.24.7`                                                                                    |
+| Compatibility-sensitive base commit      | `64a47b08547ac7dbdd6f9030d63fa77a296708b9`                                                  |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                    |
+| Installed extension package metadata     | `1.24.7`                                                                                    |
+| Live-validated extension package SHA-256 | `07f3fee7cde8a75adeac102c94d8fe71bb3af5f21e32a00f6a0ca3ee043ee3dc`                          |
+| Live-validated extension package size    | `254806 bytes`                                                                              |
+| Loader-reported version                  | `1.24.7`                                                                                    |
+| Bridge contract                          | `1.0.0`                                                                                     |
+| Dispatcher                               | `baked`                                                                                     |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                          |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                           |
+
+The installed extension package and loader both reported version `1.24.7` during this validation.
+
+### Capability evidence
+
+| Capability                                                  | Level  | Status    | Result                                                                                                                                                     | Evidence                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact local production bridge identity after normal restart | `live` | `passed`  | Installed/re-exported EEXT matches exact-source package; live dispatcher, version, registry and owner bridge verified.                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Documented native read-only smoke                           | `live` | `passed`  | 6/6 structured native responses: system status, API inventory, schematic nets and components, BOM, ERC.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Focused schematic identity and repeatable native inventory  | `live` | `passed`  | Actual designated fixture and P1 verified without focus change; one component read twice with equal records and identical repeated normalized fingerprint. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Numeric drawable sheet geometry                             | `live` | `limited` | Native sheet metadata returned, but geometry_available=false. Strict assertion failed; no layout acceptance.                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Public PCB zone apply                                       | `live` | `blocked` | Live publicApplyEnabled=false, no write attempted.                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+| Hosted Cloud and provider acceptance                        | `live` | `limited` | Local-only test; no Hosted, pairing, provider or isolation acceptance.                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) |
+
+### Known limitations
+
+- Exact pre-bump 1.24.7 protected-main source and installed production package; not an installed 1.24.8 artifact. Sequential stable promotion still requires the executable release gates.
+- Initial upgrade kept the old dispatcher active until a normal editor restart; identity assertion stopped before design reads. After restart the active dispatcher matches the packaged production build.
+- Focused metadata read succeeded, but numeric drawable geometry was unavailable. The strict geometry test failed and was retained. No layout acceptance or complete cross-page connectivity claim.
+- Repeated focused component records and normalized fingerprint were equal on this bounded one-component fixture; this does not prove electrical correctness, complete BOM or ERC cleanliness. Repository smoke PASS means structured responses for the six checks.
+- No native writes, rollback, save/export persistence, Hosted Cloud, provider callbacks, account isolation, or fresh PCB-zone/flip acceptance. Public zone apply remains disabled; prior evidence retains its original scope.
+- The registry hash is the server-side bridge diagnostic; no independent extension-side digest claimed. Electron and Chromium were not independently measured.
+
+## 4.1.105.0339a6cd on Windows 11 Pro (x86_64) — easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback
+
+Record ID: `easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                         |
+| Electron                                 | `not independently recorded`                                                                               |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during these exact-source runs.) |
+| Operating system                         | Windows 11 Pro                                                                                             |
+| Kernel                                   | `10.0.26300`                                                                                               |
+| Architecture                             | `x86_64`                                                                                                   |
+| Node.js used by validation server        | `24.23.0`                                                                                                  |
+| Validation package version               | `1.24.6`                                                                                                   |
+| Fix version represented by evidence      | `1.24.6`                                                                                                   |
+| Compatibility-sensitive base commit      | `89d844c5e03ea39a56a2f9927f4072d571110c9a`                                                                 |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                   |
+| Installed extension package metadata     | `1.24.6`                                                                                                   |
+| Live-validated extension package SHA-256 | `832b3887a4a29551d8117f2a64fbe6a69c125f84bd25fead7bf6cba3c8a9c7a3`                                         |
+| Live-validated extension package size    | `254806 bytes`                                                                                             |
+| Loader-reported version                  | `1.24.6`                                                                                                   |
+| Bridge contract                          | `1.0.0`                                                                                                    |
+| Dispatcher                               | `baked`                                                                                                    |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                         |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                          |
+
+The installed extension package and loader both reported version `1.24.6` during this validation.
+
+### Capability evidence
+
+| Capability                                                       | Level  | Status    | Result                                                                                                                                                                                                        | Evidence                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact local bridge identity, schematic inventory and A4 geometry | `live` | `passed`  | Actual local stdio owner bridge; verified runtime, loader, two native components, pin/wire graph and numeric A4 geometry.                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Connected move refusal and native rollback                       | `live` | `passed`  | Real first R1 movement verified, connected R2 refused, independent native geometry, full component records and raw hash restored; no false fixed violations.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Positive unwired component move                                  | `live` | `passed`  | Separate transaction committed R1 (300,-400) to (50,780), R2 unchanged (700,-400), normalized graph and hash unchanged.                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Durable movement and reorder-independent connectivity            | `live` | `passed`  | Native save acknowledgement followed by GUI save and independent cold reopen; full same-source geometry and component records equal by native ID, actual R1,R2 to R2,R1 order change with identical raw hash. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Public PCB zone apply                                            | `live` | `blocked` | Live bridge reports publicApplyEnabled=false; no native zone creation acceptance.                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480)   |
+| Complete cross-page graph and editor-wide writer fence           | `live` | `blocked` | Not established by the bounded focused-page fixture.                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #1102](https://github.com/oaslananka/easyeda-mcp-pro/issues/1102) |
+| Hosted Cloud and provider acceptance                             | `live` | `limited` | Local-only stdio acceptance; no fresh Hosted, pairing, OAuth provider or account-isolation claim.                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)   |
+
+### Known limitations
+
+- Pre-bump 1.24.6 source candidate, not the previously published 1.24.6 asset and not an installed 1.24.7 extension. Exact tested and protected-main source trees are identical. Stable promotion still requires every applicable release-policy gate.
+- Bounded single-page two-component local stdio acceptance only. The connected R2 move remains intentionally refused; no automatic wire following, full cross-page graph or editor-wide writer fence (#1102), destructive-delete, or manufacturing readiness claim.
+- Native Save acknowledged but did not independently verify persistence; GUI Ctrl+S and a newly opened editor session provided the disk readback. One intended R2 boundary violation remains. Disposable fixture retained; no personal or production design was changed.
+- PCB zone apply remains blocked (#480), V4 flip support not established (#470), Hosted Cloud/provider/pairing/isolation acceptance (#850) not exercised here. No fresh full installer, export, or other untested mutation-path claim.
+- Electron and Chromium were not independently measured. The live loader's methodListHash was empty; the recorded registry hash is the server-side bridge diagnostic, not an independently measured extension digest.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                      |
+| Electron                                 | `not independently recorded`                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                      |
+| Architecture                             | `x86_64`                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                               |
+| Validation package version               | `1.24.5`                                                                                |
+| Fix version represented by evidence      | `1.24.5`                                                                                |
+| Compatibility-sensitive base commit      | `d4a3f690590fb2326619d6d022467273ddf1fa30`                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                |
+| Installed extension package metadata     | `1.24.5`                                                                                |
+| Live-validated extension package SHA-256 | `ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8`                      |
+| Live-validated extension package size    | `253594 bytes`                                                                          |
+| Loader-reported version                  | `1.24.5`                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                 |
+| Dispatcher                               | `baked`                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                       |
+
+The installed extension package and loader both reported version `1.24.5` during this validation.
+
+### Capability evidence
+
+| Capability                                      | Level          | Status    | Result                                                                                                                                                                     | Evidence                                                                                                                                                                                                                                                            |
+| ----------------------------------------------- | -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Least-privilege native connectivity fingerprint | `live`         | `passed`  | Real stdio read-only scopes, repeat hash equal, exact project and page, four pins and two wires.                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1212#issuecomment-7249616924), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Native positive NoConnect fingerprint           | `live`         | `passed`  | One confirmed caller-owned batch set R1 pin 1 true; only NoConnect collection changed, other normalized collections unchanged.                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Native pin transaction rollback and cold reopen | `live`         | `passed`  | One restored operation, zero failed; rollback_complete=true. Repeated baseline fingerprint and complete pin/wire records match after native Save and fresh editor process. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Automatic cosmetic-autofix mismatch trigger     | `fake-runtime` | `limited` | Mock regression tests exercise mismatch and rollback; actual live cosmetic-autofix mismatch not induced.                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464)                                                                                                                                                                         |
+| Complete cross-page graph and writer fence      | `live`         | `blocked` | Not established; unresolved port endpoints and #1102 remain.                                                                                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Issue #1102](https://github.com/oaslananka/easyeda-mcp-pro/issues/1102)                                                                                               |
+
+### Known limitations
+
+- Bounded one-pin native batch transaction rollback on EasyEDA Pro 3.2.209 only; automatic cosmetic-autofix mismatch trigger remains mock-tested, not live-tested.
+- Port wire endpoints remain unresolved. Equal fingerprints do not prove complete cross-page graph or editor-wide writer ownership (#1102).
+- The native validation build is pre-bump 1.24.5 source, not an installed 1.24.6 extension. Archive and baked dispatcher identity are supported by byte-identical rebuild and prior installed archive; optional dev-only loader probe unavailable in full profile. Electron and Chromium were not independently measured.
+- Native Save changed disposable file bytes; backup remained unchanged, both SQLite integrity checks OK. No personal or production Cloud project, unrestricted deletion, or fabrication claim.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-28-7cda9f9-v1245-recovery-guidance
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-28-7cda9f9-v1245-recovery-guidance`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                            |
+| Electron                                 | `not independently recorded`                                                                                  |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during these exact-candidate runs.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                            |
+| Kernel                                   | `7.0.0-44-generic`                                                                                            |
+| Architecture                             | `x86_64`                                                                                                      |
+| Node.js used by validation server        | `24.22.3`                                                                                                     |
+| Validation package version               | `1.24.5`                                                                                                      |
+| Fix version represented by evidence      | `1.24.5`                                                                                                      |
+| Compatibility-sensitive base commit      | `7cda9f9292163bb1c7c50c2db5caafb99ff84851`                                                                    |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                      |
+| Installed extension package metadata     | `1.24.5`                                                                                                      |
+| Live-validated extension package SHA-256 | `ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8`                                            |
+| Live-validated extension package size    | `253594 bytes`                                                                                                |
+| Loader-reported version                  | `1.24.5`                                                                                                      |
+| Bridge contract                          | `1.0.0`                                                                                                       |
+| Dispatcher                               | `baked`                                                                                                       |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                            |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                             |
+
+The installed extension package and loader both reported version `1.24.5` during this validation.
+
+### Capability evidence
+
+| Capability                                                                     | Level  | Status    | Result                                                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------ | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.24.5 native local runtime identity                                     | `live` | `passed`  | Frozen-lock candidate build; identical owner-installed extension archive; Offline native health OK. Separate Online read-only probe found the same 1.24.5 version, bridge contract 1.0.0, baked build ID, 88 matching native/server methods and computed hash; no version mismatch.                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-3.2.209-v1.24.5-7cda9f9-recovery-guidance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1205#issuecomment-7247339341) |
+| Standalone legacy delete fails closed and returns actionable recovery guidance | `live` | `passed`  | Correct isolated project/P1 and existing text ID verified. Missing confirmWrite denied. One confirmed native standalone deletion refused with UNSUPPORTED_RUNTIME, persistence_verified=false, original component-kind refusal and suggestion, plus conditional editor Delete and Save/reopen guidance. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-3.2.209-v1.24.5-7cda9f9-recovery-guidance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1205#issuecomment-7247339341) |
+| Exact marker and electrical inventory retained after refusal                   | `live` | `passed`  | Before/after exact-ID dry-run planned, zero components and wires, unchanged fixture SHA256 and SQLite integrity OK; no listener remained, Online restored.                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-3.2.209-v1.24.5-7cda9f9-recovery-guidance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1205#issuecomment-7247339341) |
+| Native text deletion durability and full acceptance                            | `live` | `blocked` | Successful native deletion and fresh cold-reopen durability not tested for this candidate; original full fixture acceptance remains open.                                                                                                                                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-3.2.209-v1.24.5-7cda9f9-recovery-guidance.json), [Issue #1060](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060)                    |
+| Production origin and independent real-user acceptance                         | `live` | `blocked` | Not tested; prior Cloud limitations remain.                                                                                                                                                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-3.2.209-v1.24.5-7cda9f9-recovery-guidance.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                      |
+
+### Known limitations
+
+- Exact candidate acceptance is limited to EasyEDA Pro 3.2.209 on Ubuntu x86_64; Electron and Chromium versions were not independently measured. Native Windows/macOS GUI and EasyEDA 4.1.105 native deletion were not tested.
+- The same owner-installed extension archive was rebuilt byte-identically; the installed internal extension storage was not independently read back. The baked build identity was corroborated by the separate Online read-only probe and build with hot-swap off.
+- Handshake method hash was not reported (self-test skipped that field). Independent comparison of all 88 live native capabilities and registered server methods gave identical sorted lists and computed hash. This is not an assertion of handshake hash reporting.
+- Offline test invoked one confirmed standalone delete request, which failed closed before mutation. Exact marker and zero-component/zero-wire inventory were retained; fixture bytes and SQLite integrity remained unchanged. No successful native delete, new save/reopen, full 34/34 acceptance or Beta API deletion is claimed for this exact candidate.
+- The first connection preflight failed without sending any mutation request; second attempt passed. No production Cloud or independent real-user acceptance, electrical sign-off, manufacturing or provider interaction. Prior test evidence remains historical.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-28-677814e-v1244-trusted-ingress
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-28-677814e-v1244-trusted-ingress`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.24.4`                                                                                                |
+| Fix version represented by evidence      | `1.24.4`                                                                                                |
+| Compatibility-sensitive base commit      | `677814e8e5ba6be5977a755f2db720ea5d553098`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.24.4`                                                                                                |
+| Live-validated extension package SHA-256 | `3443dee2a9a50408d0fd9fb98479c5b0f66afe0d8127bfd3ab6bdf86f8c929cb`                                      |
+| Live-validated extension package size    | `253594 bytes`                                                                                          |
+| Loader-reported version                  | `1.24.4`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.24.4` during this validation.
+
+### Capability evidence
+
+| Capability                                             | Level          | Status    | Result                                                                                                                                                                                                                                                                     | Evidence                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact 1.24.4 native Local installation and handshake   | `live`         | `passed`  | Official Extension Manager import and cold restart; actual packaged server and extension 1.24.4, 88 methods, baked dispatcher, no registry or version mismatch. PCB 50 × 57 mm; owner/follower health and unchanged read-only inventory.                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1198#issuecomment-7235818161) |
+| Native Hosted WSS and explicit project selection       | `live`         | `passed`  | Actual native editor established one verified TLS WebSocket through isolated trusted ingress; synthetic owner one-time pairing, matching native project/document IDs, explicit selection and read-only project.list succeeded. Test CA removed and fixture file unchanged. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1198#issuecomment-7235979830) |
+| Packaged HTTP, OAuth and WebSocket admission           | `fake-runtime` | `passed`  | 26 actual compiled-entrypoint assertions passed using synthetic credentials and loopback clients: direct peer rejection, missing/multi-hop identity rejection, independent client limits, mapped IPv4 normalization, health and unauthenticated denial.                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1198#issuecomment-7235818161) |
+| Production origin and independent real-user acceptance | `live`         | `blocked` | Isolated WSS and synthetic OAuth tests do not establish production ingress isolation, genuine social-provider callbacks, independent real-user acceptance or remembered trust.                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                      |
+| Durable write and save/reopen                          | `live`         | `blocked` | Not exercised in this exact candidate; prior write and cold-reopen records remain historical.                                                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json), [Issue #1060](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060)                    |
+
+### Known limitations
+
+- Live acceptance is limited to Ubuntu x86_64 EasyEDA Pro 4.1.105. Electron and Chromium versions were not independently measured; a nonfatal GPU initialization diagnostic occurred.
+- The WSS test used a synthetic owner, local TLS ingress and a short-lived loopback-constrained CA in a copied QA profile. External provider login, real independent users, production origin isolation, remembered trust and historical credential remediation remain unaccepted.
+- No native design mutation, save/reopen, write approval, autorouting or engineering sign-off was exercised in this exact candidate. Older evidence remains historical.
+- Packaged ingress tests use the actual compiled CI server with dependencies from the matching local lockfile installation, not an independently installed or deployed production image.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-dcf6831-v1242-rpc-outline
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-dcf6831-v1242-rpc-outline`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.24.2`                                                                                                |
+| Fix version represented by evidence      | `1.24.2`                                                                                                |
+| Compatibility-sensitive base commit      | `dcf683171c7505368ce339e9374a5c42c9ca29ef`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.24.2`                                                                                                |
+| Live-validated extension package SHA-256 | `954037a04e725066301bcbc36b5843202a812e4e8d1fa9a8ee0fab09ee75461e`                                      |
+| Live-validated extension package size    | `253594 bytes`                                                                                          |
+| Loader-reported version                  | `1.24.2`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.24.2` during this validation.
+
+### Capability evidence
+
+| Capability                                            | Level  | Status    | Result                                                                                                                                                                                                                                                                                            | Evidence                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.24.2 installation and Local MCP handshake     | `live` | `passed`  | Two byte-identical extension builds; official Extension Manager import and cold startup. Matching server and extension 1.24.2, 88 methods, baked dispatcher, no registry or version mismatch. Exact candidate uses the updated locked Hono 4.13.23, ws 8.23.1 and undici 8.14.0 dependency graph. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [PR #1189](https://github.com/oaslananka/easyeda-mcp-pro/pull/1189)      |
+| Opt-in public message-bus RPC and refusal handling    | `live` | `passed`  | Real synthetic extension echo; missing confirmation and disallowed topic refused; service timeout and oversized reply remain unknown; following echo succeeds; PCB inventory unchanged. Offline default 30 s refusal reports known non-dispatch.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [PR #1177](https://github.com/oaslananka/easyeda-mcp-pro/pull/1177)      |
+| Owner and follower runtime version and RPC forwarding | `live` | `passed`  | Two real MCP stdio processes; follower health reports owner 1.24.2, follower echo and owner echo after follower close succeed.                                                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [PR #1179](https://github.com/oaslananka/easyeda-mcp-pro/pull/1179)      |
+| Guarded native rectangular outline creation           | `live` | `passed`  | Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [PR #1178](https://github.com/oaslananka/easyeda-mcp-pro/pull/1178)      |
+| Durable save/reopen and autorouting                   | `live` | `blocked` | Not exercised in this exact candidate; prior 1.24.0 single-text cold-reopen evidence is historical and legacy-runtime durability remains unresolved.                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126) |
+| Authenticated Hosted and independent-user acceptance  | `live` | `blocked` | Not exercised in these isolated local runs.                                                                                                                                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)   |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 EasyEDA Pro 4.1.105 was live-validated. Native Windows/macOS, Electron/Chromium and graphics/3D were not independently measured; nonfatal GPU initialization diagnostics occurred.
+- RPC acceptance uses an isolated synthetic extension with public message-bus services; no arbitrary third-party service, authenticated Hosted runtime, OAuth, remembered trust or independent-user acceptance is claimed.
+- Outline creation was performed only after a deliberate guarded fixture preparation in a separate disposable project copy; existing-outline refusal and read-back dimensions do not establish durable save/reopen, autorouting, fabrication or engineering sign-off.
+- Earlier single-text cold-reopen, engineering review, export and via scenarios remain historical evidence, not rerun claims.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-b1c846a-v1241-rpc-outline
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-b1c846a-v1241-rpc-outline`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.24.1`                                                                                                |
+| Fix version represented by evidence      | `1.24.1`                                                                                                |
+| Compatibility-sensitive base commit      | `b1c846a1d776760ad3c5091378ac3331db289475`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.24.1`                                                                                                |
+| Live-validated extension package SHA-256 | `57f6cce4d82076c64b74c734b5cc894a9970e0d0795df594705b2ff0e465aeef`                                      |
+| Live-validated extension package size    | `253594 bytes`                                                                                          |
+| Loader-reported version                  | `1.24.1`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.24.1` during this validation.
+
+### Capability evidence
+
+| Capability                                            | Level  | Status    | Result                                                                                                                                                                                                                                                                                            | Evidence                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.24.1 installation and Local MCP handshake     | `live` | `passed`  | Two byte-identical extension builds; official Extension Manager import and cold startup. Matching server and extension 1.24.1, 88 methods, baked dispatcher, no registry or version mismatch. Exact candidate uses the updated locked Hono 4.13.23, ws 8.23.1 and undici 8.13.1 dependency graph. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [PR #1183](https://github.com/oaslananka/easyeda-mcp-pro/pull/1183)      |
+| Opt-in public message-bus RPC and refusal handling    | `live` | `passed`  | Real synthetic extension echo; missing confirmation and disallowed topic refused; service timeout and oversized reply remain unknown; following echo succeeds; PCB inventory unchanged. Offline default 30 s refusal reports known non-dispatch.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [PR #1177](https://github.com/oaslananka/easyeda-mcp-pro/pull/1177)      |
+| Owner and follower runtime version and RPC forwarding | `live` | `passed`  | Two real MCP stdio processes; follower health reports owner 1.24.1, follower echo and owner echo after follower close succeed.                                                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [PR #1179](https://github.com/oaslananka/easyeda-mcp-pro/pull/1179)      |
+| Guarded native rectangular outline creation           | `live` | `passed`  | Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [PR #1178](https://github.com/oaslananka/easyeda-mcp-pro/pull/1178)      |
+| Durable save/reopen and autorouting                   | `live` | `blocked` | Not exercised in this exact candidate; prior 1.24.0 single-text cold-reopen evidence is historical and legacy-runtime durability remains unresolved.                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126) |
+| Authenticated Hosted and independent-user acceptance  | `live` | `blocked` | Not exercised in these isolated local runs.                                                                                                                                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)   |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 EasyEDA Pro 4.1.105 was live-validated. Native Windows/macOS, Electron/Chromium and graphics/3D were not independently measured; nonfatal GPU initialization diagnostics occurred.
+- RPC acceptance uses an isolated synthetic extension with public message-bus services; no arbitrary third-party service, authenticated Hosted runtime, OAuth, remembered trust or independent-user acceptance is claimed.
+- Outline creation was performed only after a deliberate guarded fixture preparation in a separate disposable project copy; existing-outline refusal and read-back dimensions do not establish durable save/reopen, autorouting, fabrication or engineering sign-off.
+- Earlier single-text cold-reopen, engineering review, export and via scenarios remain historical evidence, not rerun claims.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-04b52b2-v1240-rpc-outline
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-04b52b2-v1240-rpc-outline`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.24.0`                                                                                                |
+| Fix version represented by evidence      | `1.24.0`                                                                                                |
+| Compatibility-sensitive base commit      | `04b52b2e4a3e6afc00634ab35f8ea62b1c8f1956`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.24.0`                                                                                                |
+| Live-validated extension package SHA-256 | `1efbbeb59d066c4e97b6d5fb6ac75429ad2c025fd9dd29baf0a632543bdfbc3e`                                      |
+| Live-validated extension package size    | `253594 bytes`                                                                                          |
+| Loader-reported version                  | `1.24.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.24.0` during this validation.
+
+### Capability evidence
+
+| Capability                                            | Level  | Status    | Result                                                                                                                                                                                                                                                         | Evidence                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.24.0 installation and Local MCP handshake     | `live` | `passed`  | Two byte-identical extension builds; official Extension Manager import and cold startup. Matching server and extension 1.24.0, 88 methods, baked dispatcher, no registry or version mismatch.                                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [PR #1180](https://github.com/oaslananka/easyeda-mcp-pro/pull/1180)      |
+| Opt-in public message-bus RPC and refusal handling    | `live` | `passed`  | Real synthetic extension echo; missing confirmation and disallowed topic refused; service timeout and oversized reply remain unknown; following echo succeeds; PCB inventory unchanged. Offline default 30 s refusal reports known non-dispatch.               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [PR #1177](https://github.com/oaslananka/easyeda-mcp-pro/pull/1177)      |
+| Owner and follower runtime version and RPC forwarding | `live` | `passed`  | Two real MCP stdio processes; follower health reports owner 1.24.0, follower echo and owner echo after follower close succeed.                                                                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [PR #1179](https://github.com/oaslananka/easyeda-mcp-pro/pull/1179)      |
+| Guarded native rectangular outline creation           | `live` | `passed`  | Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [PR #1178](https://github.com/oaslananka/easyeda-mcp-pro/pull/1178)      |
+| Durable save/reopen and autorouting                   | `live` | `blocked` | Not exercised; prior native persistence limitation remains.                                                                                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126) |
+| Authenticated Hosted and independent-user acceptance  | `live` | `blocked` | Not exercised in these isolated local runs.                                                                                                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)   |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 EasyEDA Pro 4.1.105 was live-validated. Native Windows/macOS, Electron/Chromium and graphics/3D were not independently measured; nonfatal GPU initialization diagnostics occurred.
+- RPC acceptance uses an isolated synthetic extension with public message-bus services; no arbitrary third-party service, authenticated Hosted runtime, OAuth, remembered trust or independent-user acceptance is claimed.
+- Outline creation was performed only after a deliberate guarded fixture preparation in a separate disposable project copy; existing-outline refusal and read-back dimensions do not establish durable save/reopen, autorouting, fabrication or engineering sign-off.
+- Earlier engineering review, export and via scenarios remain historical evidence, not rerun claims.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-44b1fc4-v1231-outline-usb
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-44b1fc4-v1231-outline-usb`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.23.1`                                                                                                |
+| Fix version represented by evidence      | `1.23.1`                                                                                                |
+| Compatibility-sensitive base commit      | `44b1fc49ae4f4b13701f3cd715c1056b3bda2f23`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.23.1`                                                                                                |
+| Live-validated extension package SHA-256 | `ea5aa6463863f9d7b050c6b443decd942f38f0d74e15fb02be790f8da654f031`                                      |
+| Live-validated extension package size    | `250578 bytes`                                                                                          |
+| Loader-reported version                  | `1.23.1`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `25cb47ba3bf5ed23`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.23.1` during this validation.
+
+### Capability evidence
+
+| Capability                                           | Level  | Status    | Result                                                                                                                                                                                                                                                                              | Evidence                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.23.1 installation and Local MCP handshake    | `live` | `passed`  | Two byte-identical builds, official Extension Manager import and cold start. Matching server/extension 1.23.1, 87 methods, baked dispatcher, no mismatch.                                                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json), [PR #1175](https://github.com/oaslananka/easyeda-mcp-pro/pull/1175)                          |
+| Rounded PCB outline and aggregate engineering review | `live` | `passed`  | Actual F103 mixed line/arc outline measured 50 × 57 mm; false missing-outline FAIL removed, 1 PASS / 0 FAIL / 1 WARNING / 23 UNKNOWN, repeat identical. Wrong project 27 UNKNOWN, no measured inputs. Independent drill evidence preserved; focus, inventory and fixture unchanged. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json), [PR #1174](https://github.com/oaslananka/easyeda-mcp-pro/pull/1174)                          |
+| Source-declared USB pair line geometry               | `live` | `passed`  | Actual F103 USBC D+/D− single-layer lengths 4.493502 and 4.232548 mm; observed delta 0.260955 mm, partial sampled spacing. USB D+ ambiguous; skew withheld. Missing pair WARNING; impedance and overall SI UNKNOWN. No sign-off.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/841#issuecomment-7218061983) |
+| Durable native writes and autorouting                | `live` | `blocked` | Not exercised in this read-only run; prior native autoroute persistence limitation remains.                                                                                                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)                     |
+| Authenticated Hosted and independent-user acceptance | `live` | `blocked` | Not exercised in this local read-only run.                                                                                                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                       |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 EasyEDA Pro 4.1.105 was live-validated; native Windows/macOS, Electron/Chromium versions and graphics/3D were not independently measured. Nonfatal GPU initialization diagnostics occurred.
+- Outline bounding-box measurement does not establish fabrication-ready closed contours for every primitive type. Mounting-hole count and complete stackup unavailable. Native ERC/DRC and power-tree evidence remain UNKNOWN in the aggregate.
+- USB net pair declarations originate from the pinned source PCB pin/net map. Sampled line geometry is not full routing, physical contact, field-solver impedance or signal-integrity approval; no device-specific numeric limit was declared.
+- Previous ESD, crystal, buck, export and via scenarios remain historical evidence, not rerun claims. Same-project non-PCB focus was not exercised because the F103 fixture contains only a PCB. No design mutation, save/reopen, native autorouting, authenticated Hosted/OAuth, remembered trust or independent-user acceptance was exercised.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-f92e563-v1230-esd-return
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-f92e563-v1230-esd-return`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.23.0`                                                                                                |
+| Fix version represented by evidence      | `1.23.0`                                                                                                |
+| Compatibility-sensitive base commit      | `f92e56375de2bcadafb69757e148e6994a5fe6ef`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.23.0`                                                                                                |
+| Live-validated extension package SHA-256 | `596efd514f8aa4191ef4e3da507f6ec35d5499d86a49f238bbd2301cab5ac1b6`                                      |
+| Live-validated extension package size    | `249067 bytes`                                                                                          |
+| Loader-reported version                  | `1.23.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `25cb47ba3bf5ed23`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.23.0` during this validation.
+
+### Capability evidence
+
+| Capability                                               | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Evidence                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.23.0 installation and Local MCP handshake        | `live` | `passed`  | Two byte-identical extension builds, official isolated Extension Manager import and cold start. Healthy Local MCP server/extension 1.23.0, 87 methods, matching registry/version and baked dispatcher.                                                                                                                                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.0-f92e563-esd-return.json), [PR #1171](https://github.com/oaslananka/easyeda-mcp-pro/pull/1171)                                                                         |
+| Declared ESD return via and selected contour correlation | `live` | `passed`  | Actual F103: U3.2 ie59ie20 / ie526 / ie634 and J1.5 ie251ie42 / ie549 / ie638, both layer-1 direct reciprocal line associations and individual interior annular candidates on selected GND ie1258/copper11 layer 15, 0.1 mm margin each. Swapped vias and wrong layer unavailable; wrong second diameter partial; duplicate rejected. Legacy findings, priorities, status, focus, inventory and fixture unchanged. Physical span and electrical continuity UNKNOWN. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.0-f92e563-esd-return.json), [PR #1170](https://github.com/oaslananka/easyeda-mcp-pro/pull/1170), [Issue #842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842) |
+| Durable native writes and autorouting                    | `live` | `blocked` | Not exercised in this read-only pass. Prior native autoroute persistence limitation remains.                                                                                                                                                                                                                                                                                                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.0-f92e563-esd-return.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)                                                                    |
+| Authenticated Hosted and independent-user acceptance     | `live` | `blocked` | Not exercised in this local read-only run.                                                                                                                                                                                                                                                                                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.0-f92e563-esd-return.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                                                                      |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 and EasyEDA Pro 4.1.105 were live-validated. Windows/macOS native acceptance and Electron/Chromium versions were not independently measured. Nonfatal GPU initialization diagnostics occurred; graphics/3D were not validated.
+- Caller-declared ESD return identities, direct reciprocal line associations and individual annular witnesses on the same selected contour identity are separate focus-bound reads, not an atomic plane. No physical pad contact, plating, via flashing, physical span, common return current, electrical continuity, impedance, ESD immunity, or engineering/manufacturing approval is established. Unavailable evidence is not proof of disconnection.
+- Earlier crystal-network, buck return contour, export and via observations remain historical exact-source evidence; those scenarios were not rerun for this candidate.
+- No design mutation, save/reopen, native autorouting, authenticated Hosted/OAuth, remembered trust or independent-user acceptance was exercised.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-a6f17ab-v1220-crystal-network
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-a6f17ab-v1220-crystal-network`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.22.0`                                                                                                |
+| Fix version represented by evidence      | `1.22.0`                                                                                                |
+| Compatibility-sensitive base commit      | `a6f17ab19755052a2b887ce54592675bf0bc8e6b`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.22.0`                                                                                                |
+| Live-validated extension package SHA-256 | `4484b5e7b130316e134a5045ebb1ea2df6e3850b4e612b590fe19fd51adb0e29`                                      |
+| Live-validated extension package size    | `249067 bytes`                                                                                          |
+| Loader-reported version                  | `1.22.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `25cb47ba3bf5ed23`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.22.0` during this validation.
+
+### Capability evidence
+
+| Capability                                              | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                       | Evidence                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact 1.22.0 installation and Local MCP handshake       | `live` | `passed`  | Two byte-identical extension builds, official isolated Extension Manager import and cold start. Healthy Local MCP server/extension 1.22.0, 87 methods, matching registry/version and baked dispatcher.                                                                                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.22.0-a6f17ab-crystal-network.json), [PR #1168](https://github.com/oaslananka/easyeda-mcp-pro/pull/1168)                                                                         |
+| Declared crystal signal and load-side line-chain review | `live` | `passed`  | Actual F103: oscillator-in/out and load-in/out observed 6/6/3/1 selected native-associated line segments on layer 1. Shared crystal pad and segment identities preserved. Wrong net on both output roles yielded partial evidence and warning; missing role rejected. Shuffled group, original findings and priorities, native focus/inventory and fixture bytes unchanged. All continuity statuses UNKNOWN. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.22.0-a6f17ab-crystal-network.json), [PR #1167](https://github.com/oaslananka/easyeda-mcp-pro/pull/1167), [Issue #842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842) |
+| Durable native writes and autorouting                   | `live` | `blocked` | Not exercised in this read-only pass. Prior native autoroute persistence limitation remains.                                                                                                                                                                                                                                                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.22.0-a6f17ab-crystal-network.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)                                                                    |
+| Authenticated Hosted and independent-user acceptance    | `live` | `blocked` | Not exercised in this local read-only run.                                                                                                                                                                                                                                                                                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.22.0-a6f17ab-crystal-network.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                                                                      |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 and EasyEDA Pro 4.1.105 were live-validated. Windows/macOS native acceptance and Electron/Chromium versions were not independently measured. Nonfatal GPU initialization diagnostics occurred; graphics/3D were not validated.
+- Caller-declared crystal roles and selected line-chain observations do not prove physical contact, electrical continuity, ground return, actual circuit function, load capacitance, startup, drive level, EMI, placement adequacy or engineering/manufacturing approval. Shared segments are not summed. Native reads are focus-bound and non-atomic; absent evidence is not proof of disconnection.
+- The 1.21.0 buck return contour and earlier export/via evidence remain historical exact-source observations; those scenarios were not rerun for this candidate.
+- No design mutation, save/reopen, native autorouting, authenticated Hosted/OAuth, remembered trust or independent-user acceptance was exercised.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-7ec0281-v1210-return-contour
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-7ec0281-v1210-return-contour`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.21.0`                                                                                                |
+| Fix version represented by evidence      | `1.21.0`                                                                                                |
+| Compatibility-sensitive base commit      | `7ec0281897b557b4f7bda396b48ba65325a1d66a`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.21.0`                                                                                                |
+| Live-validated extension package SHA-256 | `feb932942cc2a686f41bc286b08a869d7d10c8de12cc62b0ac8ea54760b3b7dd`                                      |
+| Live-validated extension package size    | `249066 bytes`                                                                                          |
+| Loader-reported version                  | `1.21.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `25cb47ba3bf5ed23`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.21.0` during this validation.
+
+### Capability evidence
+
+| Capability                                           | Level  | Status    | Result                                                                                                                                                                                                                                             | Evidence                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.21.0 installation and Local MCP handshake    | `live` | `passed`  | Two byte-identical extension builds, official isolated Extension Manager import and cold start. Healthy Local MCP server/extension 1.21.0, 87 methods, matching registry/version and baked dispatcher.                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.21.0-7ec0281-return-contour.json), [PR #1163](https://github.com/oaslananka/easyeda-mcp-pro/pull/1163)                                                                         |
+| Declared buck loop line-chain review                 | `live` | `passed`  | Actual LM2596: input 3 and switch 5 native-associated line segments; return line chain unavailable. Original findings and priorities unchanged. All electrical continuity statuses UNKNOWN.                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.21.0-7ec0281-return-contour.json), [PR #1162](https://github.com/oaslananka/easyeda-mcp-pro/pull/1162)                                                                         |
+| Exact return pad / same-contour correlation          | `live` | `passed`  | D2.2 and C1.2 GND both match selected source pour and same copper0 fill. Wrong-layer and one-pad controls unavailable; reversed pad order equal, legacy single request unchanged, PCB focus and inventory unchanged. No physical continuity claim. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.21.0-7ec0281-return-contour.json), [PR #1164](https://github.com/oaslananka/easyeda-mcp-pro/pull/1164), [Issue #842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842) |
+| Durable native writes and autorouting                | `live` | `blocked` | Not exercised in this read-only pass. Prior native autoroute persistence limitation remains.                                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.21.0-7ec0281-return-contour.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)                                                                    |
+| Authenticated Hosted and independent-user acceptance | `live` | `blocked` | Not exercised in this local read-only run.                                                                                                                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.21.0-7ec0281-return-contour.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                                                                      |
+
+### Known limitations
+
+- Only isolated Ubuntu x86_64 and EasyEDA Pro 4.1.105 were live-validated. Windows/macOS native acceptance and Electron/Chromium versions were not independently measured. Nonfatal GPU initialization diagnostics occurred; graphics/3D were not validated.
+- Caller-declared loop roles and same-contour geometric overlap do not prove physical contact, common return-current geometry, electrical continuity, loop area, inductance, EMI performance or engineering/manufacturing approval. The native reads are focus-bound, not atomic. Missing return line evidence remains UNKNOWN.
+- The 1.20.0 export and via-contour capabilities retain their earlier exact evidence; those scenarios were not rerun for this candidate. IPC-2581C remained unavailable in the previous native run.
+- No design mutation, save/reopen, native autorouting, authenticated Hosted/OAuth, remembered trust or independent-user acceptance was exercised.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-eea5504-v1200-native-exports-and-via-contours
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-27-eea5504-v1200-native-exports-and-via-contours`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.20.0`                                                                                                |
+| Fix version represented by evidence      | `1.20.0`                                                                                                |
+| Compatibility-sensitive base commit      | `eea5504abbe301ca179d6296181e60ff8f78d8d5`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.20.0`                                                                                                |
+| Live-validated extension package SHA-256 | `da7e3c8e8eb35f58511ce9196405f63b4964c409d05b279e06b0826f8e03b90e`                                      |
+| Live-validated extension package size    | `249064 bytes`                                                                                          |
+| Loader-reported version                  | `1.20.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `25cb47ba3bf5ed23`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.20.0` during this validation.
+
+### Capability evidence
+
+| Capability                                           | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                | Evidence                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.20.0 installation and Local MCP handshake    | `live` | `passed`  | Two byte-identical extension builds; official isolated Extension Manager installation and cold start. Local MCP healthy, server/extension 1.20.0, 87 methods, matching registry and version, baked dispatcher.                                                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json), [PR #1146](https://github.com/oaslananka/easyeda-mcp-pro/pull/1146)                                                                         |
+| Experimental design-file exports                     | `live` | `limited` | Five of six kinds produced verified bytes: IPC-D-356A, PCB information, test-point CSV, schematic SVG and PADS ZIP. PADS ZIP CRC and PCB ASCII/schematic/decal entries verified. IPC-2581C returned unavailable without file or content; no interchange or manufacturing sign-off.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json)                                                                                                                                              |
+| Document scoping and local/inline delivery           | `live` | `passed`  | Wrong document types rejected in both directions; schematic to PCB to schematic activation and readback, local IPC-D-356A file confinement and SHA/size, inline SHA/size and unchanged native PCB inventory and schematic wire response. Both disposable fixture hashes unchanged.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json)                                                                                                                                              |
+| Selected via/filled-contour review                   | `live` | `passed`  | On F103 (40 components, 444 tracks, 224 vias, 13 pours), discovered 10/20 inner fill IDs and three selected GND contour candidates across two layer IDs including repeated geometry. Four negative controls UNKNOWN, existing findings/inventory unchanged. Physical span and electrical continuity UNKNOWN; no engineering sign-off. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json), [PR #1159](https://github.com/oaslananka/easyeda-mcp-pro/pull/1159), [Issue #842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842) |
+| Durable native writes and autorouting                | `live` | `blocked` | Not exercised on this exact read-only candidate. Prior native autoroute persistence limitation unresolved.                                                                                                                                                                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)                                                                    |
+| Authenticated Hosted and independent-user acceptance | `live` | `blocked` | Not exercised in this local read-only run.                                                                                                                                                                                                                                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.20.0-eea5504-native-exports-and-via-contours.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                                                                      |
+
+### Known limitations
+
+- Only isolated Ubuntu 24.04.5 x86_64 and EasyEDA Pro 4.1.105 were live-validated; Windows/macOS evidence is automated CI only. Electron/Chromium versions were not independently measured. Nonfatal GPU initialization diagnostics occurred; graphics/3D were not validated.
+- IPC-2581C returned no accepted native file on the disposable fixture. PADS ZIP CRC and three expected entry types were checked, not complete interchange semantics. Test-point CSV was emitted, not proof of testability. Exported files are not manufacturing approval.
+- Via/filled-contour observations are individual geometric overlap candidates only; no verified plane union, native layer flashing, plating, physical span, electrical continuity or engineering sign-off. Four negative observations remained UNKNOWN.
+- No design mutation, save/reopen persistence, native autorouting, authenticated Hosted/OAuth, remembered trust, or independent-user acceptance was exercised in this run. Prior native durability limitation remains unresolved.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-25-e964954-v1191-native-trust-switch
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-25-e964954-v1191-native-trust-switch`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.19.1`                                                                                                |
+| Fix version represented by evidence      | `1.19.1`                                                                                                |
+| Compatibility-sensitive base commit      | `e964954bb8e40888ff31b8dd11439c8c3f3881a8`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.19.1`                                                                                                |
+| Live-validated extension package SHA-256 | `0822eecd1807915d36b4ec65885401f855fc0c0741fb313e559deb85f428f3c4`                                      |
+| Live-validated extension package size    | `240660 bytes`                                                                                          |
+| Loader-reported version                  | `1.19.1`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `365e8bb83c720c95`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.19.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                    | Level  | Status    | Result                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.19.1 native package and Local MCP handshake           | `live` | `passed`  | Two identical extension builds; official isolated manager installation enabled with external interactions, actual Local MCP health ok with matching 1.19.1 versions, 84 methods and no version or registry mismatch.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-25-ubuntu-24-04-easyeda-4.1.105-v1.19.1-e964954-native-trust-switch.json), [PR #1144](https://github.com/oaslananka/easyeda-mcp-pro/pull/1144)                                                                         |
+| Explicit connection change and native trust readback          | `live` | `passed`  | A synthetic previous device setting was cleared by the awaited direct connection command targeting an unbound loopback WSS endpoint; storage remained cleared after explicit disconnect. No real remote pairing or credential.                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-25-ubuntu-24-04-easyeda-4.1.105-v1.19.1-e964954-native-trust-switch.json), [PR #1144](https://github.com/oaslananka/easyeda-mcp-pro/pull/1144)                                                                         |
+| Local recovery and cold restart                               | `live` | `passed`  | Same focused PCB recovered after explicit Local Connect. After full editor restart the synthetic setting was absent before Local Connect; matching 1.19.1 runtime returned healthy, with unchanged original and disposable fixture hashes. All three phases cleaned up. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-25-ubuntu-24-04-easyeda-4.1.105-v1.19.1-e964954-native-trust-switch.json), [PR #1144](https://github.com/oaslananka/easyeda-mcp-pro/pull/1144)                                                                         |
+| Authenticated Hosted recovery and independent-user acceptance | `live` | `blocked` | No real Hosted or OAuth login, device rotation, network interruption acceptance or independent-user journey in this run.                                                                                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-25-ubuntu-24-04-easyeda-4.1.105-v1.19.1-e964954-native-trust-switch.json), [PR #1144](https://github.com/oaslananka/easyeda-mcp-pro/pull/1144), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) |
+
+### Known limitations
+
+- Exact 1.19.1 native validation covers isolated official extension installation, focused Local stdio MCP and explicit connection change with a synthetic profile setting. Other editor versions and operating systems were not live-validated in this run.
+- The connection change used an unbound loopback WSS endpoint and synthetic settings, with no real credential, pairing, OAuth or authenticated remote session. Native storage readback was observed after the awaited command; failure and delayed-storage races were covered by automated tests, not induced in native storage.
+- Cold restart confirmed absence before explicit Local Connect; Local MCP recovered the same focused PCB. No design mutation, save, provider rotation, fabrication or new authenticated Hosted acceptance. The broader real-user acceptance issue remains open.
+- Nonfatal GPU initialization diagnostics occurred in the isolated editor; no native graphics or 3D preview validation was attempted in this run.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-10355ad-v1190-native-preview
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-10355ad-v1190-native-preview`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.19.0`                                                                                                |
+| Fix version represented by evidence      | `1.19.0`                                                                                                |
+| Compatibility-sensitive base commit      | `10355ad958a8c3212cacc91490837cbc773ecd16`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.19.0`                                                                                                |
+| Live-validated extension package SHA-256 | `71581aa599675a0b0c9409b0e1423198fccd7d762c741822d7d4b592ea8d0f0f`                                      |
+| Live-validated extension package size    | `240419 bytes`                                                                                          |
+| Loader-reported version                  | `1.19.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `365e8bb83c720c95`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.19.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                 | Level  | Status    | Result                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.19.0 package and local MCP handshake               | `live` | `passed`  | Official isolated extension manager install with external interactions enabled; fresh Local stdio MCP reports matching 1.19.0 versions, health ok, 84 methods, baked dispatcher and no version or registry mismatch.    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.19.0-10355ad-native-preview.json), [PR #1139](https://github.com/oaslananka/easyeda-mcp-pro/pull/1139)                                                                         |
+| Focused PCB exported 3D geometry preview                   | `live` | `passed`  | Actual MCP PNG image blocks for isometric and underside views, both 640 by 480 pixels, 7,820 vertices and 15,887 triangles; same PNG hashes as the feature acceptance. Model coverage unverified, no native screenshot. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.19.0-10355ad-native-preview.json), [PR #1138](https://github.com/oaslananka/easyeda-mcp-pro/pull/1138), [Issue #931](https://github.com/oaslananka/easyeda-mcp-pro/issues/931) |
+| Preview rejects wrong project and PCB                      | `live` | `passed`  | Wrong project and wrong PCB returned unavailable without an image. Correct focus and disposable fixture hash unchanged; cleanup independently verified.                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.19.0-10355ad-native-preview.json)                                                                                                                                              |
+| Mechanical model completeness and actual Hosted acceptance | `live` | `blocked` | No physical model completeness, mechanical clearance, native screenshot, or authenticated Hosted journey demonstrated.                                                                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.19.0-10355ad-native-preview.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)                                                                      |
+
+### Known limitations
+
+- Exact 1.19.0 native validation covers official extension installation, focused Local stdio MCP handshake, two exported-geometry PNG views, wrong project/PCB rejection and unchanged fixture. Other EasyEDA versions and operating systems were not live-validated in this run.
+- The PNGs are CPU renders of native OBJ/MTL geometry, not native 3D editor screenshots. Model coverage is unverified; placeholders and missing models remain possible even with automatic generation disabled. No component dimensions, clearance, enclosure fit or manufacturing approval.
+- The native ray tracer timed out in the prior isolated graphics investigation. Nonfatal GPU initialization diagnostics continued in this run. Installation itself completed with exit 0, but its initial outer wrapper exited 1 before acceptance during immediate cleanup checks; subsequent independent cleanup and fixture hash checks succeeded, and a fresh acceptance run exited 0.
+- No intentional Hosted connection, provider login, real credential, design mutation, autoroute or fabrication. Earlier live evidence remains historical; actual Hosted acceptance (#850) remains open.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-155947a-v1183-native-local
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-155947a-v1183-native-local`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.18.3`                                                                                                |
+| Fix version represented by evidence      | `1.18.3`                                                                                                |
+| Compatibility-sensitive base commit      | `155947a517cac4b17a5db7928ff4a625dc99fafd`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.18.3`                                                                                                |
+| Live-validated extension package SHA-256 | `d943e43c10f211d201440f664c9f5b2f236751e28d57aaeb5fa28c1784f14bd6`                                      |
+| Live-validated extension package size    | `239858 bytes`                                                                                          |
+| Loader-reported version                  | `1.18.3`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `18f74759624edc90`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.18.3` during this validation.
+
+### Capability evidence
+
+| Capability                                                   | Level  | Status    | Result                                                                                                                                                                                                                                                     | Evidence                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------ | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.18.3 package and local MCP handshake                 | `live` | `passed`  | Official isolated extension manager install enabled with external interactions; two native runtime identities match server and extension 1.18.3, health ok, 83 methods, baked dispatcher, no registry or version mismatch.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.3-155947a-native-local-mcp.json), [PR #1135](https://github.com/oaslananka/easyeda-mcp-pro/pull/1135), [PR #1134](https://github.com/oaslananka/easyeda-mcp-pro/pull/1134)                                                                         |
+| Explicit Local and Disconnect device trust cleanup           | `live` | `passed`  | In a live Local extension context, each explicit Connect Local, Disconnect and Disconnect Cloud command independently cleared a synthetic valid-shape trust record. Local MCP reconnected after each command. No actual Hosted startup or bearer was used. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.3-155947a-native-local-mcp.json), [PR #1135](https://github.com/oaslananka/easyeda-mcp-pro/pull/1135), [PR #1134](https://github.com/oaslananka/easyeda-mcp-pro/pull/1134)                                                                         |
+| Focused schematic read-back after restart                    | `live` | `passed`  | After a full process restart and explicit Local Connect, trust key absent and independently observed focused schematic wire counts match (native 34, MCP 34); disposable design hashes unchanged.                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.3-155947a-native-local-mcp.json), [PR #1135](https://github.com/oaslananka/easyeda-mcp-pro/pull/1135), [PR #1134](https://github.com/oaslananka/easyeda-mcp-pro/pull/1134)                                                                         |
+| Actual Hosted remembered-device and independent-user journey | `live` | `blocked` | No new authenticated Hosted or provider acceptance; native synthetic trust cleanup and fixture lifecycle coverage do not establish automatic recovery, provider rotation, expiry or isolation.                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.3-155947a-native-local-mcp.json), [PR #1135](https://github.com/oaslananka/easyeda-mcp-pro/pull/1135), [PR #1134](https://github.com/oaslananka/easyeda-mcp-pro/pull/1134), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) |
+
+### Known limitations
+
+- Exact 1.18.3 native validation is limited to the recorded Ubuntu V4 official extension installation, Local stdio MCP handshake, explicit Local/Disconnect cleanup of synthetic trust, and focused schematic read-back; not full API or other native versions.
+- Only a synthetic non-authentication record was created after Local activation. No intentional Hosted connection, real credential, provider login, or Cloud OAuth scope/approval test. Failed Cloud startup and automatic fallback are covered by automated fixtures, not this live run. Actual Hosted recovery/independent-user/expiry/provider rotation remain open (#850).
+- The cold absence observation occurred after explicit Local Connect, which can itself clear trust. It is not independent proof of absence before activation or automatic reconnect suppression.
+- Installation inner exit 0; acceptance first inner exit 7 after all three cleanup results were captured, due to a stale expected wire count of 2 from a different fixture. Cold read-back inner exit 0, independently measured native and MCP counts both 34. Outer wrappers exited 1 during immediate post-test checks; subsequent independent checks confirmed process/display/CLI socket cleanup and unchanged fixture hashes. Nonfatal GPU initialization diagnostics were observed.
+- Prior native autoroute/persistence and rollback evidence is historical. No new PCB mutation, fabrication, saved copper equivalence, or manufacturing acceptance.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-381f7ba-v1182-native-local
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-381f7ba-v1182-native-local`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.18.2`                                                                                                |
+| Fix version represented by evidence      | `1.18.2`                                                                                                |
+| Compatibility-sensitive base commit      | `381f7baaccad738ecc21a060d956413191048c19`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.18.2`                                                                                                |
+| Live-validated extension package SHA-256 | `e049058812bd8d981be6d4529e12f16666dc8493acfe6a24e4862106e1dc0bc7`                                      |
+| Live-validated extension package size    | `239793 bytes`                                                                                          |
+| Loader-reported version                  | `1.18.2`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `18f74759624edc90`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.18.2` during this validation.
+
+### Capability evidence
+
+| Capability                                                | Level  | Status    | Result                                                                                                                                                                                                                                 | Evidence                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.18.2 package and local MCP handshake              | `live` | `passed`  | Two reproducible package builds; official isolated manager install enabled with external interactions; server and extension 1.18.2, health ok, 83 methods, verified loader and no version/registry mismatch.                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.2-381f7ba-native-local-mcp.json), [PR #1129](https://github.com/oaslananka/easyeda-mcp-pro/pull/1129)                                                                           |
+| Scoped native PCB autoroute target and confirmation guard | `live` | `passed`  | Wrong project/PCB, missing confirmation and default preflight block preserve independent board inventory. Wrong target and preflight return not_attempted and false; missing confirmation remains a generic MCP denial.                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.2-381f7ba-native-local-mcp.json), [PR #1129](https://github.com/oaslananka/easyeda-mcp-pro/pull/1129)                                                                           |
+| Public native autoroute persistence outcome               | `live` | `passed`  | Correct focused PCB with explicit warn/keep admitted the partial route. Public persistence_status unverified, persistence_verified false; inspect before retry/save and independently verify saved/reopened geometry and connectivity. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.2-381f7ba-native-local-mcp.json), [PR #1129](https://github.com/oaslananka/easyeda-mcp-pro/pull/1129)                                                                           |
+| Native autoroute post-route review                        | `live` | `limited` | 13/17 nets, one DRC error and 22 manual-review constraints; independent observed 33 components and 98 old tracks unchanged, 72 new tracks, zero vias. No fabrication or saved-revision claim.                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.2-381f7ba-native-local-mcp.json), [PR #1129](https://github.com/oaslananka/easyeda-mcp-pro/pull/1129)                                                                           |
+| Native autoroute complete durable geometry                | `live` | `blocked` | No explicit save or cold reopen in this run; prior observed cold geometry discrepancy remains unresolved. No electrical equivalence or durable completion claim.                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.2-381f7ba-native-local-mcp.json), [PR #1129](https://github.com/oaslananka/easyeda-mcp-pro/pull/1129), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126) |
+
+### Known limitations
+
+- Exact 1.18.2 native validation covers the recorded Ubuntu V4 local stdio MCP install, target/confirmation/preflight guards, and public autoroute persistence response; not full API, Windows/macOS native compatibility, Cloud or manufacturing.
+- Native routing was partial: 13/17 nets, one DRC error and 22 manual-review constraints. The existing observed geometry was preserved in memory, not proven durable. No explicit save or cold reopen was performed in this run. Prior native 1.18.1 cold geometry discrepancy remains unresolved (issue #1126); do not blindly retry or claim electrical equivalence.
+- Prior 1.18.1 five-kind drawing rollback and text cold-reopen evidence is historical, not a fresh 1.18.2 observation. General component/marker rollback, legacy ownership, V3 activation, Cloud isolation and unrestricted persistence remain outside this exact validation.
+- Official install inner exit 0, outer exit 1 on immediate cleanup check; later independent process/socket checks were clean and the install fixture hash was unchanged. Native acceptance inner and outer exit 0; original PCB fixture hash unchanged; disposable disk changed. Electron and Chromium versions not independently measured.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-b9228cf-v1181-native-local
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-b9228cf-v1181-native-local`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.18.1`                                                                                                |
+| Fix version represented by evidence      | `1.18.1`                                                                                                |
+| Compatibility-sensitive base commit      | `b9228cfe31adac0559f8e5628188f9d208ccbfb1`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.18.1`                                                                                                |
+| Live-validated extension package SHA-256 | `7e672279a2867c2568de41d27e1f3bab73576ca1210a53af77a4574670abe746`                                      |
+| Live-validated extension package size    | `239792 bytes`                                                                                          |
+| Loader-reported version                  | `1.18.1`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `18f74759624edc90`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.18.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                          | Evidence                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.18.1 package and local MCP handshake              | `live` | `passed`  | Official manager enabled/external install; server and extension 1.18.1, health ok, 83 methods, no version/registry mismatch, verified loader build. Two reproducible extension builds.                                                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853)                                                                           |
+| Scoped drawing batch create and rollback                  | `live` | `passed`  | Five isolated text, rectangle, circle, polygon and straight wire transactions each returned the independently witnessed new native ID; wrong page and preview unchanged, rollback complete 1 restored/0 failed, exact baseline restored. All five original and disposable file hashes unchanged. Native wire endpoint reversal matched the same finite nonzero segment and net. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853)                                                                           |
+| Exact text create/delete and two cold reopens             | `live` | `passed`  | Committed distinct text save acknowledged, first cold reopen marker present, confirmed exact typed delete/save acknowledged, second cold reopen restored baseline IDs/content; both save acknowledgements reported persistence unverified until independent readback. Three inner phases and wrapper exit 0.                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853)                                                                           |
+| Scoped native PCB autoroute target and confirmation guard | `live` | `passed`  | Wrong project/PCB, missing confirmation and default preflight block preserve independent board inventory. Correct focused PCB with explicit warn/keep admitted the native partial route.                                                                                                                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853)                                                                           |
+| Native autoroute post-route review                        | `live` | `limited` | 13/17 nets completed, one DRC error and 22 manual-review constraints; partial result, independent in-memory 33 components and 98 old tracks unchanged, 72 new tracks and zero vias. No manufacturing or saved-revision claim.                                                                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853)                                                                           |
+| Native autoroute complete durable geometry                | `live` | `blocked` | Cold read of a separate resulting-disk copy had 148 tracks, all 98 original tracks/components/vias preserved; 22 newly routed IDs missing and 50 shared new IDs had changed endpoint coordinates (not reversal only). No explicit save was requested; equivalence not established.                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.1-b9228cf-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1123#issuecomment-7123475853), [Issue #1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126) |
+
+### Known limitations
+
+- Exact current native evidence covers the recorded V4 Ubuntu local stdio MCP paths, not full API, Windows/macOS native compatibility, Cloud or manufacturing.
+- Only wire/text/rectangle/circle/polygon batch creates have the verified drawing ownership contract. Component/netflag/netport atomic creates are refused as a deliberate correctness and data-loss-risk restriction. Use independently verified standalone placement where supported. General physical component and marker rollback remain unproven; legacy modify/workflow ownership is separate.
+- Autoroute correct-target validation and in-memory partial routing are not a saved-revision guarantee. No explicit save was issued during route. The disposable PCB disk changed with migration and additional history/project records; cold read had 148 tracks rather than 170. Existing observed 98 tracks, 33 components and vias were preserved, but 22 new IDs were missing and all 50 shared new IDs had coordinate differences not explained by endpoint reversal. Geometry equivalence and durable completion remain blocked (#1126); do not blindly retry, and no fabrication approval.
+- Prior 1.18.0 native component placement/refusal, netlist, multi-window/reload, private Ground cold restore and earlier PCB lifecycle/import/STEP/local creation are historical evidence, not fresh observations on b9228cf. V3 activation, general component/marker reconstruction, Cloud owner isolation, server-side BOM file delivery and unrestricted persistence remain outside this exact validation.
+- All original files unchanged. Five in-memory drawing test files unchanged; separate text persistence output intentionally changed and was independently reopened twice. Route inner exit 0 versus outer exit 1 (disposable disk hash mismatch), cold route inner 7/outer 1. Do not interpret those wrappers as pass. Text cold inner and outer exit 0. No personal design mutation or production Cloud change.
+- Electron and Chromium versions were not independently measured. Baked/hot-swap state is established from the packaged non-hot-swap loader, matching live dispatcher and devMode=false.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-931816d-v118-native-local
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-24-931816d-v118-native-local`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                      |
+| Electron                                 | `not independently recorded`                                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this exact-candidate run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                      |
+| Architecture                             | `x86_64`                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                               |
+| Validation package version               | `1.18.0`                                                                                                |
+| Fix version represented by evidence      | `1.18.0`                                                                                                |
+| Compatibility-sensitive base commit      | `931816dd05badedbf1dccae5a8109c1932319ea7`                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                |
+| Installed extension package metadata     | `1.18.0`                                                                                                |
+| Live-validated extension package SHA-256 | `6ab561579e3d3da9edbea5afadeb1340c9ebc911a3c92edb4c35f07c5e61e649`                                      |
+| Live-validated extension package size    | `237561 bytes`                                                                                          |
+| Loader-reported version                  | `1.18.0`                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                 |
+| Method registry hash                     | `18f74759624edc90`                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                       |
+
+The installed extension package and loader both reported version `1.18.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                        | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                    | Evidence                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.18.0 native extension and local MCP handshake             | `live` | `passed`  | Official extension manager import, enabled/external interactions, actual local stdio MCP health ok; server and extension 1.18.0, 83 registered methods and no version/registry mismatch. Two identical package builds; dispatcher matched.                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Scoped transactional physical component placement                 | `live` | `passed`  | Exact local device/library verification and search, unchanged preview, confirmed one new physical part; applied transaction target matched independent native ID. Six previous native component/marker/frame rows and two wires unchanged.                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| General physical component rollback                               | `live` | `blocked` | Explicit rollback truthfully returned TRANSACTION_ROLLBACK_FAILED, complete=false, restored 0/failed 1. Created part remained in memory, unrelated inventory unchanged. No retry or save; original and disposable disk hashes unchanged.                                                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Focused project netlist export                                    | `live` | `passed`  | Correct PADS file 251 bytes, valid sections and one signal; unrelated project denied, no artifact, correct output and native identity preserved.                                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Two-window ownership and manual switching                         | `live` | `passed`  | Competing automatic connection refused; 8/8 native wire reads correct; manual projectless read denied PROJECT_INACTIVE; manual return correct.                                                                                                                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Target renderer reload and automatic reconnection                 | `live` | `passed`  | Exactly one verified native renderer target reloaded; automatic connection recovered with same project/page, 4/4 subsequent wire reads correct.                                                                                                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Confirmed text transaction rollback                               | `live` | `passed`  | Preview unchanged, one text created, explicit rollback complete=true, restored 1/failed 0; independent baseline two texts, two wires and six native rows matched.                                                                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Text creation and exact deletion through independent cold reopens | `live` | `passed`  | Distinct committed text created and save acknowledged, first full cold reopen confirmed marker; exact confirmed delete/save and second cold reopen restored baseline IDs/content. Save/delete report persistence unverified until independent readback.                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120701985) |
+| Documented private single-default-Ground rollback and cold reopen | `live` | `passed`  | Exact built CLI in isolated Linux namespace with existing legitimate read-only activation and bounded vendor library relay: rollbackComplete/coldReopenVerified/originalUnchanged true. Recorded CLI exit 0, independently verified new 520192-byte output; outer Ops wrapper exit 1, not represented as wrapper success. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-24-ubuntu-24-04-easyeda-4.1.105-v1.18.0-931816d-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1107#issuecomment-7120729807) |
+
+### Known limitations
+
+- Exact current native evidence covers the documented V4 Ubuntu local stdio MCP workflows and private Ground CLI only; not full API, Windows/macOS native compatibility, Cloud, fabrication, or unrestricted component/marker rollback.
+- General physical component rollback remains blocked; legacy batch/workflow ownership reconciliation has not been upgraded to the scoped placement proof. #1119 confines native part classification to verified standalone transactional placement.
+- The immediately preceding exact 1.18.0 candidate ee94f19065d89a51d9ac723da09fed884fa827dd exercised PCB lifecycle/read/STEP, import, autoroute and isolated local creation. Those historical results are not fresh observations on 931816d. The only intervening source changes are scoped schematic inventory/placement and tests plus changelog; no changed PCB/lifecycle/autoroute implementation. Prior import acknowledged with two track net names changed (electrical equivalence unverified); autoroute partial 13/17 with one DRC error; no manufacturing approval.
+- V3 clean-profile activation remains blocked; no general V3 native acceptance. Connected marker/physical component reconstruction, #1060/#1102, Cloud OAuth/owner isolation and production deployment (#850), BOM server-side file delivery and arbitrary design persistence are not established.
+- No personal design or production Cloud mutation. Native save ACK and delete readback are not themselves durable proof. Ground CLI inner exit 0 and independent output validation distinguished from outer wrapper exit 1.
+- Electron/Chromium versions were not independently measured in this exact run. Baked/hot-swap state is established from the verified packaged loader (hot-swap compiled out), matching live dispatcher and devMode=false; no inferred independent runtime measurement.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-20-f8f5a9f-v117-native-local
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-20-f8f5a9f-v117-native-local`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-43-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.3`                                                          |
+| Validation package version               | `1.17.0`                                                           |
+| Fix version represented by evidence      | `1.17.0`                                                           |
+| Compatibility-sensitive base commit      | `f8f5a9f432fad3ea8b69484cab26689a47ad192b`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.17.0`                                                           |
+| Live-validated extension package SHA-256 | `e4b22e900b077607b1c4a1ecd3b4ac1c2bce36fc3d9c7eb607a92ebfe8f401a0` |
+| Live-validated extension package size    | `237612 bytes`                                                     |
+| Loader-reported version                  | `1.17.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.17.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                            | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                               | Evidence                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.17.0 V4 native extension, bridge, and local MCP handshake     | `live` | `passed`  | Official V4 Extensions Manager installed the 237612-byte candidate .eext; native functions inventory reported enabled 1.17.0; matching built 1.17.0 server and extension communicated over OS-loopback WebSocket and MCP HTTP (2025-11-25) with health ok, 82 registered core tools.                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+| Focused native schematic read and explicit write confirmation         | `live` | `passed`  | Current project and P1 document identities matched independently. Real MCP component/net reads succeeded. confirmWrite:false rejected both text add and exact primitive delete; confirmWrite:true created one test marker on the selected disposable sheet.                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+| Confirmed native text creation persisted through full editor restart  | `live` | `passed`  | MCP save acknowledged native handling but truthfully reported persistence_verified=false; asynchronous file hash changed. Graceful full V4 shutdown and independent new native process opening the exact offline file returned exactly one matching test marker, one frame, zero wires.                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+| V4-gated single text deletion persisted through second full restart   | `live` | `passed`  | After independently re-finding the exact test-marker primitive ID, confirmed native delete returned success and persistence_verified=false, and read-back found no matching text. Following explicit MCP save, a second complete editor shutdown and independent cold reopen found zero markers, one frame, zero wires; no non-idempotent write was blindly retried. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+| Native populated schematic read, BOM generation, and client-saved CSV | `live` | `passed`  | Separate disposable offline demo copy opened with 58 component primitives and 34 wires; real focused MCP components reported 34 items, BOM generated 20 grouped entries. Inline MCP CSV export reported exported=true, 1998 bytes. Client wrote file and independent CSV parser read 20 data rows.                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+| Local MCP server-side BOM CSV file delivery                           | `live` | `blocked` | The same populated project returned exported=false, not_available=true, entry_count=20 for local delivery=file; no file existed at the allowed artifact destination. This path did NOT pass and requires a separate fix/live recheck.                                                                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-20-ubuntu-24-04-easyeda-4.1.105-v1.17.0-f8f5a9f-native-local-mcp.json) |
+
+### Known limitations
+
+- Exact-source native acceptance covers EasyEDA Pro 4.1.105 Ubuntu only, local/private-loopback MCP, two disposable offline .eprj2 fixtures and the documented operations. It does NOT establish full tool, board/PCB, Windows/macOS, .eprj3, or manufacturing readiness.
+- Cloud OAuth, native remote write approval, independent-owner isolation, permission revocation, interruption recovery, provider callback rotation, production Cloud deployment and complete user onboarding remain unverified in this run (#850).
+- Native MCP save and delete correctly expose persistence_verified=false; the observed add/delete durability was established only by two independent complete editor shutdowns and cold readbacks; do not silently promote native ACK into durable-save proof.
+- Local delivery=file BOM export returned exported=false/not_available=true with no file. Only inline delivery with explicit client-side saved CSV and independent parse passed; a reported isError=false was not mistaken for a successful file export.
+- An abandoned editor IPC Unix socket needed an independently verified unowned/connection-refused recovery to restart a terminated test editor; this was a test-environment recovery, not a production code fix or general vendor remedy.
+- No private desktop paths, device identity, sensitive project UUIDs, user credentials, vendor support messages, or production design mutations were persisted in this evidence.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-19-6067401-v161-cloud-release
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-19-6067401-v161-cloud-release`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                                      |
+| Electron                                 | `36.3.1`                                                                                                                |
+| Chromium                                 | `not independently recorded` (Exact Chromium runtime version not independently measured during this native QA session.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                                      |
+| Architecture                             | `x86_64`                                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                                               |
+| Validation package version               | `1.16.1`                                                                                                                |
+| Fix version represented by evidence      | `1.16.1`                                                                                                                |
+| Compatibility-sensitive base commit      | `60674016e48e570b3fff196f600fc94e14e80614`                                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                |
+| Installed extension package metadata     | `1.16.1`                                                                                                                |
+| Live-validated extension package SHA-256 | `28eae04b658ed0ba2f2410d7f061ac131244967af646662fe219e3c0826a4f0b`                                                      |
+| Live-validated extension package size    | `237681 bytes`                                                                                                          |
+| Loader-reported version                  | `1.16.1`                                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                                 |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                       |
+
+The installed extension package and loader both reported version `1.16.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                           | Level  | Status   | Result                                                                                                                                                                                                                                         | Evidence                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live Cloud read and wrong-project denial on deployed current source  | `live` | `passed` | Authenticated real V4 Cloud schematic read and project list accepted the selected project; mismatched project IDs failed closed with PROJECT_INACTIVE for sheet metadata and components.                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7020179300), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-main-6067401-v1.16.1-cloud-acceptance.json) |
+| Scoped native approved text write persists through V4 cold reopen    | `live` | `passed` | Remote MCP add_text on disposable focused page required native approval and returned success; the added text was visible, saved to an integrity-checked SQLite project and remained visible after complete CLI session shutdown and reopening. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-main-6067401-v1.16.1-cloud-acceptance.json)                                                                                               |
+| v1.16.1 extension rebuild is bit-identical to live-tested V4 package | `live` | `passed` | Official candidate 709aa6a rebuild produced 237681-byte .eext with SHA-256 matching the previously installed/live-tested Bridge v1.16.1; the five other compatibility-sensitive source subtrees match deployed main.                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-main-6067401-v1.16.1-cloud-acceptance.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7018508621) |
+
+### Known limitations
+
+- The validated release-candidate package is 1.16.1, while the live deployed Cloud server executed version 1.16.0 at source 6067401. The only compatibility-sensitive delta to 1.16.1 is the release-managed extensionVersion literal; commit-bound release readiness must verify this exact exception. This is not a claim that 1.16.1 server was deployed.
+- After cold restart native file persistence passed, but remote Cloud connection returned SESSION_DISCONNECTED and manual Connect Cloud requested a one-time pairing code. Automatic Cloud reconnect was not accepted.
+- Direct independent-owner OAuth bearer isolation, long network/TTL recovery, provider callbacks/credential rotation, and complete new-user UX remain open in issue #850.
+- No native PCB copper-zone manufacture signoff, mass API coverage, user production project mutation, or supplier/purchase activity is claimed.
+
+## 4.1.105.0339a6cd on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-19-597d236-v116-native-local-write-delete
+
+Record ID: `easyeda-pro-4-1-105-ubuntu-24-04-x64-2026-11-19-597d236-v116-native-local-write-delete`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                                      |
+| Electron                                 | `not independently recorded`                                                                                            |
+| Chromium                                 | `not independently recorded` (Exact Chromium runtime version not independently measured during this native QA session.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                      |
+| Kernel                                   | `7.0.0-43-generic`                                                                                                      |
+| Architecture                             | `x86_64`                                                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                                                               |
+| Validation package version               | `1.16.0`                                                                                                                |
+| Fix version represented by evidence      | `1.16.0`                                                                                                                |
+| Compatibility-sensitive base commit      | `597d236ae887186b9a040399536e260e144f3a51`                                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                |
+| Installed extension package metadata     | `1.16.0`                                                                                                                |
+| Live-validated extension package SHA-256 | `59d86a797e97b7fe04dd227ebbd7a2ec2d281eb508f83b326e3a28c993245bc4`                                                      |
+| Live-validated extension package size    | `237464 bytes`                                                                                                          |
+| Loader-reported version                  | `1.16.0`                                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                                 |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                       |
+
+The installed extension package and loader both reported version `1.16.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                              | Level  | Status   | Result                                                                                                                                                                                                                                                                                                                                                                                                                                      | Evidence                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact-source local editor/extension/server bridge identity              | `live` | `passed` | Exact release candidate 597d236 was built; its 237464-byte extension matched the previously imported QA archive byte-for-byte. The live dispatcher reported dcb0ex9ed6x082f; EasyEDA Pro reported 4.1.105, the server and extension each 1.16.0, and registry/version mismatch checks were false. Only isolated loopback MCP was exercised.                                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-v1.16.0-597d236-v4-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060#issuecomment-7000129103) |
+| Focused disposable schematic inventory, page and project identity       | `live` | `passed` | New copied offline .eprj2, one schematic page and a native-focused project; base 1 text, 1 page-frame component, 0 wires. The local MCP component read correctly excluded the non-BOM page frame.                                                                                                                                                                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-v1.16.0-597d236-v4-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060#issuecomment-7000129103) |
+| Confirmed MCP text creation/save survives independent cold reopen       | `live` | `passed` | Missing confirmWrite was rejected. Explicit one-text MCP add and save returned a native ACK but persistence_verified=false; after a complete native editor shutdown, a new process reopened the same file and independently read exactly 1 unique test marker (2 total text objects), 1 frame, 0 wires.                                                                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-v1.16.0-597d236-v4-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060#issuecomment-7000129103) |
+| V4.1.105-only exact-ID MCP beta text deletion/save survives cold reopen | `live` | `passed` | Only the intended test marker was deleted using the version-gated scalar beta method with confirmWrite:true; native inventory showed 0 markers and intact 1 frame/0 wires. MCP save retained persistence_verified=false; after a full second shutdown and fresh-process cold reopen the marker stayed absent and file SHA matched the saved copy. Initial cold read raced page loading; subsequent read succeeded without another mutation. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-19-ubuntu-24-04-easyeda-4.1.105-v1.16.0-597d236-v4-native-local-mcp.json), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/1060#issuecomment-7000129103) |
+
+### Known limitations
+
+- Native text deletion is accepted ONLY for one exact ID on EasyEDA Pro 4.1.105 with focused disposable .eprj2 evidence; no broader EasyEDA version, mixed/batch delete, .eprj3 or production-project persistence guarantee.
+- EasyEDA Pro 3.2.209 beta text deletion previously failed cold persistence and continues to fail closed; raw SCH_PrimitiveText.delete and SCH_SourcePrimitiveText.remove via advanced API remain denied.
+- This live record covers local MCP over private OS loopback only. Public Cloud/remote relay backend 1.16.0, cross-account isolation, remote WRITE/export and production deployment were NOT exercised or accepted; #850 remains HOLD.
+- External desktop Windows/macOS actual editor runtimes, long-running arbitrary GUI sessions, electronics/ERC/DRC or manufacturing approval are NOT validated by this scenario.
+- Electron and Chromium exact runtime versions were not independently inspected; no values are inferred from upstream release pages. One fresh-process read raced native page readiness and was repeated read-only only after the page was available.
+- The native MCP save API intentionally returns persistence_verified=false; durability here is a test-specific independent complete shutdown/reopen observation, not a runtime-guaranteed save contract.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-15-304ef59-v1156-agpl-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-15-304ef59-v1156-agpl-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                                                 |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                                          |
+| Electron                                 | `36.3.1`                                                                                                                                                                    |
+| Chromium                                 | `136.0.7103.113` (Previously recorded vendor metadata for the installed EasyEDA Pro 3.2.209 build; Chromium version was not independently measured during this acceptance.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                                          |
+| Kernel                                   | `7.0.0-43-generic`                                                                                                                                                          |
+| Architecture                             | `x86_64`                                                                                                                                                                    |
+| Node.js used by validation server        | `24.22.3`                                                                                                                                                                   |
+| Validation package version               | `1.15.6`                                                                                                                                                                    |
+| Fix version represented by evidence      | `1.15.6`                                                                                                                                                                    |
+| Compatibility-sensitive base commit      | `304ef59138a0ce64897dd49ab8deea4aa76041df`                                                                                                                                  |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                                                    |
+| Installed extension package metadata     | `1.15.6`                                                                                                                                                                    |
+| Live-validated extension package SHA-256 | `231dcff358e41375e24c320db75f5f4dd5ebabb78ee3fcf0c6d1838c643692b0`                                                                                                          |
+| Live-validated extension package size    | `232013 bytes`                                                                                                                                                              |
+| Loader-reported version                  | `1.15.6`                                                                                                                                                                    |
+| Bridge contract                          | `1.0.0`                                                                                                                                                                     |
+| Dispatcher                               | `baked`                                                                                                                                                                     |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                                                                                                                          |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                                           |
+
+The installed extension package and loader both reported version `1.15.6` during this validation.
+
+### Capability evidence
+
+| Capability                                                       | Level  | Status   | Result                                                                                                                                                                                          | Evidence                                                                                                                                                                         |
+| ---------------------------------------------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install and enable exact AGPL-3.0-only v1.15.6 package           | `live` | `passed` | Native Extensions Manager displayed version 1.15.6, enabled, license AGPL-3.0-only; compiled package 232013 bytes matched SHA256, and the local MCP bridge connected.                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-15-ubuntu-24-04-easyeda-3.2.209-v1.15.6-304ef59-agpl-native-readonly.json) |
+| Real native PCB document identity and 33 component read          | `live` | `passed` | Exact candidate returned 33/33 PCB components with IDs and positions, document type 3, matching project-parent UUID, and no MCP error.                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-15-ubuntu-24-04-easyeda-3.2.209-v1.15.6-304ef59-agpl-native-readonly.json) |
+| Real native schematic P1 document identity and 34 component read | `live` | `passed` | Exact candidate returned 34/34 schematic components, document type 1, matching project-parent UUID, and no MCP error.                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-15-ubuntu-24-04-easyeda-3.2.209-v1.15.6-304ef59-agpl-native-readonly.json) |
+| Read-only disposable source and copy preserved                   | `live` | `passed` | Source and isolated copied Quick Start fixtures retained independently verified identical SHA256 before and after both MCP reads; no save, export, design write or production-project mutation. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-15-ubuntu-24-04-easyeda-3.2.209-v1.15.6-304ef59-agpl-native-readonly.json) |
+
+### Known limitations
+
+- Only real Local native read-only PCB/schematic acceptance is verified; native persisted delete/save (#1059/#1060) and Cloud WRITE/export remain unverified and blocked.
+- No external ChatGPT/Claude OAuth application, second real owner, or production Cloud server was accepted in this validation; PR #1057 remains Draft and #850 HOLD.
+- Tested Ubuntu 24.04.5 EasyEDA Pro 3.2.209 only; no Windows/macOS editor-runtime acceptance.
+- Results do not constitute electrical/ERC, DRC, supplier or fabrication approval.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-14-3c47d37-v1155-cloud-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-14-3c47d37-v1155-cloud-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                           |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                    |
+| Electron                                 | `36.3.1`                                                                                                                                              |
+| Chromium                                 | `136.0.7103.113` (Previously recorded metadata for identical installed vendor EasyEDA 3.2.209 build; not independently measured during this session.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                    |
+| Kernel                                   | `7.0.0-43-generic`                                                                                                                                    |
+| Architecture                             | `x86_64`                                                                                                                                              |
+| Node.js used by validation server        | `24.22.3`                                                                                                                                             |
+| Validation package version               | `1.15.5`                                                                                                                                              |
+| Fix version represented by evidence      | `1.15.5`                                                                                                                                              |
+| Compatibility-sensitive base commit      | `3c47d37619c469d7b97d2985794800a789853b0f`                                                                                                            |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                              |
+| Installed extension package metadata     | `1.15.5`                                                                                                                                              |
+| Live-validated extension package SHA-256 | `1df98a6a9e51845ac7f37cc30ef4432af9d92135e967ce41cd7e89e25fb0a3d0`                                                                                    |
+| Live-validated extension package size    | `233148 bytes`                                                                                                                                        |
+| Loader-reported version                  | `1.15.5`                                                                                                                                              |
+| Bridge contract                          | `1.0.0`                                                                                                                                               |
+| Dispatcher                               | `baked`                                                                                                                                               |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                                                                                                    |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                     |
+
+The installed extension package and loader both reported version `1.15.5` during this validation.
+
+### Capability evidence
+
+| Capability                                                          | Level  | Status   | Result                                                                                                                                                                                                                                            | Evidence                                                                  |
+| ------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Exact Cloud-merged feature candidate imports and pairs to local MCP | `live` | `passed` | Official EasyEDA Pro Extensions Manager imported the exact 233148-byte .eext, enabled it with isolated profile external interaction and after restart established a real local MCP loopback connection against exact merged candidate source.     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1057/files) |
+| Native PCB component read and correct project/document UUID         | `live` | `passed` | Real local MCP easyeda_pcb_components on disposable populated PCB returned 33/33 components, 33 IDs and 33 coordinates, valid project/document UUID parent match, native PCB document type 3, no error.                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1057/files) |
+| Native schematic reselect/read on same real project                 | `live` | `passed` | Real EasyEDA GUI switched from PCB to schematic. New real local MCP easyeda_schematic_components read returned 34/34 components and correct schematic document type 1, parent project UUID matched; no error.                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1057/files) |
+| Fixture integrity and isolated extension rollback                   | `live` | `passed` | Original and disposable copied project SHA-256 values matched before and after both reads with zero design writes, saves or exports. Reimported original 1.15.4 extension and visually confirmed manager v1.15.4 enabled; isolated editor closed. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1057/files) |
+
+### Known limitations
+
+- THIS IS ONLY THE DRAFT CLOUD FEATURE BRANCH BINARY. Although its manifest says 1.15.5, it is a distinct 233148-byte preview extension, NOT the published stable 1.15.5 artifact (230597 bytes). The published release must not be reidentified or overwritten.
+- Only Local MCP bridge native read-only evidence was obtained against this merged feature source. Earlier verified Hosted OAuth WSS 33/33 read happened against previous Cloud PR source; the merged version has NOT undergone another genuine Hosted owner/second-owner or reconnect acceptance.
+- Tests ran only on isolated Ubuntu 24.04.5 EasyEDA Pro 3.2.209.8a704eab. No Windows/macOS editor runtime proof was collected here.
+- No live design write, save, export, production deployment, manufacturing qualification, electrical/ERC or fabrication sign-off.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-14-fca847d-v1155-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-14-fca847d-v1155-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                    |
+| Electron                                 | `36.3.1`                                                                                                                              |
+| Chromium                                 | `136.0.7103.113` (Prior recorded metadata on same installed vendor 3.2.209 build; not independently measured during this acceptance.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                    |
+| Kernel                                   | `7.0.0-43-generic`                                                                                                                    |
+| Architecture                             | `x86_64`                                                                                                                              |
+| Node.js used by validation server        | `24.22.3`                                                                                                                             |
+| Validation package version               | `1.15.5`                                                                                                                              |
+| Fix version represented by evidence      | `1.15.5`                                                                                                                              |
+| Compatibility-sensitive base commit      | `fca847d1ccdd02d372de05636da33dcd99d0bd9c`                                                                                            |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                              |
+| Installed extension package metadata     | `1.15.5`                                                                                                                              |
+| Live-validated extension package SHA-256 | `4b41c65395bfe3d0eb704605b0c5f956db5cb9b074a5d88f70312fc3c40780a8`                                                                    |
+| Live-validated extension package size    | `230597 bytes`                                                                                                                        |
+| Loader-reported version                  | `1.15.5`                                                                                                                              |
+| Bridge contract                          | `1.0.0`                                                                                                                               |
+| Dispatcher                               | `baked`                                                                                                                               |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                                                                                    |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                     |
+
+The installed extension package and loader both reported version `1.15.5` during this validation.
+
+### Capability evidence
+
+| Capability                                                                     | Level  | Status   | Result                                                                                                                                                                                                                                    | Evidence                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact v1.15.5 candidate package imports, enables and connects to native server | `live` | `passed` | Official EasyEDA Pro 3.2.209 Extensions Manager confirmed 1.15.5 candidate installed and enabled, external interaction allowed solely in isolated profile; native loopback MCP connection established with exact candidate server source. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-14-ubuntu-24-04-easyeda-3.2.209-v1.15.5-fca847d-native-readonly.json) |
+| Real native PCB read and project/document identity                             | `live` | `passed` | The real local MCP easyeda_pcb_components returned 33 of 33 components, 33 identifiers and 33 positions, correct native PCB document type 3 and parent project UUID; no mutation.                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-14-ubuntu-24-04-easyeda-3.2.209-v1.15.5-fca847d-native-readonly.json) |
+| Real native schematic read and changed document identity                       | `live` | `passed` | The real local MCP easyeda_schematic_components returned 34 of 34 components, parent project UUID matched and native document type 1; no mutation.                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-14-ubuntu-24-04-easyeda-3.2.209-v1.15.5-fca847d-native-readonly.json) |
+| Read-only disposable PCB/schematic fixture integrity and rollback              | `live` | `passed` | Original source fixture and isolated copy SHA256 unchanged after both native reads; previous 1.15.4 extension was reinstalled and visually confirmed in the isolated manager, editor closed, no save/export/write.                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-14-ubuntu-24-04-easyeda-3.2.209-v1.15.5-fca847d-native-readonly.json) |
+
+### Known limitations
+
+- Tested isolated Ubuntu 24.04.5 EasyEDA Pro 3.2.209 only; no actual Windows/macOS editor runtime assertions.
+- This is exact 1.15.5 candidate Local native read-only validation. It does not establish production Hosted multi-user isolation, real OAuth provider sign-in on this release branch or any native write/export.
+- No real design mutation, copper pour, electrical/ERC correctness or fabrication approval. Fixture reads are not a manufacturing sign-off.
+- The candidate .eext package was built locally from exact fca847d with pinned Node/pnpm; npm/GitHub Release/GHCR or registry publication was not performed.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-70aadfb-v1153-candidate-native-pair
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-70aadfb-v1153-candidate-native-pair`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.15.3`                                                           |
+| Fix version represented by evidence      | `1.15.3`                                                           |
+| Compatibility-sensitive base commit      | `70aadfb217c2950c9f717ae46b7f80e5ce5e331b`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.15.3`                                                           |
+| Live-validated extension package SHA-256 | `05410efef0c1998ad64e34c10733f6e58386323d210f1a75535b4d5d30d3e9a9` |
+| Live-validated extension package size    | `230597 bytes`                                                     |
+| Loader-reported version                  | `1.15.3`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.15.3` during this validation.
+
+### Capability evidence
+
+| Capability                                                          | Level  | Status   | Result                                                                                                                                                                                             | Evidence                                                                                                                                                                                           |
+| ------------------------------------------------------------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact v1.15.3 candidate bridge and native project identity          | `live` | `passed` | Real EasyEDA Pro 3.2.209 with installed candidate server/extension/loader 1.15.3, matching registry and built candidate package sha256; native disposable PCB identity before and after reads.     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.3-70aadfb-native-pair-coverage-release-candidate.json) |
+| Incomplete differential pair geometry remains UNKNOWN               | `live` | `passed` | 8 native parallel-gap samples from two synthetic non-differential net references; both paths ambiguous, sample_coverage_complete=false and spacing/impedance/skew UNKNOWN, no engineering signoff. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.3-70aadfb-native-pair-coverage-release-candidate.json) |
+| Bounded read-only PCB track and via inventory and fixture integrity | `live` | `passed` | Two native read getters completed without error; disposable source PCB archive SHA256 unchanged, zero mutation/save/export.                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.3-70aadfb-native-pair-coverage-release-candidate.json) |
+
+### Known limitations
+
+- One isolated licensed EasyEDA Pro 3.2.209 native Ubuntu 24.04.5 runtime was tested; no Windows/macOS editor runtime is asserted.
+- VCC/VO1 used as unrelated-net synthetic negative control; not a real verified differential-pair case or a positive signal integrity certificate.
+- Full PCB return path, supplier stackup, impedance and actual transmission-line physics remain UNKNOWN; no hardware manufacturing approval.
+- The exact v1.15.3 release candidate package was installed locally; npm, GHCR, MCP Registry and published GitHub Release verification are separate downstream workflows.
+- Linux CI port-collision test repair is test-only; no new production bridge/network/port semantics introduced.
+- No real design writes, copper fill changes, exports, orders or vendor contacts.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-e8d0c9d-v1152-release-candidate
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-e8d0c9d-v1152-release-candidate`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.15.2`                                                           |
+| Fix version represented by evidence      | `1.15.2`                                                           |
+| Compatibility-sensitive base commit      | `e8d0c9d7804f4261ede1a1dcb379370b48e9f1d6`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.15.2`                                                           |
+| Live-validated extension package SHA-256 | `398f69eeac7b2e6ccb804cabb027b14949e597ad33057618c52629bef930ffca` |
+| Live-validated extension package size    | `230597 bytes`                                                     |
+| Loader-reported version                  | `1.15.2`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.15.2` during this validation.
+
+### Capability evidence
+
+| Capability                                                           | Level  | Status   | Result                                                                                                                                                                             | Evidence                                                                                                                                                                                       |
+| -------------------------------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real EasyEDA Pro 3.2.209 and exact v1.15.2 candidate package         | `live` | `passed` | Installed candidate .eext 230597 bytes SHA256 398f69ee; server/extension/loader 1.15.2, registry f71f5e22 matched with zero mismatch. Release commit e8d0c9d source is exact.      | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.2-e8d0c9d-native-datasheet-release-candidate.json) |
+| Unverified datasheet findings never appear as green approval         | `live` | `passed` | Legacy semantic ERC true on 16 nets and 34 components; requested unverified exact-pin constraint UNKNOWN, passed=false, electrical_approval=false.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.2-e8d0c9d-native-datasheet-release-candidate.json) |
+| Real native wrong-net warning and foreign project refusal            | `live` | `passed` | Synthetic expected-net mismatch on native uniquely observed pin returned WARNING, passed=false and no approval. Foreign project returned not_available=true with no inferred nets. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.2-e8d0c9d-native-datasheet-release-candidate.json) |
+| Zero native design writes with byte-identical disposable PCB archive | `live` | `passed` | Disposable .eprj2 SHA256 unchanged, and tool bridge only accepted read methods; no saves, exports or design mutation.                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.2-e8d0c9d-native-datasheet-release-candidate.json) |
+
+### Known limitations
+
+- Tested one isolated licensed EasyEDA Pro 3.2.209 Ubuntu 24.04.5 runtime; Windows/macOS editor runtime is not claimed.
+- User-declared manufacturer, package, pin supply limit and wrong-net expectation were synthetic control data. They do not establish actual datasheet limits, measured voltage or electrical compliance.
+- Installed exact release candidate 1.15.2; publication/registry verification remains a separate post-merge workflow and is not part of this pre-release evidence.
+- The proprietary editor installed extension bytes are not independently exported; the official import package was SHA256-verified before install and runtime reports matching versions/registry.
+- Native copper apply, fabrication/electrical approval, supplier contact and paid ordering remain outside test scope.
+- Editor Electron/Chromium subversions were independently inspected earlier from the same installed EasyEDA 3.2.209 binary; current runtime 3.2.209 was reconfirmed.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-6dfb890-v1150-production-review
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-13-6dfb890-v1150-production-review`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.15.0`                                                           |
+| Fix version represented by evidence      | `1.15.0`                                                           |
+| Compatibility-sensitive base commit      | `6dfb890d0a96af6758535704e10df49e5d718fcb`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.15.0`                                                           |
+| Live-validated extension package SHA-256 | `88c16934a49ab702220e9b078627b86dd213e0b12036be83ebd7da7209e43f67` |
+| Live-validated extension package size    | `230597 bytes`                                                     |
+| Loader-reported version                  | `1.15.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.15.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                        | Level  | Status   | Result                                                                                                                                                                                                                                                                                       | Evidence                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact main source with installed reproducible v1.15.0 bridge and release identity | `live` | `passed` | Actual EasyEDA Pro 3.2.209 with server+extension+loader v1.15.0, official dispatcher da149xf0e4x83a8, published package hash and 230597 bytes, non-mutating project inventory and no version/registry drift. The release 1.15.1 version-only candidate has not been installed in the editor. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.0-6dfb890-native-release-source-acceptance.json) |
+| Bounded native production review on the correct PCB and foreign-project rejection | `live` | `passed` | Four read-only source-bound board calls returned 112.014 mm board width and synthetic-only threshold WARNING. Actual drill/tooling unverified UNKNOWN. Foreign project refused before native summary reads, with no measurements leaked. Fabrication approval remained false.                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.0-6dfb890-native-release-source-acceptance.json) |
+| Non-PCB focused schematic fails closed                                            | `live` | `passed` | The official DMT_Pcb.getCurrentPcbInfo returned no selected PCB when the schematic was focused; production review refused with unavailable, zero board reads, no manufactured dimensions or factory approval.                                                                                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.0-6dfb890-native-release-source-acceptance.json) |
+| Disposable project integrity and native write boundary                            | `live` | `passed` | Same source file and independent pre-test backup SHA-256 before and after. Zero PCB writes, saves, exports, orders, supplier contacts or production copper apply.                                                                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-13-ubuntu-24-04-easyeda-3.2.209-v1.15.0-6dfb890-native-release-source-acceptance.json) |
+
+### Known limitations
+
+- Only the modified source-bound PCB manufacturing review and core bridge handshake/project identity paths were exercised in this new exact-main smoke; previously recorded project lifecycle validation remains historical, not represented as re-run on this source.
+- A synthetic manufacturer maximum-width threshold tests warning behavior, not a supplier-certified manufacturing process window.
+- Native drill, copper/trace space, soldermask, assembly geometry, BOM/MPN compatibility, testpoint access and actual fab capability remain UNKNOWN without independent complete evidence.
+- The stable 1.15.1 version-only promotion is not itself an installed editor package; its eligibility requires the executable release compatibility and strict version-change-only checks.
+- No native design mutations, copper fills, saves, manufacturing orders, supplier communications or electric/fabrication signoff took place.
+- The editor profile is isolated and licensed, and the native test source fixture was backed up; private project IDs and local absolute paths are intentionally not recorded.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-12-fa44b76-v1150-project-lifecycle
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-12-fa44b76-v1150-project-lifecycle`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.15.0`                                                           |
+| Fix version represented by evidence      | `1.15.0`                                                           |
+| Compatibility-sensitive base commit      | `fa44b76e7e4f795d56fce0f4671d476388fe0485`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.15.0`                                                           |
+| Live-validated extension package SHA-256 | `88c16934a49ab702220e9b078627b86dd213e0b12036be83ebd7da7209e43f67` |
+| Live-validated extension package size    | `230597 bytes`                                                     |
+| Loader-reported version                  | `1.15.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `f71f5e22b7fec5db`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.15.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                              | Level  | Status    | Result                                                                                                                                                                                                                          | Evidence                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Native v1.15.0 extension install, full restart and exact source identity                | `live` | `passed`  | Real Extension Manager import of 230597-byte package; 1.15.0 server/extension/loader versions match, native dispatcher da149xf0e4x83a8 and method registry f71f5e22b7fec5db, no version or registry mismatch.                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.15.0-fa44b76-native-project-lifecycle.json) |
+| Native project listing, safe open and guarded save/close                                | `live` | `passed`  | Eight projects in two team scopes; exact UUID open and native document tree readback; unsafe switch and default dirty-state close refused; unconfirmed discard refused; confirmed native PCB save/close succeeded exactly once. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.15.0-fa44b76-native-project-lifecycle.json) |
+| Real editor cold reopen preserves original L-shaped PCB                                 | `live` | `passed`  | Editor completely stopped and restarted. Same exact candidate extension and same backed-up disposable PCB reopened; GUI showed original L outline; stored project SHA256 remained identical to independently verified backup.   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.15.0-fa44b76-native-project-lifecycle.json) |
+| Zone preflight observes source-matched native readiness without permitting copper apply | `live` | `limited` | Real focused L-board and runtime 3.2.209 verified; missing GND net and board/copper topology evidence reported explicit blockers, readiness false and public apply disabled; zero native copper writes.                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.15.0-fa44b76-native-project-lifecycle.json) |
+
+### Known limitations
+
+- This is one Ubuntu 24.04.5 x86_64 EasyEDA Pro 3.2.209 isolated disposable L-board session; real native Windows/macOS editor acceptance is not independently proven.
+- The source-built package SHA256/size, installed Extension Manager version, cold restart, native handshake and dispatcher match; bytewise readback of the editor internal installed archive is not independently available.
+- Real project lifecycle tests cover team listing, confirmed project open, unsafe switch/close refusal, one explicit PCB save/close and cold reopen. This does not certify all methods, arbitrary project mutation, or schematic write rollback.
+- The native editor does not supply a trustworthy unsaved-document dirty field. Default close and project switch remain fail-closed; confirmed discard was not performed in this candidate release smoke.
+- The source-matched GND preview on the L-board correctly failed net lookup and board/copper topology readiness. Public PCB zone apply remains OFF, readyToApply=false, full native copper write/rollback/DRC/remote user acceptance is OPEN in #480.
+- No production project change, cloud or manufacturing export, PCB copper mutation, supplier/vendor communication, physical electronics compliance claim or paid service occurred.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-12-38fff04-v1140-native-zone-rollback
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-12-38fff04-v1140-native-zone-rollback`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.14.0`                                                           |
+| Fix version represented by evidence      | `1.14.0`                                                           |
+| Compatibility-sensitive base commit      | `38fff040d482b28a808a0381d018d59a95e3329e`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.14.0`                                                           |
+| Live-validated extension package SHA-256 | `9ba4af40ecc33915e09626af221cb6a635cc46083daddc55690975a72c27940b` |
+| Live-validated extension package size    | `224335 bytes`                                                     |
+| Loader-reported version                  | `1.14.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `76974ff017e0ebba`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.14.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                                                       | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                          | Evidence                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------- | ------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact release candidate imported, cold-restarted and runtime identity matched                                    | `live` | `passed`  | Exact v1.14.0 release-head package was installed in a real isolated EasyEDA Pro 3.2.209 editor and restarted; the Bridge reported matching version, build dc924x26cax15ba and 77 methods without registry mismatch.                                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.14.0-38fff04-native-zone-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+| One guarded real bottom-layer native Pour produced source-linked filled Poured across a full editor cold restart | `live` | `passed`  | One owner-approved isolated Z480 candidate used a real exclusive OS host lease and project-derived v2 native pending marker before native create. After one native rebuild and save, independent source and filled-copper association persisted through a full EasyEDA process restart. This is private test-candidate evidence, not public MCP apply approval. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.14.0-38fff04-native-zone-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+| Exact-id native rollback, second cold restart and original persisted project restoration verified                | `live` | `passed`  | The new test source alone was deleted and saved. Original one Pour/one Poured with 74 fill elements was independently verified after a second full process restart; disposable SQLite project was restored byte-identically from its pretest backup. Durable marker was removed and orphan host lease released only after independent checks.                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.14.0-38fff04-native-zone-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+| Public write authorization, PCB topology/DRC and manufacturing safety remain outside tested scope                | `live` | `limited` | Public native zone apply is OFF; actual end-user MCP preview/confirmWrite/remote approval and board keepout/topology/DRC signoff are NOT accepted. These remain issue #480 work, not release or fabrication approval.                                                                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-12-ubuntu-24-04-easyeda-3.2.209-v1.14.0-38fff04-native-zone-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+
+### Known limitations
+
+- This was a single owner-approved isolated disposable Z480 PCB on Ubuntu; real Windows and macOS EasyEDA GUI behavior remains unverified.
+- The candidate native creation was executed from a private one-off test harness through local api.execute; public pcb.addZone apply remains disabled. Real MCP preview, confirmWrite, remote approval and user-facing workflow acceptance are still OPEN (#480).
+- Verified one on-board GND bottom-layer rectangle and one source-linked filled Poured; no broad shapes, priorities, all-net/layer variations, full board topology, keepouts, clearance, or DRC acceptance was performed. No electrical or fabrication approval is implied.
+- First setup attempt failed after one native source create due to a local test-harness redeclaration; its source was recovered, native state independently cold-reopened, original bytes restored and orphan host lease audited. This is test-harness failure evidence, not a product-success claim.
+- Second successful native create and filled-copper cold-reopen later encountered a transient CDP execution-context failure on rollback restart; the original inventory was subsequently independently observed, and recovery/marker/host release completed. No blind repeated create occurred under a pending fence.
+- Installed package identity was verified through official EasyEDA Extensions Manager import/restart, runtime version and dispatcher build ID; a byte-for-byte read-back of EasyEDA internal installed extension storage was not available. Reproducible candidate artifact SHA and size were measured locally.
+- This does not cover all 77 dispatcher capabilities, DRC/ERC electrical correctness, cloud/design publishing, manufacturing exports, or any production PCB mutation.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-09-c660492-v1130-schematic-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-09-c660492-v1130-schematic-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.13.0`                                                           |
+| Fix version represented by evidence      | `1.13.0`                                                           |
+| Compatibility-sensitive base commit      | `c660492c4e4d025c4e526c38446fd4fc0339de29`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.13.0`                                                           |
+| Live-validated extension package SHA-256 | `0f92b24d0c96785bb7d290531a557361e8a4e4fa3f065fd0c9d60d28b4ab2e82` |
+| Live-validated extension package size    | `210950 bytes`                                                     |
+| Loader-reported version                  | `1.13.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `d90e948009f55f20`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.13.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                                    | Level  | Status    | Result                                                                                                                                                                                                                                                                                                         | Evidence                                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact v1.13.0 release candidate imported, restarted, and native identity verified             | `live` | `passed`  | Official EasyEDA Pro 3.2.209 Half Offline Extension Manager installed the exact 210950-byte c660492 package, after full editor restart reported native bridge 1.13.0, 75 dispatcher methods, build dbb5dx5a9ex2c69 and method hash d90e948009f55f20, with no version mismatch.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-09-ubuntu-24-04-easyeda-3.2.209-v1.13.0-c660492-native-smoke-readonly.json) |
+| Native project-bound six-call read-only smoke with valid scope and failure guard              | `live` | `passed`  | Actual native project UUID matched focused schematic parent. Six read-only calls all passed: status, API inventory, schematic nets, components, BOM and ERC. The initial incorrect display-name projectId caused two safe refusal responses before retesting with actual native UUID. No native write or save. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-09-ubuntu-24-04-easyeda-3.2.209-v1.13.0-c660492-native-smoke-readonly.json) |
+| Real source-matched runtime smoke does not establish PCB electrical or connected move signoff | `live` | `limited` | No PCB copper/return current continuity or connected schematic move/rotation acceptance was carried out on c660492; these remain UNKNOWN and their issues OPEN. No personal design modifications, manufacturing export, or vendor contact.                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-09-ubuntu-24-04-easyeda-3.2.209-v1.13.0-c660492-native-smoke-readonly.json) |
+
+### Known limitations
+
+- Only 6 focused real read-only checks were run: system status, API inventory, schematic net/component lists, BOM and ERC. No full behavioral validation of all 75 dispatcher methods.
+- BOM generation and ERC commands returned structured non-error evidence, not an independent sign-off of device, datasheet, connectivity, power quality or DRC correctness.
+- #842 PCB copper/pour/via/pad electrical continuity and actual current-return path remain UNKNOWN; no electrical signoff or manufacturer-ready verdict.
+- #844 device-specific signed datasheet mapping and comprehensive ERC correctness remain OPEN.
+- #945 topology-preserving move/rotation of connected components remains unsupported and OPEN. No native mutation, save, design change or rollback exercised.
+- One Ubuntu 24.04.5 x64 EasyEDA Pro 3.2.209 desktop profile; no real EasyEDA Windows/macOS GUI acceptance. Installed package byte read-back from EasyEDA storage was not independently verified.
+- Source-matched c660492 (PR #964) runtime evidence does not automatically apply to future code changes in compatibility-sensitive paths. Required release CI and publish gates remain independent.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-d52ba9a-native-pad-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-d52ba9a-native-pad-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.11.2`                                                           |
+| Fix version represented by evidence      | `1.11.2`                                                           |
+| Compatibility-sensitive base commit      | `d52ba9acb80547396bd3ee9382e3697484203479`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.11.2`                                                           |
+| Live-validated extension package SHA-256 | `ba9588e0e28f75dc5a8d36143df89e66b43f68ec00d4433b3e93b29c29eda534` |
+| Live-validated extension package size    | `209408 bytes`                                                     |
+| Loader-reported version                  | `1.11.2`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `7afd52614d3d7d08`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.11.2` during this validation.
+
+### Capability evidence
+
+| Capability                                                                                | Level  | Status   | Result                                                                                                                                                                                                                                                                                                | Evidence                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current merged source reads an identity-matched isolated native EasyEDA PCB               | `live` | `passed` | Merged main source d52ba9a connected to actual EasyEDA Pro 3.2.209; v1.11.2 installed package and loader, matching method-registry hash and focus-verified disposable PCB; no mutations or saves.                                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-d52ba9a-native-842.json) |
+| Actual native route and component-owned pad-pair inspection via the registered MCP tool   | `live` | `passed` | Real native bounded PCB inventories 33 components, 98 tracks and zero vias. U3-8/C5-1 VCC and U3-4/C5-2 GND exact component-owned pad/net identities; pad-center straight-line distances 33.31 and 43.88 mm; contextual high-speed advisory-only 90-degree findings. Electrical loop remains UNKNOWN. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-d52ba9a-native-842.json) |
+| Missing copper-return evidence remains UNKNOWN and cannot produce an engineering sign-off | `live` | `passed` | The registered read-only geometry review returned explicit unknown reference-plane, copper-clearance and via-current evidence; engineering_sign_off was false in both general and high-speed modes.                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-d52ba9a-native-842.json) |
+
+### Known limitations
+
+- This is current-source read-only native component-pad/route acceptance, not a fresh complete live mutation/rollback, save, export, connection lifecycle or manufacturing workflow test. The running extension contains the unchanged baked dispatcher from the identical official v1.11.2 package.
+- The exact release candidate v1.12.0 changes only the managed literal extensionVersion; the current source under test and candidate differ only by this release-managed version field among compatibility-sensitive paths. The checker enforces this exception and no behavioral source drift.
+- The historical disposable Z480 PCB has an independent strict DRC Netlist Error / Import Changes due to D2-1 and R5-1 schematic/PCB mismatch; neither a DRC PASS nor circuit correctness is claimed.
+- Component-origin distance and pad-center distances do not prove actual copper routing, GND plane contact, return-current loop, decoupling performance, EMC, thermal/impedance or fabrication acceptability; these remain UNKNOWN.
+- Native desktop acceptance applies to Ubuntu 24.04.5 x86_64 EasyEDA Pro 3.2.209. Native GUI validation on Windows/macOS was not performed. The extension loader and active registry matched v1.11.2, but installed IndexedDB byte-level comparison was not performed.
+- No EasyEDA design write, save, repour, PCB manufacturer export, external vendor communication, purchase or shipping occurred.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-4223563-native-target-name
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-4223563-native-target-name`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.11.1`                                                           |
+| Fix version represented by evidence      | `1.11.1`                                                           |
+| Compatibility-sensitive base commit      | `4223563e6173b74eb85a678a9b928fa261b2d204`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.11.1`                                                           |
+| Live-validated extension package SHA-256 | `19612884f163a6c5542ce4a889ac9bed072d89d900f08f89519ef266fb614394` |
+| Live-validated extension package size    | `209408 bytes`                                                     |
+| Loader-reported version                  | `1.11.1`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `7afd52614d3d7d08`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.11.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                    | Level  | Status   | Result                                                                                                                                                                                                                                       | Evidence                                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #946 native mismatch error identifies the actual focused PCB by verified name | `live` | `passed` | Expected wrong PCB UUID fails with TARGET_DOCUMENT_MISMATCH naming the real focused PCB. Native selected-document getter lacks a name; the focused DMT_Pcb metadata name is cross-checked before reporting the error. No design mutation.    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-4223563-native-946.json) |
+| #946 nine native mutation dispatcher paths reject a wrong PCB UUID            | `live` | `passed` | Nine registered pcb.* and api.call write paths rejected wrong expected PCB UUID without mutation; component, track, via and text inventories stayed equal to baseline.                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-4223563-native-946.json) |
+| #946 correct-target native text write, read-back and rollback                 | `live` | `passed` | One disposable PCB silkscreen text primitive created and read back using the intended UUID; native delete restored the initial inventory. Both successful results echoed the correct target UUID, name and document type; no save or export. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-source-4223563-native-946.json) |
+
+### Known limitations
+
+- Native acceptance validates 9 registered PCB mutation dispatcher paths against a deliberately non-focused UUID, plus one correct-target temporary PCB text create/get/delete cycle on an isolated disposable board. Compound MCP tool schemas are protected by shared guard forwarding and unit tests; they are not each individually exercised as live native write workflows.
+- An actual pair of copied boards sharing primitive IDs was not created; the native negative-path tests deliberately use an unambiguous wrong UUID on one disposable PCB.
+- No PCB copper/via/zone creation, electrical or mechanical correctness, persisted save, export, manufacturing approval or vendor communication is claimed.
+- Only Ubuntu 24.04.5 x86_64 EasyEDA Pro 3.2.209 was tested; no native Windows/macOS desktop acceptance is claimed.
+- The source-bound build was imported into the isolated EasyEDA extension manager and verified by its active full-restart dispatcher build ID; an independent installed IndexedDB byte-diff was not performed in this run.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-a4576b9-exact-source-native-write-guards
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-08-a4576b9-exact-source-native-write-guards`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-42-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.22.1`                                                          |
+| Validation package version               | `1.11.0`                                                           |
+| Fix version represented by evidence      | `1.11.0`                                                           |
+| Compatibility-sensitive base commit      | `a4576b9765ceee890cfdcd0ca95d583dad855d97`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.11.0`                                                           |
+| Live-validated extension package SHA-256 | `4aa62d47af1bcd895b2209d090b569a616ae9648a0f1c30e9561bf33e48c794e` |
+| Live-validated extension package size    | `209412 bytes`                                                     |
+| Loader-reported version                  | `1.11.0`                                                           |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `7afd52614d3d7d08`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.11.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                    | Level  | Status   | Result                                                                                                                                                                                                                                          | Evidence                                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact-main package imported and active dispatcher validated                   | `live` | `passed` | Audited main source a4576b9, 209412-byte .eext SHA-256 4aa62d47...794e; imported through the real Extension Manager and fully restarted; active baked dispatcher d8285x8700xfc9b with matching registry.                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-main-a4576b9-native-945-946.json) |
+| #946 focused-document guard and temporary native PCB write/read-back/rollback | `live` | `passed` | Wrong expected PCB UUID refused with TARGET_DOCUMENT_MISMATCH and no write. Correct disposable PCB accepted one silkscreen text creation; native getter verified the object; deletion restored original primitive inventory. No save or export. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-main-a4576b9-native-945-946.json) |
+| #945 connected schematic component move fails closed                          | `live` | `passed` | A known wired schematic component with 34 wires was refused before mutation (CONNECTED_COMPONENT_MOVE_UNSAFE); component snapshot and wire IDs remained identical. This proves rejection only, NOT topology-preserving movement.                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-08-ubuntu-24-04-easyeda-3.2.209-main-a4576b9-native-945-946.json) |
+
+### Known limitations
+
+- Schematic #945 native acceptance validates rejection before mutation only; topology-preserving movement of wired components is NOT implemented or accepted.
+- PCB #946 live mutation coverage is one guarded, temporary, non-copper silkscreen text primitive on a disposable board, not comprehensive PCB copper/component/zone/trace mutation coverage.
+- The silkscreen create/delete was verified through native read-back and primitive inventory equality; the disposable design was deliberately NOT saved or exported. File persistence across editor restart was not checked.
+- The extension archive SHA-256/size was checked before import; an independent byte-for-byte extraction of the installed copy was not performed. Active dispatcher build was checked after normal full restart.
+- This run covers one Ubuntu x86_64 desktop with EasyEDA Pro 3.2.209 only, not the Windows/macOS native desktop applications.
+- No manufacturing readiness, ERC/DRC acceptance, supplier communication, personal design changes, or production hardware claims are made.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-07-v1-11-0-source-bound-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-07-v1-11-0-source-bound-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                            |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                     |
+| Electron                                 | `41.2.1`                                                                                                                               |
+| Chromium                                 | `146.0.7680.188` (Same-device previously documented reference; not independently measured from the vendor binary during this session.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                     |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                     |
+| Architecture                             | `x86_64`                                                                                                                               |
+| Node.js used by validation server        | `24.22.1`                                                                                                                              |
+| Validation package version               | `1.11.0`                                                                                                                               |
+| Fix version represented by evidence      | `1.11.0`                                                                                                                               |
+| Compatibility-sensitive base commit      | `25dbe64a132e3693d1a5fb5305a72ecbf5594b05`                                                                                             |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                               |
+| Installed extension package metadata     | `1.11.0`                                                                                                                               |
+| Live-validated extension package SHA-256 | `63ea620487691284feb069d059869d2a6181905a70d067e58c25be75e592c633`                                                                     |
+| Live-validated extension package size    | `205227 bytes`                                                                                                                         |
+| Loader-reported version                  | `1.11.0`                                                                                                                               |
+| Bridge contract                          | `1.0.0`                                                                                                                                |
+| Dispatcher                               | `baked`                                                                                                                                |
+| Method registry hash                     | `7afd52614d3d7d08`                                                                                                                     |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                      |
+
+The installed extension package and loader both reported version `1.11.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                    | Level  | Status    | Result                                                                                                                                                                                                                                                              | Evidence                                                                                                                                                                 |
+| ------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Source-built candidate imported with real desktop restart     | `live` | `passed`  | The exact PR #919 1.11.0 candidate .eext was 205227 bytes, SHA-256 63ea6204...633, loaded through the native Extension Manager; fully restarted, installed UI shows 1.11.0.                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Live local handshake, loader and baked dispatcher identity    | `live` | `passed`  | Editor 3.2.209; extension and loader 1.11.0, baked dispatcher dab37x9f6dxf191, 74 methods, hash 7afd52614d3d7d08; hot swap disabled; registry and version mismatch false.                                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Source-scoped real PCB collections on the disposable board    | `live` | `passed`  | Project/document/PCB UUID relationship verified; all 33 components and 98 tracks plus 0 vias and 4 fills returned; dimensions available, 57 layer catalogue entries; no user project accessed.                                                                      | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| No-focus and foreign-project requests fail closed             | `live` | `passed`  | Before a PCB was focused, listComponents/listTracks/getDimensions were rejected and zone preflight blocked; on a focused disposable PCB, intentionally foreign UUID requests were also rejected.                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Native viewport tenfold conversion and source MCP tool result | `live` | `passed`  | Observed tenfold native viewport unit offset; source easyeda_canvas_locate applied factor 10 and returned schema-valid verified document-unit center without PCB write.                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Native route and placement observation preserves unknowns     | `live` | `passed`  | Source read-only route tool consumed 98 tracks/0 vias and 33 component origins, produced three bounded route findings and one placement relationship; no native errors; overall UNKNOWN and engineering_sign_off false.                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Reviewed API getter and default compact results               | `live` | `passed`  | Source easyeda_api_read returned 33 PCB components without confirmWrite, 29075-byte default body and no __methods fields; includeMethods=true returned 55838 bytes and 33 method fields.                                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Test-only manufacturing profile blocks approval               | `live` | `passed`  | Clearly synthetic profile gave width WARNING, drill within-declared-limit still UNKNOWN, trace/space/testpoints/programming UNKNOWN; blocked true and manufacturing_approval false.                                                                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+| Limits of one real read-only desktop acceptance               | `live` | `limited` | Unverified >200 component pagination, nonrectangular board outlines, via/pad electrical continuity, DRC/ERC, writes, save/export and cross-OS native acceptance. **Boundary:** Unverified native behavior and manufacturer/electrical approval remain out of scope. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-07-ubuntu-24-04-easyeda-3.2.209-v1.11.0-release-919-readonly.json) |
+
+### Known limitations
+
+- Only one EasyEDA Pro Ubuntu 24.04.5 x86_64 desktop with one copied built-in Quick Start PCB was exercised; other desktop OS and versions are not native-validated here.
+- Exact candidate package hash/size were verified before import; the installed archive was not independently read back, although runtime extension/loader/baked dispatcher identity was verified after full application restart.
+- The fixture lacks vias, high-count >200 pagination and nonrectangular board outline, so these behaviors remain unaccepted; 57 layer catalogue entries are not copper layers.
+- Native reads were sequential rather than an atomic design snapshot; matching source identity across calls does not prove revision-level consistency.
+- The synthetic manufacturer profile has no authenticated fabrication process limits. Electrical/copper connectivity, IPC current/thermal, assembly/test access and manufacturing sign-off remain UNKNOWN/false.
+- No native DRC/ERC, schematic transaction, create/modify/delete, save/export, client-side native rollback, production project, supplier contact or board order occurred.
+- Full EasyEDA build suffix and Electron/Chromium values are inherited reference values, not independently measured in this test. GUI/bridge independently identify EasyEDA 3.2.209.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-06-v1-10-2-source-bound-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-06-v1-10-2-source-bound-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                                    |
+| Electron                                 | `41.2.1`                                                                                                                                                              |
+| Chromium                                 | `146.0.7680.188` (Upstream/reference Chromium version inherited from same-device documented runtime; not independently measured from current vendor-fork executable.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                                    |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                                                    |
+| Architecture                             | `x86_64`                                                                                                                                                              |
+| Node.js used by validation server        | `24.22.1`                                                                                                                                                             |
+| Validation package version               | `1.10.2`                                                                                                                                                              |
+| Fix version represented by evidence      | `1.10.2`                                                                                                                                                              |
+| Compatibility-sensitive base commit      | `eccb6730fdb6b317124a71608ca3635c49a5bf40`                                                                                                                            |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                                              |
+| Installed extension package metadata     | `1.10.2`                                                                                                                                                              |
+| Live-validated extension package SHA-256 | `26dbb7b60213fa2e93231c546761b61f3333f6a1018aec0c53320cf4732da05c`                                                                                                    |
+| Live-validated extension package size    | `200991 bytes`                                                                                                                                                        |
+| Loader-reported version                  | `1.10.2`                                                                                                                                                              |
+| Bridge contract                          | `1.0.0`                                                                                                                                                               |
+| Dispatcher                               | `baked`                                                                                                                                                               |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                                                    |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                                     |
+
+The installed extension package and loader both reported version `1.10.2` during this validation.
+
+### Capability evidence
+
+| Capability                                                         | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Evidence                                                                                   |
+| ------------------------------------------------------------------ | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Exact source candidate imported and native desktop fully restarted | `live` | `passed`  | Exact PR #915 candidate 200991-byte .eext (SHA-256 26dbb7b60213fa2e93231c546761b61f3333f6a1018aec0c53320cf4732da05c) imported using native Extension Manager; Installed displays v1.10.2 and enabled. Full EasyEDA Pro desktop restart performed.                                                                                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/915#issuecomment-6680121243) |
+| Native runtime handshake, loader and baked dispatcher identity     | `live` | `passed`  | After full native editor restart, exact-source BridgeManager over loopback reported EasyEDA Pro 3.2.209, extension 1.10.2, registry hash eee1634ec2fdb076. Independent system.loaderStatus returned loaderVersion 1.10.2, activeDispatcher baked, dispatcher build d8b95xcc1ex0488, 73 methods and hotSwapEnabled=false.                                                                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/915#issuecomment-6680121243) |
+| Exact-project scoped native PCB source reads and repeated evidence | `live` | `passed`  | Focused owner-controlled disposable PCB project and PCB document UUID-parent identity matched; two repeated native calls to listComponents/tracks/vias/fills/regions and listLayers/getStackup/getDimensions were stable: 1 component, 0 tracks/vias/fills/regions, 27 layers; physical stackup not available, board outline false. No design mutation requested.                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/915#issuecomment-6680121243) |
+| Foreign project UUID rejected by native PCB reader                 | `live` | `passed`  | An intentionally foreign project UUID passed to pcb.listComponents was rejected with current-project-uuid-mismatch; no foreign project records returned. Native UUIDs withheld from the published evidence.                                                                                                                                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/915#issuecomment-6680121243) |
+| Unverified physical, write-path and schematic acceptance           | `live` | `limited` | Test fixture is sparse and cannot validate trace paths, differential skew, reference-plane return continuity, native copper-zone writes, DRC/ERC, schematic readback, current/thermal, stackup or fabrication. All such engineering conclusions remain UNKNOWN, engineering_sign_off=false. **Boundary:** No design write/save/export/production sign-off, no independently recovered installed-archive digest, no physical return-plane/PCB route acceptance. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/915#issuecomment-6680121243) |
+
+### Known limitations
+
+- Only the native Ubuntu 24.04.5 x86_64 EasyEDA Pro 3.2.209 runtime was exercised; CI package validation on Windows/macOS is not equivalent native acceptance.
+- The exact candidate .eext source build SHA-256 and size were verified before import; native Extension Manager and runtime loader version/dispatcher build match, but the installed archive could not be independently read back byte-for-byte.
+- The disposable board has no track, via, copper pour, reference-plane/return path, physical stackup or usable board outline; no electrical, thermal, differential-pair skew or manufacturing claims can be derived.
+- No schematic-page acceptance, design create/modify/delete, project save/export, DRC/ERC, physical current loop, native copper-zone write or rollback-after-write was tested. The acceptance is strictly read-only.
+- The bridge method registry hash is sourced from the server handshake; no independent native method-list digest was measured.
+- The full EasyEDA Pro build suffix 8a704eab is inherited from earlier same-installation native evidence: the present GUI and bridge independently identify only 3.2.209. Electron 41.2.1 and Chromium 146.0.7680.188 are documented reference versions, not independently measured from the vendor-fork binary in this acceptance.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-06-v1-10-0-source-bound-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-06-v1-10-0-source-bound-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                       |
+| Electron                                 | `41.2.1`                                                                                                                                                 |
+| Chromium                                 | `146.0.7680.188` (Previously documented upstream Electron/Chromium versions, not independently measured from the vendor-fork binary in this acceptance.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                       |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                                       |
+| Architecture                             | `x86_64`                                                                                                                                                 |
+| Node.js used by validation server        | `24.22.1`                                                                                                                                                |
+| Validation package version               | `1.10.0`                                                                                                                                                 |
+| Fix version represented by evidence      | `1.10.0`                                                                                                                                                 |
+| Compatibility-sensitive base commit      | `fb9eb0ef2a316b808fd1b969ffd8ad5bd9b0f87d`                                                                                                               |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                                 |
+| Installed extension package metadata     | `1.10.0`                                                                                                                                                 |
+| Live-validated extension package SHA-256 | `97172fd5b5e035ad288acfbd89d53fa5c5d8f9e278bbb0f92c192c5efff1d970`                                                                                       |
+| Live-validated extension package size    | `200988 bytes`                                                                                                                                           |
+| Loader-reported version                  | `1.10.0`                                                                                                                                                 |
+| Bridge contract                          | `1.0.0`                                                                                                                                                  |
+| Dispatcher                               | `baked`                                                                                                                                                  |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                                       |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                        |
+
+The installed extension package and loader both reported version `1.10.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                   | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Evidence                                                                                   |
+| ---------------------------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Candidate package imported, enabled and loaded after native desktop relaunch | `live` | `passed`  | Exact 200988-byte, SHA-256-checked v1.10.0 package was imported using EasyEDA Pro Extension Manager and the native desktop application fully restarted. The installed extension was enabled, external interaction permitted, and loader-reported version was 1.10.0.                                                                                                                                                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+| Actual loaded dispatcher identity and server/extension version match         | `live` | `passed`  | The freshly rebuilt MCP server and native extension both reported 1.10.0, EasyEDA Pro 3.2.209; loaderStatus returned baked dispatcher build d8b95xcc1ex0488 identical to the reproducibly packaged candidate. Diagnostic method registry hash eee1634ec2fdb076, no runtime registry/version mismatch, 73 bridge capabilities; all 15 queried pcb.* methods available.                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+| Exact-project scoped native PCB reader acceptance                            | `live` | `passed`  | Native scoped PCB component/track/via/fill/region, layer/stackup/outline and geometry-review methods returned without transport errors on the focused disposable PCB: 1 component, 0 tracks/vias/fills/regions, 27 layers. Physical stackup and outline returned not_available; geometry review remained UNKNOWN with engineering_sign_off=false.                                                                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+| Exact-project focused schematic page, components, wires and nets             | `live` | `passed`  | On the same project focused P1 schematic, native page info, components, wires and nets returned matched project identity: 1 component, 0 wires, 0 nets. Components, wires and nets each reported two-attempt stable read consistency; page geometry stayed unavailable with an explicit warning.                                                                                                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+| Foreign-project native reader rejection without data leakage                 | `live` | `passed`  | A deliberately foreign project UUID supplied to the PCB component reader was denied with not_available=true, project identity mismatch and zero returned components. The correct project read still returned the expected single component.                                                                                                                                                                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+| Unexercised design mutation, actual copper and independent registry evidence | `live` | `limited` | No native create/modify/delete, project save/export, DRC/ERC, current/thermal, copper pour, manufacturing or transactional rollback was performed. The native fixture contains no tracks, vias or copper fills, so route/plane continuity cannot be asserted. Independent method-list hash self-test was skipped by the runtime. **Boundary:** Read-only native baseline does not validate any write path, full stackup/outline, actual copper-plane continuity, or production approval. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/894#issuecomment-6677125576) |
+
+### Known limitations
+
+- Only the Ubuntu 24.04.5 LTS x86_64 native EasyEDA Pro 3.2.209 runtime was live exercised. Windows and macOS native editors are covered by other CI packaging checks, not equivalent v1.10.0 live design smoke.
+- The local v1.10.0 artifact SHA-256/size were computed from the exact candidate package selected for native import. The live loader build ID matched the deterministic packaged dispatcher, but EasyEDA did not provide an independent byte-level SHA-256 readback of its installed extension archive.
+- The fixture is deliberately sparse: no tracks, vias, fills, regions, true copper pour, board outline or physical stackup; native route review remains UNKNOWN and engineering_sign_off=false. No electrical, thermal, fabrication or return-current assertion is supported.
+- Native design writes, project save/export, ERC/DRC, full create/modify/delete rollback, relay pairing, manufacturing handoff and irreversible operations were not exercised in this read-only acceptance.
+- A separately installed browser EasyEDA Pro 1.9.0 extension can compete for the local singleton bridge; it was temporarily isolated for native 1.10.0 acceptance and its Auto-Connect was restored afterward. No real PCB design was modified.
+- The registry-mismatch flag was false and the manager reported method registry hash eee1634ec2fdb076. The independent extension method-list hash was unavailable, so the self-test method_registry_match step was SKIPPED, not PASS.
+- The upstream reference Electron/Chromium versions in this record were not independently measured from the vendor-fork EasyEDA binary.
+- The full native 3.2.209.8a704eab build suffix is inherited from the verified same-device EasyEDA 1.8.1 desktop compatibility record; the current user interface independently displayed 3.2.209 but did not re-expose the eight-character suffix.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-04-v1-8-1-source-bound-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-04-v1-8-1-source-bound-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                                                                      |
+| Electron                                 | `41.2.1`                                                                                                                                                                                                |
+| Chromium                                 | `146.0.7680.188` (Electron 41.2.1 / Chromium 146.0.7680.188 are recorded upstream reference baselines for this EasyEDA 3.2.209 desktop build, not independently measured from the vendor-fork runtime.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                                                                      |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                                                                                      |
+| Architecture                             | `x86_64`                                                                                                                                                                                                |
+| Node.js used by validation server        | `24.18.0`                                                                                                                                                                                               |
+| Validation package version               | `1.8.1`                                                                                                                                                                                                 |
+| Fix version represented by evidence      | `1.8.1`                                                                                                                                                                                                 |
+| Compatibility-sensitive base commit      | `ff88d0c4ab3f27351e7b71a0d5d6a193309e654c`                                                                                                                                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                                                                                |
+| Installed extension package metadata     | `1.8.1`                                                                                                                                                                                                 |
+| Live-validated extension package SHA-256 | `a616f2801f49eb3a0b6936015bc016400dc20e10bd80d97df86cae21103f257f`                                                                                                                                      |
+| Live-validated extension package size    | `206178 bytes`                                                                                                                                                                                          |
+| Loader-reported version                  | `1.8.1`                                                                                                                                                                                                 |
+| Bridge contract                          | `1.0.0`                                                                                                                                                                                                 |
+| Dispatcher                               | `baked`                                                                                                                                                                                                 |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                                                                       |
+
+The installed extension package and loader both reported version `1.8.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                        | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                               | Evidence                                                               |
+| --------------------------------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Exact built package installed and loaded after full native-editor relaunch        | `live` | `passed`  | The 206178-byte SHA-256-verified local 1.8.1 package was imported via the native EasyEDA Pro Extension Manager. After fully exiting and relaunching only the native desktop editor, the active baked dispatcher was da093x898fxec2c (not the previous web-editor dispatcher), and the extension remained enabled with external interaction permitted.                                                                                                | [Issue #848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848) |
+| New dispatcher, native editor version, extension and registry provenance          | `live` | `passed`  | Live MCP status and system method probe repeatedly reported native EasyEDA editor 3.2.209, extension 1.8.1, baked dispatcher da093x898fxec2c, and method-registry hash eee1634ec2fdb076. Four successive reads retained the new source identity after isolation from a competing browser extension.                                                                                                                                                  | [Issue #848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848) |
+| Exact-project, repeated native PCB observations and honest engineering verdict    | `live` | `passed`  | Native built-in read-only project-info API verified the disposable project identity. Two repeated source-matched engineering reviews produced the same evidence hash: all four native board methods observed, six measured inputs, 1 PASS, 1 FAIL (missing board outline), 1 WARNING (missing detailed stackup), 21 UNKNOWN and 1 NOT_APPLICABLE; engineering_sign_off=false.                                                                        | [Issue #848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848) |
+| Wrong-focused-page and foreign-project rejection with restored PCB focus          | `live` | `passed`  | With schematic focused, all four PCB readers reported unavailable, 0 measured, 0 PASS/FAIL, 27 UNKNOWN and no signoff; an intentionally foreign project UUID was rejected. Restoring focus to the disposable PCB returned four observed reads with unchanged native source versions and expected FAIL/WARNING evidence.                                                                                                                              | [Issue #848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848) |
+| Read-only acceptance limitation: no candidate-specific native mutation or DRC/ERC | `live` | `limited` | DRC, ERC, POWER_TREE, design write/save/export and manufacturing-readiness evidence were not exercised. Native engineering review kept missing measurements UNKNOWN, and did not claim electrical correctness, production approval, transactional rollback or a fully validated write path. **Boundary:** Candidate-specific read-only scope cannot substitute for any additional write-path or native DRC/ERC acceptance needed for release claims. | [Issue #848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848) |
+
+### Known limitations
+
+- Only the EasyEDA Pro 3.2.209 desktop on Ubuntu 24.04.5 was live tested for this exact source; native EasyEDA on Windows/macOS was not tested.
+- The 1.8.1 source package and dispatcher were live verified; the later Release Please 1.9.0 managed version-literal promotion was not itself installed and must meet the strict sequential-version normalization gate.
+- Only bounded read-only project identity, four PCB native reads, focused schematic negative and source-bound engineering review were exercised. No candidate-specific design save, writes, exports, native DRC/ERC/POWER_TREE, full mutation/rollback or electrical/fabrication readiness is claimed.
+- The disposable PCB genuinely lacked a board outline (FAIL) and detailed physical layer stackup (WARNING). Neither was waived or fixed; engineering signoff remained false.
+- A separate older EasyEDA Web editor can replace the loopback listener's single client by automatically reconnecting. During isolated desktop verification its disposable test tab was temporarily disconnected with Auto-Connect OFF, then restored to Auto-Connect ON. Other browser tabs and user documents were not closed.
+- Electron and Chromium upstream reference versions are listed for matrix compatibility, but the actual vendor-fork embedded Electron/Chromium build was not independently measured.
+
+## 3.2.209 (Web editor) on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-web-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-8-1-native-readonly
+
+Record ID: `easyeda-pro-web-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-8-1-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209 (Web editor)`                                                                                                                    |
+| Electron                                 | `not applicable (Chrome Web)`                                                                                                             |
+| Chromium                                 | `156.0.0.0` (Chrome/156.0.0.0 measured from the logged-in browser user agent; embedded Chromium engine build not independently measured.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                        |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                        |
+| Architecture                             | `x86_64`                                                                                                                                  |
+| Node.js used by validation server        | `24.18.0`                                                                                                                                 |
+| Validation package version               | `1.8.1`                                                                                                                                   |
+| Fix version represented by evidence      | `1.8.1`                                                                                                                                   |
+| Compatibility-sensitive base commit      | `02138aba87a3553037d2de824fbbdf21671711d9`                                                                                                |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                  |
+| Installed extension package metadata     | `1.8.1`                                                                                                                                   |
+| Live-validated extension package SHA-256 | `ad65e543fe513f01d4676ed23d2a016571d95830c91d10648058998e70ea1eaa`                                                                        |
+| Live-validated extension package size    | `203834 bytes`                                                                                                                            |
+| Loader-reported version                  | `1.8.1`                                                                                                                                   |
+| Bridge contract                          | `1.0.0`                                                                                                                                   |
+| Dispatcher                               | `baked`                                                                                                                                   |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                        |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                         |
+
+The installed extension package and loader both reported version `1.8.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                             | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Evidence                                                          |
+| ---------------------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Exact v1.8.1 extension package import and live bridge identity         | `live` | `passed`  | Imported the exact-source 203834-byte v1.8.1 .eext through EasyEDA Pro Web Extensions Manager; verified Enabled and external interaction. The dedicated test tab was reloaded (full browser/editor process restart was not performed). Live handshake reported server/extension 1.8.1, bridge contract 1.0.0, method registry eee1634ec2fdb076, 73 native capabilities and 117 MCP tools; extension_version_mismatch=false and registry_mismatch=false. Baked dispatcher build ID d9e4fxc69fx5367 is from the exact imported package metadata. | [PR #832](https://github.com/oaslananka/easyeda-mcp-pro/pull/832) |
+| Native schematic nets, netlist validation, ERC and PADS netlist export | `live` | `passed`  | Focused P1.Schematic1 returned three nets (LED_ANODE, LED_GND, LED_5V), stable read consistency, zero floating pins and zero wires without netlist. Native ERC reported 0 errors and 3 warnings. PADS netlist export succeeded at 344 bytes; SHA-256 4790c5d8c67f7a4fac58f817d1a75b5808e682d733fe01ec81585a1c68116583.                                                                                                                                                                                                                         | [PR #832](https://github.com/oaslananka/easyeda-mcp-pro/pull/832) |
+| Native PCB dimensions, copper layer count and DRC                      | `live` | `passed`  | Focused PCB1 read returned 21.59 x 16.51 mm (356.4509 mm²), custom outline, zero mounting holes and two copper layers. Native EasyEDA DRC passed with zero errors and zero warnings. The vendor API returned copper-layer count only; physical stackup layers/material/thickness remain unavailable.                                                                                                                                                                                                                                           | [PR #832](https://github.com/oaslananka/easyeda-mcp-pro/pull/832) |
+| PCB constraint and production review with truthful unknown evidence    | `live` | `limited` | All 23 PCB rules executed. Result: 2 passed, 2 warning-level failed checks, 1 not applicable and 18 unknown; zero error-severity findings. Production review returned passed=false because board evidence is incomplete. Missing physical stackup and mounting holes were warnings; 18 other areas were explicitly UNKNOWN, not an approval or fabrication sign-off. **Boundary:** This owner E2E fixture does not expose all metadata needed for manufacturing/DFM claims. No production-readiness or fabrication approval is implied.        | [PR #832](https://github.com/oaslananka/easyeda-mcp-pro/pull/832) |
+| Native PCB Altium netlist and UTF-8 pick-and-place CSV exports         | `live` | `passed`  | Altium PCB netlist export succeeded at 3754 bytes, SHA-256 09a53e2f8243be2edf0e401dcd8a27272898405c3b5f8661614309cd68e19410. Pick-and-place CSV export succeeded at 656 bytes with UTF-8, one header and three component rows (LED1, R1, U1), SHA-256 92e5d652a0e9653f9d8ecf99664faf1af6f74d6dedc8038390d6caf2067ca74e.                                                                                                                                                                                                                        | [PR #832](https://github.com/oaslananka/easyeda-mcp-pro/pull/832) |
+
+### Known limitations
+
+- This validation used the logged-in EasyEDA Pro Web editor 3.2.209 on Ubuntu 24.04.5 through Chrome 156; native EasyEDA desktop Electron, Windows and macOS runtimes were not tested.
+- The Extension Manager import and enabled state were verified and the dedicated browser tab reloaded, but the full Chrome/editor process was not exited and restarted.
+- The owner-controlled private E2E project was inspected in read-only mode. No schematic/PCB mutations, save calls, routing edits or production orders were made; local export files were written only beneath the MCP artifact directory.
+- Physical PCB stackup thickness/material/copper weights are not returned by the current EasyEDA Web API; only two copper layers were confirmed.
+- The updated PCB constraint engine reported 18 UNKNOWN areas, two warning-level findings and one not-applicable rule. It correctly did not approve the board for production.
+- Native ERC reported three warnings; no waiver or suppression was applied.
+- Only schematic PADS netlist, PCB Altium netlist and pick-and-place CSV were exercised here; other export formats and every individual native method were not exhaustively tested.
+- The extension dispatcher build ID is read from the deterministic baked bundle metadata of the exact package; the normal full-profile MCP health tool exposes version and registry parity, not a separate dispatcher-build-ID field.
+
+## 3.2.209 (Web editor) on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-web-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-8-0-pcb
+
+Record ID: `easyeda-pro-web-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-8-0-pcb`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209 (Web editor)`                                                                                                                    |
+| Electron                                 | `not applicable (Chrome Web)`                                                                                                             |
+| Chromium                                 | `156.0.0.0` (Chrome/156.0.0.0 measured from the logged-in browser user agent; embedded Chromium engine build not independently measured.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                        |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                        |
+| Architecture                             | `x86_64`                                                                                                                                  |
+| Node.js used by validation server        | `24.22.1`                                                                                                                                 |
+| Validation package version               | `1.8.0`                                                                                                                                   |
+| Fix version represented by evidence      | `1.8.0`                                                                                                                                   |
+| Compatibility-sensitive base commit      | `3589d368201f3ab001ffe2dc501082af0b201cd5`                                                                                                |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                  |
+| Installed extension package metadata     | `1.8.0`                                                                                                                                   |
+| Live-validated extension package SHA-256 | `e1387611897c998284dfd2f71c4364913995e6bbbb4a78715a04ae301d4468a5`                                                                        |
+| Live-validated extension package size    | `203291 bytes`                                                                                                                            |
+| Loader-reported version                  | `1.8.0`                                                                                                                                   |
+| Bridge contract                          | `1.0.0`                                                                                                                                   |
+| Dispatcher                               | `baked`                                                                                                                                   |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                        |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                         |
+
+The installed extension package and loader both reported version `1.8.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                           | Level  | Status    | Result                                                                                                                                                                                                                                             | Evidence                                                                                                                             |
+| -------------------------------------------------------------------- | ------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact v1.8.0 package imported into EasyEDA Web 3.2.209               | `live` | `passed`  | Imported the 203291-byte exact-source v1.8.0 .eext through native Extensions Manager, accepted the vendor safety prompt, verified extension version/enabled/external interaction and restarted the Web editor tab.                                 | [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828)                                                                    |
+| Exact source/runtime version and native method-registry identity     | `live` | `passed`  | Source commit 3589d36, server/loader/extension v1.8.0, bridge contract v1.0.0, method registry hash eee1634ec2fdb076, 73 methods and baked dispatcher dbbfcxa6a0xcf67 matched; mismatch flags false.                                               | [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828)                                                                    |
+| Five native PCB read operations and wrong-project identity rejection | `live` | `passed`  | Verified exact disposable project and focused PCB documentType=3. pcb.listComponents/Fills/Regions/Tracks/Vias returned zero results on a blank PCB; each of those five refused a deliberately incorrect projectId with project identity mismatch. | [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828)                                                                    |
+| Native PCB text with omitted defaults, read-back and deletion        | `live` | `passed`  | The fixed default pcb.addText call (layer=3,x=2000,y=2000,text set, no font/size/width/alignment supplied) created one native string, matched read-back by ID and exact marker, then deleteComponent deleted it and native getAll returned zero.   | [PR #829](https://github.com/oaslananka/easyeda-mcp-pro/pull/829), [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828) |
+| Native top-copper track read-back and deletion                       | `live` | `passed`  | Created a temporary native PCB line on layer 1 with empty net, documented two-point coordinates and width=10; getAll matched the primitive ID and the exact cleanup deleted it; final line inventory zero.                                         | [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828)                                                                    |
+| Experimental Custom Remote mode entry-point                          | `live` | `limited` | New MCP Bridge menu displayed Local and Custom Remote choices; the remote URL prompt required wss://. No real remote WSS Gateway pairing, authenticated user session, approval cycle or end-to-end cloud access was tested.                        | [PR #827](https://github.com/oaslananka/easyeda-mcp-pro/pull/827), [PR #828](https://github.com/oaslananka/easyeda-mcp-pro/pull/828) |
+
+### Known limitations
+
+- This evidence is from authenticated Chrome Web on Ubuntu, not the separately installed EasyEDA native desktop or Windows/macOS native clients.
+- The exact Web roundtrip covers read, default PCB text create/read/delete, copper track create/read/delete and project guard; it does not validate every bridge method, project save, manufacturing output, or fabrication correctness.
+- Web native silkscreen line creation returned vendor invalid-parameter errors for both omitted and explicit lineWidth=10; zero primitives remained. No fallback or working silkscreen line support is claimed.
+- Custom Remote Relay remains Experimental: UI and insecure-ws rejection were exercised, but no real cross-device WSS endpoint, OAuth pairing, or remote write-approval operation was validated.
+- system.getStatus reported hasDMT=false despite successful documented DMT native project/document identity calls; that status field is not used as proof of missing PCB context.
+- Live editor mutations were applied only to an owner-controlled disposable PCB, then reversed with explicit native read-back; no user project or production design was modified.
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-7-0-native-readonly
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-02-v1-7-0-native-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                                                           |
+| Electron                                 | `41.2.1`                                                                                                                                                     |
+| Chromium                                 | `146.0.7680.188` (Electron 41.2.1 upstream reference baseline previously recorded for EasyEDA 3.2.209; not independently measured from vendor-fork runtime.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                                                                                           |
+| Kernel                                   | `7.0.0-42-generic`                                                                                                                                           |
+| Architecture                             | `x86_64`                                                                                                                                                     |
+| Node.js used by validation server        | `24.18.0`                                                                                                                                                    |
+| Validation package version               | `1.7.0`                                                                                                                                                      |
+| Fix version represented by evidence      | `1.7.0`                                                                                                                                                      |
+| Compatibility-sensitive base commit      | `5de5f875fbe8ef3289e6b6a408e9ee00a91b799f`                                                                                                                   |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                                                     |
+| Installed extension package metadata     | `1.7.0`                                                                                                                                                      |
+| Live-validated extension package SHA-256 | `92525e97ba934223993dc80b67ceb22227d707ac5d2575ac594653b85bcdb276`                                                                                           |
+| Live-validated extension package size    | `202319 bytes`                                                                                                                                               |
+| Loader-reported version                  | `1.7.0`                                                                                                                                                      |
+| Bridge contract                          | `1.0.0`                                                                                                                                                      |
+| Dispatcher                               | `baked`                                                                                                                                                      |
+| Method registry hash                     | `eee1634ec2fdb076`                                                                                                                                           |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                                                            |
+
+The installed extension package and loader both reported version `1.7.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                                       | Level  | Status   | Result                                                                                                                                                                                                                | Evidence                                                          |
+| -------------------------------------------------------------------------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Exact 1.7.0 extension imported via native Extension Manager and editor restarted | `live` | `passed` | Installed local exact-source 202319-byte 1.7.0 .eext via the native Extension Manager, confirmed Enabled and Allow interactive with external, then fully exited and relaunched the EasyEDA Pro editor.                | [PR #808](https://github.com/oaslananka/easyeda-mcp-pro/pull/808) |
+| Exact 1.7.0 runtime identity and method registry parity                          | `live` | `passed` | Exact-source 1.7.0 server, loader and extension versions aligned; method registry hash eee1634ec2fdb076 matched, mismatch flags false, 73 capabilities and baked dispatcher d507ax7a25x7507 from installed extension. | [PR #808](https://github.com/oaslananka/easyeda-mcp-pro/pull/808) |
+| Correct focused disposable PCB and five positive native data reads               | `live` | `passed` | DMT native project and focused PCB identity reads matched the pre-authorized disposable fixture (PCB documentType=3, parent linked); pcb.listComponents/Fills/Regions/Tracks/Vias all passed with counts 1/0/0/0/0.   | [PR #808](https://github.com/oaslananka/easyeda-mcp-pro/pull/808) |
+| Five focused PCB wrong-project identity denials                                  | `live` | `passed` | All five PCB read APIs refused an intentionally incorrect project UUID with native PCB project identity mismatch; no wrong-project data returned.                                                                     | [PR #808](https://github.com/oaslananka/easyeda-mcp-pro/pull/808) |
+
+### Known limitations
+
+- This candidate-specific acceptance was read-only. Earlier experimental export/batch tests used other source; no candidate-specific design mutation, native save, manufacturing sign-off or full transactional rollback is claimed.
+- Linux Ubuntu 24.04.5 / EasyEDA Pro 3.2.209 only; native Windows/macOS acceptance not performed.
+- Gemini CLI issue #791 not independently tested against a published 1.7.0 client.
+- Native PCB view orientation issue #470 and beta copper-zone creation issue #480 remain fail-closed, not claimed as supported.
+- Exact 1.7.0 package hash is a local deterministic build from the pinned candidate; GitHub release provenance and published assets require separate gated checks.
+
+## 3.2.209.8a704eab on Microsoft Windows 11 Pro (10.0.26300) (x64) — easyeda-pro-3-2-209-windows-11-x64-2026-10-28-v1-6-0-owner-readonly
+
+Record ID: `easyeda-pro-3-2-209-windows-11-x64-2026-10-28-v1-6-0-owner-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                     |
+| Electron                                 | `41.2.1`                                                                                                               |
+| Chromium                                 | `146.0.7680.188` (Upstream Electron 41.2.1 reference baseline, not independently measured in the EasyEDA vendor fork.) |
+| Operating system                         | Microsoft Windows 11 Pro (10.0.26300)                                                                                  |
+| Kernel                                   | `Windows NT 10.0.26300`                                                                                                |
+| Architecture                             | `x64`                                                                                                                  |
+| Node.js used by validation server        | `24.22.1`                                                                                                              |
+| Validation package version               | `1.6.0`                                                                                                                |
+| Fix version represented by evidence      | `1.6.0`                                                                                                                |
+| Compatibility-sensitive base commit      | `053303d7fea89774ab36c0ff65c5c6e0baffe474`                                                                             |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                               |
+| Installed extension package metadata     | `1.6.0`                                                                                                                |
+| Live-validated extension package SHA-256 | `c029ef169e0bbc8e51a5fd7b2d43f6dac12902d3bae3685b6dae57ff20ca2e99`                                                     |
+| Live-validated extension package size    | `203256 bytes`                                                                                                         |
+| Loader-reported version                  | `1.6.0`                                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                                |
+| Dispatcher                               | `baked`                                                                                                                |
+| Method registry hash                     | `2341626d16d93145`                                                                                                     |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                      |
+
+The installed extension package and loader both reported version `1.6.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                       | Level  | Status   | Result                                                                                                                                                                                                                                                                                                                             | Evidence                                                          |
+| ---------------------------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Exact-source v1.6.0 Extension Manager import and editor restart  | `live` | `passed` | Imported exact-source 203256-byte v1.6.0 .eext via native EasyEDA Pro Extension Manager, enabled external interaction, fully exited and restarted EasyEDA Pro 3.2.209.                                                                                                                                                             | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+| Runtime server, loader, extension and method-registry identity   | `live` | `passed` | 127.0.0.1:49620 real native handshake: server, loader and extension reported 1.6.0; 72 methods and method registry hash 2341626d16d93145; mismatch flags both false.                                                                                                                                                               | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+| Six live read-only system and schematic/BOM/ERC calls            | `live` | `passed` | 6/6 passed: system.getStatus, system.apiInventory, schematic.listNets, schematic.listComponents, bom.generate, design.erc. Native project UUID obtained from DMT_Project.getCurrentProjectInfo and focused P1 bound by DMT_SelectControl.getCurrentDocumentInfo. No write/save command.                                            | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+| Five read-only calls against populated disposable PCB            | `live` | `passed` | 5/5 passed with native verified focused PCB identity: pcb.listComponents 33, pcb.listFills 4, pcb.listRegions 0, pcb.listTracks 98, pcb.listVias 0.                                                                                                                                                                                | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+| Five incorrect project UUID denials                              | `live` | `passed` | 5/5 PCB list methods rejected wrong project UUID with native project identity mismatch; none returned wrong-project data.                                                                                                                                                                                                          | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+| Original v1.5.5 extension restored and source checkout preserved | `live` | `passed` | After v1.6.0 validation, imported exact official v1.5.5 rollback asset (SHA-256 1e7c2e0ff9ed5409839bbb852204c84bb0d8e2779b866b05c727be87a38d36e2), restarted native EasyEDA, saw v1.5.5 Enabled with original external interaction/menu/update settings. Editor and temporary local listeners closed, original Git checkout clean. | [PR #775](https://github.com/oaslananka/easyeda-mcp-pro/pull/775) |
+
+### Known limitations
+
+- This exact Windows 11 EasyEDA Pro 3.2.209 release candidate evidence is READ-ONLY. No native design write, native save/export, copper rebuild, or transactional write/rollback was attempted. #480 remains fail-closed.
+- No per-project archive or remote cloud-data before/after byte-level equality was measured. EasyEDA GUI launch/import may modify local application caches/database; no project-design save/write command was issued.
+- No independent Linux or macOS native EasyEDA Pro desktop acceptance was performed for 1.6.0.
+- Experimental Remote Relay/pairing, staged MCP Tasks production enablement, live mutation flows and upstream missing flip API (#470) were not tested or promoted.
+- Source identity is pinned to PR #775 synthetic merge commit 053303d7fea89774ab36c0ff65c5c6e0baffe474 and the captured compatibility-sensitive Git tree objects. Versioned release artifact attestation, SBOM/publication and protected CI remain separate release-manager gates.
+- Restoring v1.5.5 in Extension Manager is a native-application extension rollback, not proof of a transaction-level PCB data rollback.
+
+## 3.2.209.8a704eab on Microsoft Windows 11 Pro (10.0.26300) (x64) — easyeda-pro-3-2-209-windows-11-x64-2026-10-27-v1-5-5-owner-readonly
+
+Record ID: `easyeda-pro-3-2-209-windows-11-x64-2026-10-27-v1-5-5-owner-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                     |
+| Electron                                 | `41.2.1`                                                                                                               |
+| Chromium                                 | `146.0.7680.188` (Upstream Electron 41.2.1 reference baseline, not independently measured in the EasyEDA vendor fork.) |
+| Operating system                         | Microsoft Windows 11 Pro (10.0.26300)                                                                                  |
+| Kernel                                   | `Windows NT 10.0.26300`                                                                                                |
+| Architecture                             | `x64`                                                                                                                  |
+| Node.js used by validation server        | `24.22.1`                                                                                                              |
+| Validation package version               | `1.5.5`                                                                                                                |
+| Fix version represented by evidence      | `1.5.5`                                                                                                                |
+| Compatibility-sensitive base commit      | `d95e92b3ede3dbd2ccfb9e2faea783627abcf8f1`                                                                             |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                               |
+| Installed extension package metadata     | `1.5.5`                                                                                                                |
+| Live-validated extension package SHA-256 | `1e7c2e0ff9ed5409839bbb852204c84bb0d8e2779b866b05c727be87a38d36e2`                                                     |
+| Live-validated extension package size    | `203256 bytes`                                                                                                         |
+| Loader-reported version                  | `1.5.5`                                                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                                                |
+| Dispatcher                               | `baked`                                                                                                                |
+| Method registry hash                     | `2341626d16d93145`                                                                                                     |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                      |
+
+The installed extension package and loader both reported version `1.5.5` during this validation.
+
+### Capability evidence
+
+| Capability                                                | Level  | Status   | Result                                                                                                                                                                                                                                               | Evidence                                                          |
+| --------------------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Exact-source native import and full editor restart        | `live` | `passed` | Installed the exact #772 CI-produced 1.5.5 .eext via native Extension Manager, confirmed Enabled and Allow interactive with external, then fully exited and relaunched EasyEDA Pro 3.2.209.                                                          | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+| Server/loader/dispatcher version and method parity        | `live` | `passed` | Exact 1.5.5 npm candidate with Node 24.22.1 connected over 127.0.0.1:49621; server, loader and extension all reported 1.5.5, dispatcher build d3d10x0a00xb05a, method registry hash 2341626d16d93145, 72 capabilities and mismatch flags both false. | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+| Seven live system, schematic and BOM/ERC read-only checks | `live` | `passed` | 7/7 succeeded: system.getStatus, system.apiInventory, schematic.getSheetInfo, schematic.listNets, schematic.listComponents, bom.generate, design.erc against the focused disposable schematic P1. No design write requested.                         | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+| Five focused-project PCB read methods                     | `live` | `passed` | 5/5 succeeded: pcb.listComponents, pcb.listFills, pcb.listRegions, pcb.listTracks, pcb.listVias with the native verified project UUID and focused PCB1. Each returned zero objects in this empty PCB1 fixture.                                       | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+| Five native wrong-project UUID fail-closed refusals       | `live` | `passed` | 5/5 PCB read methods rejected intentionally wrong project UUID with the expected native focused PCB identity mismatch; no wrong-project data was returned.                                                                                           | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+| Deterministic candidate package identity                  | `live` | `passed` | GitHub Actions PR #772 artifact and independently rebuilt AMD2700X exact commit package matched SHA-256 1e7c2e0ff9ed5409839bbb852204c84bb0d8e2779b866b05c727be87a38d36e2, size 203256 bytes. Live Extension Manager import used that CI artifact.    | [PR #772](https://github.com/oaslananka/easyeda-mcp-pro/pull/772) |
+
+### Known limitations
+
+- Windows 11 EasyEDA Pro 3.2.209 only; no independent Linux or macOS native GUI acceptance was performed for 1.5.5.
+- This live acceptance is strictly read-only. No native design write/save, copper-zone rebuild, export, rollback after writes, or manufacturing verification was tested. Issue #480 remains fail-closed.
+- Focused PCB1 was empty: all five successful positive native PCB reads returned zero objects. Non-empty board counts and actual nonzero PCB-data results are not proven by this run.
+- No per-archive pre/post SHA-256 baseline was acquired. The test scripts issued read-only bridge operations only; persisted project-archive byte equality is not claimed.
+- The separate older 1.5.2 bridge owner was paused during acceptance; an isolated 1.5.5 owner bound 127.0.0.1:49621. After validation, the previous 1.5.3 extension was restored from its official SHA-verified GitHub Release asset and the old 1.5.2 owner was restarted on port 49620. This restores the pre-existing local version mismatch; no compatibility claim is made for that pairing.
+- Bridge system.getStatus reported hasDMT false while focused PCB read and native identity checks succeeded. No blanket assertion about all native API classes is made.
+- Source tree identity is from exact PR #772 head, not a published stable 1.5.5 tag; release promotion remains independently subject to required exact-head CI, security, packaging/provenance and publication gates.
+- Chromium 146.0.7680.188 is an upstream Electron 41.2.1 baseline, not a vendor-fork runtime measurement.
+- Project names, user account, native project UUID and local test paths are withheld from public evidence.
+
+## 3.2.209.8a704eab on Microsoft Windows 11 Pro (10.0.26300) (x64) — easyeda-pro-3-2-209-windows-11-x64-2026-10-24-v1-5-3-owner-readonly
+
+Record ID: `easyeda-pro-3-2-209-windows-11-x64-2026-10-24-v1-5-3-owner-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                                                       |
+| Electron                                 | `41.2.1`                                                                                                                 |
+| Chromium                                 | `146.0.7680.188` (Upstream Electron 41.2.1 reference baseline, not independently measured from the EasyEDA vendor fork.) |
+| Operating system                         | Microsoft Windows 11 Pro (10.0.26300)                                                                                    |
+| Kernel                                   | `Windows NT 10.0.26300`                                                                                                  |
+| Architecture                             | `x64`                                                                                                                    |
+| Node.js used by validation server        | `24.20.0`                                                                                                                |
+| Validation package version               | `1.5.3`                                                                                                                  |
+| Fix version represented by evidence      | `1.5.3`                                                                                                                  |
+| Compatibility-sensitive base commit      | `79eedb6654adf77d7c0853ef061ccd89824d6170`                                                                               |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                                 |
+| Installed extension package metadata     | `1.5.3`                                                                                                                  |
+| Live-validated extension package SHA-256 | `3ef1228c4a3ebb6cc7beadc3f96c8a2127797f800cbfa007b5e3c162dddca8ab`                                                       |
+| Live-validated extension package size    | `203258 bytes`                                                                                                           |
+| Loader-reported version                  | `1.5.3`                                                                                                                  |
+| Bridge contract                          | `1.0.0`                                                                                                                  |
+| Dispatcher                               | `baked`                                                                                                                  |
+| Method registry hash                     | `2341626d16d93145`                                                                                                       |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                                        |
+
+The installed extension package and loader both reported version `1.5.3` during this validation.
+
+### Capability evidence
+
+| Capability                                                                              | Level  | Status    | Result                                                                                                                                                                                                                                    | Evidence                                                          |
+| --------------------------------------------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Exact-source v1.5.3 native Extension Manager import, full editor restart, loader parity | `live` | `passed`  | EasyEDA Pro 3.2.209 native Extension Manager confirmed v1.5.3 Enabled and external interaction checked; full editor restart, v1.5.3 server/loader/extension and baked dispatcher build d3d10x0a00xb05a observed.                          | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+| Read-only native system/schematic/BOM/ERC acceptance                                    | `live` | `passed`  | Live smoke: system.getStatus, system.apiInventory, schematic.listNets, schematic.listComponents, bom.generate and design.erc passed (6/6) with disposable Schematic1 focused. No native writes.                                           | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+| Five PCB native UUID-verified list operations                                           | `live` | `passed`  | Native DMT_Project.getCurrentProjectInfo and DMT_SelectControl.getCurrentDocumentInfo agreed on focused PCB; components 33, fills 4, regions 0, tracks 98, vias 0.                                                                        | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+| Five wrong-project UUID fail-closed denials                                             | `live` | `passed`  | All five PCB list methods rejected an intentionally incorrect project UUID. No mismatched project data was returned and no write occurred.                                                                                                | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+| Controlled v1.5.3 owner restart and read-only project preservation                      | `live` | `passed`  | Restarted temporary v1.5.3 bridge owner; native editor reconnected. Correct UUID component count stayed 33, wrong UUID still denied, SQLite quick_check ok and two project archive SHA-256 values unchanged.                              | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+| Mismatched v1.5.3 extension versus v1.5.2 server guard                                  | `live` | `limited` | Prior to server upgrade the older v1.5.2 owner refused bom.generate due to extension version mismatch; full native writes were not attempted. **Boundary:** Guard observation was restricted to one method and no mutation was attempted. | [PR #748](https://github.com/oaslananka/easyeda-mcp-pro/pull/748) |
+
+### Known limitations
+
+- Windows 11 EasyEDA Pro 3.2.209 only; no independent Linux or macOS native GUI acceptance for v1.5.3.
+- Read-only native scenarios; no project save, PCB/schematic mutation, copper rebuild, export or rollback of a native write was exercised. #480 remains fail-closed.
+- No hosted relay/OAuth or production publish; package identity was built from the exact release PR source and publication remains subject to protected CI and release gates.
+- The older v1.5.2 local bridge owner was stopped after confirming only the native editor client; the test used an isolated temporary v1.5.3 owner and re-established native connection after a restart.
+- The bridge status reports contract 1.0.0, not package SemVer. Live loader and extension identity both report 1.5.3. Method registry mismatch flag was false; follower did not expose raw extension registry digest.
+- The editor is linked to a personal account; project names, login details, tokens, native project UUID and local paths are not recorded.
+- Chromium 146.0.7680.188 is the upstream Electron 41.2.1 baseline, not an independently measured EasyEDA vendor-fork runtime.
+
+## 3.2.209.8a704eab on Microsoft Windows 11 Pro (10.0.26300) (x64) — easyeda-pro-3-2-209-windows-11-x64-2026-10-23-v1-5-1-owner-readonly
+
+Record ID: `easyeda-pro-3-2-209-windows-11-x64-2026-10-23-v1-5-1-owner-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `41.2.1`                                                           |
+| Chromium                                 | `146.0.7680.188`                                                   |
+| Operating system                         | Microsoft Windows 11 Pro (10.0.26300)                              |
+| Kernel                                   | `Windows NT 10.0.26300`                                            |
+| Architecture                             | `x64`                                                              |
+| Node.js used by validation server        | `24.21.0`                                                          |
+| Validation package version               | `1.5.1`                                                            |
+| Fix version represented by evidence      | `1.5.1`                                                            |
+| Compatibility-sensitive base commit      | `ea22a31cc4eae2b949da2df3f96ba93522f35648`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.5.1`                                                            |
+| Live-validated extension package SHA-256 | `ee7d52b19661ebb9ee2b8104031f732a7639549ca720753bb64e8796f8845f9f` |
+| Live-validated extension package size    | `203256 bytes`                                                     |
+| Loader-reported version                  | `1.5.1`                                                            |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `2341626d16d93145`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.5.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                | Level  | Status    | Result                                                                                                                                                                                                                                                                                                     | Evidence                                                                                                                                                                                            |
+| ------------------------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact-source 1.5.1 native extension import, editor restart, owner connect | `live` | `passed`  | Extension Manager displayed 1.5.1; full EasyEDA process exit/relaunch activated 1.5.1 dispatcher. Exact-head owner bound port 49620, WebSocket reconnected; server, loader and extension versions 1.5.1, build d3d10x0a00xb05a and registry hash 2341626d16d93145 matched.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/aad77ed10c8a12dbb97d2097dbac4116479847e0/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.1-owner-readonly.json) |
+| Native current-project PCB list acceptance                                | `live` | `passed`  | Native project UUID matched focused document parent UUID; components=33, fills=4, regions=0, tracks=98, vias=0; bounded read-only calls.                                                                                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/aad77ed10c8a12dbb97d2097dbac4116479847e0/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.1-owner-readonly.json) |
+| Five wrong-project UUID denials                                           | `live` | `passed`  | All five PCB list methods refused fabricated project UUID; no unrelated project data returned.                                                                                                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/aad77ed10c8a12dbb97d2097dbac4116479847e0/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.1-owner-readonly.json) |
+| Controlled owner restart, reconnect and SQLite check                      | `live` | `passed`  | Restarted exact 1.5.1 listener, editor reconnected, native document identity and component positive/negative reads passed; SQLite quick_check ok.                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/aad77ed10c8a12dbb97d2097dbac4116479847e0/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.1-owner-readonly.json) |
+| Pre-upgrade 1.5.1 follower versus active 1.5.0 guard                      | `live` | `limited` | Before importing 1.5.1, candidate detected version-only mismatch, refused dynamic api.call, allowed five correct UUID reads and rejected five wrong UUID reads; zero writes. **Boundary:** No native write attempts were made; write guard also has 78/78 focused mocked bridge/relay regression coverage. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/aad77ed10c8a12dbb97d2097dbac4116479847e0/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.1-owner-readonly.json) |
+
+### Known limitations
+
+- Live Windows 11/EasyEDA 3.2.209 disposable-PCB-only acceptance; no independent macOS or Linux native GUI acceptance.
+- No PCB/schematic writes, project save/export, native copper rebuild/apply, design-file persistence or recovery test. #480 production copper apply remains fail-closed.
+- No hosted Remote Relay, OAuth, production publish or registry acceptance; GitHub CI and immutable release verification are independent gates.
+- Native Extension Manager import 1.5.1, full editor exit/relaunch, active dispatcher/loader parity and v1.5.1 owner restart were observed; hot swap was not used.
+- Vendor Electron 41.2.1 and EasyEDA Pro 3.2.209.8a704eab were identified locally. Chromium 146.0.7680.188 is upstream Electron reference, not verified vendor-fork runtime.
+- UUIDs and local files omitted; candidate source was exact PR #741 SHA. Source-built candidate has not been published to npm/GHCR. Previous 1.5.0 runtime and installed extension are backed up; final rollback is tracked separately.
+
+## 3.2.209.8a704eab on Microsoft Windows 11 Pro (10.0.26300) (x64) — easyeda-pro-3-2-209-windows-11-x64-2026-10-23-v1-5-0-owner-readonly
+
+Record ID: `easyeda-pro-3-2-209-windows-11-x64-2026-10-23-v1-5-0-owner-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                 |
+| Electron                                 | `41.2.1`                                                           |
+| Chromium                                 | `146.0.7680.188`                                                   |
+| Operating system                         | Microsoft Windows 11 Pro (10.0.26300)                              |
+| Kernel                                   | `Windows NT 10.0.26300`                                            |
+| Architecture                             | `x64`                                                              |
+| Node.js used by validation server        | `24.21.0`                                                          |
+| Validation package version               | `1.5.0`                                                            |
+| Fix version represented by evidence      | `1.5.0`                                                            |
+| Compatibility-sensitive base commit      | `c88c67a1582af92fb5e8ce8f74c609a0e5e3a93a`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.5.0`                                                            |
+| Live-validated extension package SHA-256 | `f6d15d2f01d9d759b52611fa6aeae494ed9231eb09bfc0a8038c7c52d86ff6bd` |
+| Live-validated extension package size    | `203256 bytes`                                                     |
+| Loader-reported version                  | `1.5.0`                                                            |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `2341626d16d93145`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.5.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                              | Level  | Status    | Result                                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------- | ------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real 1.5.0 local listener owner, extension handshake and server restart | `live` | `passed`  | Exact c88c67a server started on port 49620 as owner and matched the installed 1.5.0 extension build d3d10x0a00xb05a. Stopping/restarting the server restored a second real extension connection; the original 1.4.0 user server was restored afterward.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.0-owner-readonly.json), [Issue #727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727) |
+| Five scoped native PCB reads with correct project UUID                  | `live` | `passed`  | Focused native PCB document type 3 and its parent project UUID matched. Native components 33, fills 4, regions 0, tracks 98, vias 0; bounded sample limits 10, 10, 10, 10, 10. No design writes.                                                                                        | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.0-owner-readonly.json), [Issue #727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727) |
+| Five wrong-project UUID reads denied                                    | `live` | `passed`  | All five lists rejected a distinct fabricated project UUID. After server-owner restart the component list again passed both positive and negative identity checks.                                                                                                                      | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.0-owner-readonly.json), [Issue #727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727) |
+| Copper-zone preflight remains not ready to apply                        | `live` | `limited` | In a separate 1.5.0 follower attached to restored 1.4.0 owner, a synthetic invalid net yielded runtime 3.2.209 and readyToApply=false (three blockers). This cannot certify native copper writes. **Boundary:** Not part of the 1.5.0 owner session; no native pour mutation attempted. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-23-windows-11-easyeda-3.2.209-v1.5.0-owner-readonly.json), [Issue #727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727) |
+
+### Known limitations
+
+- Live acceptance covers local loopback MCP bridge on Windows 11 Pro and a previously designated disposable PCB only; it does not establish native EasyEDA compatibility on other desktop operating systems.
+- No design writes, project save/export/reopen, copper zone creation/rebuild/apply/rollback, manufacturing or file-hash persistence acceptance was executed. Production copper-zone apply remains fail-closed (#480).
+- No hosted Remote Relay, OAuth, approval, remote reconnect, registry publication, SBOM/provenance or deployed runtime acceptance was executed; current hosted CI must pass independently.
+- The 1.5.0 bridge owner was started, stopped and restarted with isolated application data; EasyEDA itself was not restarted in the owner lifecycle check. The extension import/editor-restart proof is independently documented under #727.
+- After the live owner test, the original 1.4.0 server was restored with its existing user data and reconnected to the 1.5.0 extension. Its version-drift warning is pre-existing.
+- The installed .eext hash and size are attributable to earlier exact-source artifact verification recorded in PR #719/#727. This owner-lifecycle run itself checked the active dispatcher build ID, not the installer bytes.
+- The native editor API reported 3.2.209; full 3.2.209.8a704eab came from the installed EasyEDA package manifest. Vendor Electron build v41.2.1-jlc-sa-win-x64.6 came from its installed version file. Chromium 146.0.7680.188 is the corresponding upstream Electron 41.2.1 release baseline, not independently measured from the vendor fork.
+- Native project/document UUIDs were validated but omitted from public evidence. The fixture's disposability was previously designated; this test did not independently hash or reopen its design file.
+
+## 3.2.206.715d940d on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-206-ubuntu-24-04-x64-2026-10-16-v1-3-0-metadata
+
+Record ID: `easyeda-pro-3-2-206-ubuntu-24-04-x64-2026-10-16-v1-3-0-metadata`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.206.715d940d`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-38-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.18.0`                                                          |
+| Validation package version               | `1.3.0`                                                            |
+| Fix version represented by evidence      | `1.3.0`                                                            |
+| Compatibility-sensitive base commit      | `79a32b243d663659594f9061917cc3b272d94057`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.3.0`                                                            |
+| Live-validated extension package SHA-256 | `ae4eee61b3edf588628b6f0a0acfb0c28deeb41e394fb6b44549765bde1d79db` |
+| Live-validated extension package size    | `194983 bytes`                                                     |
+| Loader-reported version                  | `1.3.0`                                                            |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `91daa8031e026f85`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.3.0` during this validation.
+
+### Capability evidence
+
+| Capability                                                            | Level  | Status   | Result                                                                                                                                                                                                                                                                                                                                                                                                                                           | Evidence                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.3.0 native import, version/registry-aligned connection and restart | `live` | `passed` | Native import on EasyEDA 3.2.206; full process restart; matching 1.3.0 extension/loader/bridge, 71 methods and registry hash 91daa8031e026f85.                                                                                                                                                                                                                                                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.3.0-metadata.json), [PR #711](https://github.com/oaslananka/easyeda-mcp-pro/pull/711) |
+| v1.3.0 schematic and PCB read-only smoke                              | `live` | `passed` | Six official schematic checks and four PCB reads passed on the public read-only example, without design writes.                                                                                                                                                                                                                                                                                                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.3.0-metadata.json), [PR #711](https://github.com/oaslananka/easyeda-mcp-pro/pull/711) |
+| v1.3.0 Personal Device metadata write and PNG reinsertion             | `live` | `passed` | Only a named disposable Personal Device was changed. Preview no-write; one acknowledged, verified metadata apply; 430-byte PNG SHA-256 identical; all exposed unrelated native fields preserved; values and bytes remained identical after full app restart; test Device deleted and native absence confirmed. **Boundary:** No symbol/footprint/model assets bound on this disposable Device; geometry and referenced files were not inspected. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.3.0-metadata.json), [PR #711](https://github.com/oaslananka/easyeda-mcp-pro/pull/711) |
+
+### Known limitations
+
+- Live validation took place on Ubuntu desktop, not Windows or macOS. Existing separate Windows evidence concerns a different source/package identity.
+- The disposable Device had no bound production symbol/footprint/model. Native preservation checks passed for the record fields exposed by EasyEDA; they do not certify geometry, referenced asset contents, or absent model fields.
+- The public example project was accessed read-only. No schematic or PCB design write, save/export/rollback or remote relay behavior was validated in this run.
+- Only one generated PNG thumbnail and one Personal Device metadata write were exercised. Other file formats, production libraries and non-reinsertion writes were not validated.
+- No publication or Docker startup smoke, npm provenance, SBOM or registry verification is claimed in this live record.
+
+## 3.2.206.715d940d on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-206-ubuntu-24-04-x64-2026-10-16-v1-2-1
+
+Record ID: `easyeda-pro-3-2-206-ubuntu-24-04-x64-2026-10-16-v1-2-1`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `3.2.206.715d940d`                                                 |
+| Electron                                 | `36.3.1`                                                           |
+| Chromium                                 | `136.0.7103.113`                                                   |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                 |
+| Kernel                                   | `7.0.0-38-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.18.0`                                                          |
+| Validation package version               | `1.2.1`                                                            |
+| Fix version represented by evidence      | `1.2.1`                                                            |
+| Compatibility-sensitive base commit      | `0896f183f6f92e94ad0470702b6cd1fe2e775566`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.2.1`                                                            |
+| Live-validated extension package SHA-256 | `77675bdc6fd0d59253d7fb2c4c82b974453a358e1caae6f838d9344d1be5bee7` |
+| Live-validated extension package size    | `183049 bytes`                                                     |
+| Loader-reported version                  | `1.2.1`                                                            |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `56f403634463f69f`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package and loader both reported version `1.2.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                              | Level  | Status   | Result                                                                                                                                                                                                                                        | Evidence                                                                                                                                                                                                                                   |
+| --------------------------------------------------------------------------------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 3.2.206 native extension import, automatic local WebSocket hello after full app restart | `live` | `passed` | Exact #707 source candidate built and imported, all extension/loader/bridge versions 1.2.1, loopback port 49620 connected on full restart and method registry matched. Linux desktop only; does not establish Windows-specific compatibility. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.2.1-bridge-readonly.json), [Issue #704](https://github.com/oaslananka/easyeda-mcp-pro/issues/704) |
+| 3.2.206 read-only schematic status, inventory, nets, components, BOM and ERC            | `live` | `passed` | Repository official six-check read-only EasyEDA smoke passed on public immutable Example_Quick Start, with P1.Schematic focused; no design write or save.                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.2.1-bridge-readonly.json)                                                                         |
+| 3.2.206 read-only PCB layers, dimensions, tracks and regions                            | `live` | `passed` | Native PCB document focused; four bridge read methods passed. The public example project remained read-only; no mutation/rollback claim.                                                                                                      | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-10-16-ubuntu-24-04-easyeda-3.2.206-v1.2.1-bridge-readonly.json)                                                                         |
+
+### Known limitations
+
+- Validation was run on Ubuntu 24.04.5 Linux x86_64 with EasyEDA Pro 3.2.206.715d940d; exact Windows 10 candidate behavior is not directly validated.
+- The public sample project was read-only; no local disposable project was actually imported, and no save/write/reopen/rollback mutation scenario was exercised. No design mutation occurred and restoration is established by the absence of writes and unchanged original local example SHA-256.
+- Connection and read-only operation proof does not validate Remote Relay, unrelated installer paths, mutation semantics, or any unrelated platform GUI behavior.
+
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-10-09-v1-2-0
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-10-09-v1-2-0`
 
@@ -66,7 +2995,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-10-09-v1-2-0`
 | Architecture                             | `x86_64`                                                           |
 | Node.js used by validation server        | `24.21.0`                                                          |
 | Validation package version               | `1.2.0`                                                            |
-| Release containing validated fixes       | `1.2.0`                                                            |
+| Fix version represented by evidence      | `1.2.0`                                                            |
 | Compatibility-sensitive base commit      | `575a6b331235b1b829243f75146ac66a0fed61cf`                         |
 | Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
 | Installed extension package metadata     | `1.2.0`                                                            |
@@ -97,7 +3026,7 @@ The installed extension package and loader both reported version `1.2.0` during 
 - No new copper zone or existing copper pour was rebuilt; these operations were tested for fail-closed behavior with unchanged primitive sets.
 - The EasyEDA 3.2.149 live desktop record applies to Ubuntu x86_64 only; Windows and macOS are supported by separate CI, not identical desktop runtime evidence.
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-5
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-5`
 
@@ -113,7 +3042,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-5`
 | Architecture                             | `x86_64`                                                           |
 | Node.js used by validation server        | `24.21.0`                                                          |
 | Validation package version               | `1.1.0-rc.5`                                                       |
-| Release containing validated fixes       | `1.1.0-rc.5`                                                       |
+| Fix version represented by evidence      | `1.1.0-rc.5`                                                       |
 | Compatibility-sensitive base commit      | `8e99d035899c6efbdd8bf140e48e7a6b67ebcfc4`                         |
 | Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
 | Installed extension package metadata     | `1.1.0-rc.5`                                                       |
@@ -147,7 +3076,7 @@ The installed extension package and loader both reported version `1.1.0-rc.5` du
 - The original pre-run aggregate SHA values were retained, but the one-off helper used to compute those aggregates was not preserved. RC.5 cleanup therefore accepts host isolation using unchanged file/byte counts, a zero-file mtime scan over all three real-host trees since the pre-run timestamp, and an unchanged installed app-database SHA-256 rather than claiming an unreproduced aggregate hash comparison.
 - Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates. The prerelease channel does not publish the MCP Registry.
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-4
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-4`
 
@@ -163,7 +3092,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-4`
 | Architecture                             | `x86_64`                                                           |
 | Node.js used by validation server        | `24.21.0`                                                          |
 | Validation package version               | `1.1.0-rc.4`                                                       |
-| Release containing validated fixes       | `1.1.0-rc.4`                                                       |
+| Fix version represented by evidence      | `1.1.0-rc.4`                                                       |
 | Compatibility-sensitive base commit      | `cf3aa09a4067a020543bb8678be266e8460ecc1d`                         |
 | Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
 | Installed extension package metadata     | `1.1.0-rc.4`                                                       |
@@ -197,7 +3126,7 @@ The installed extension package and loader both reported version `1.1.0-rc.4` du
 - The exact extension package was built from cf3aa09a4067a020543bb8678be266e8460ecc1d. The compatibility evidence commit adds only docs/config evidence; the six release-sensitive Git tree objects remain the snapshot recorded here.
 - Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates. The prerelease channel does not publish the MCP Registry.
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-3
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-3`
 
@@ -213,7 +3142,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-29-v1-1-0-rc-3`
 | Architecture                             | `x86_64`                                                           |
 | Node.js used by validation server        | `24.21.0`                                                          |
 | Validation package version               | `1.1.0-rc.3`                                                       |
-| Release containing validated fixes       | `1.1.0-rc.3`                                                       |
+| Fix version represented by evidence      | `1.1.0-rc.3`                                                       |
 | Compatibility-sensitive base commit      | `0ff7dfa17d7a74e23167fbbbff6544282b227d4d`                         |
 | Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
 | Installed extension package metadata     | `1.1.0-rc.3`                                                       |
@@ -246,7 +3175,7 @@ The installed extension package and loader both reported version `1.1.0-rc.3` du
 - The exact package came from 0ff7dfa17d7a74e23167fbbbff6544282b227d4d; the subsequent evidence-only commit must preserve the recorded six-path compatibility snapshot.
 - Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates. The prerelease channel does not publish the MCP Registry.
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-28-v1-1-0-rc-2
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-28-v1-1-0-rc-2`
 
@@ -262,7 +3191,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-28-v1-1-0-rc-2`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.1.0-rc.2`                               |
-| Release containing validated fixes   | `1.1.0-rc.2`                               |
+| Fix version represented by evidence  | `1.1.0-rc.2`                               |
 | Compatibility-sensitive base commit  | `4be3b8c23bff0a9929566966b0bc74bd428556f1` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `1.1.0-rc.2`                               |
@@ -293,7 +3222,7 @@ The installed extension package and loader both reported version `1.1.0-rc.2` du
 - The exact package came from 4be3b8c23bff0a9929566966b0bc74bd428556f1. At validation time, main 82bbf12bb6b00964d64f8a5f51a1317d65220f3e had identical Git tree objects under all six release-sensitive paths.
 - Public npm provenance, GitHub Release assets, attestations, SBOM, GHCR identities, and MCP Registry publication remain publication-time/post-publication gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-15-v1-1-0-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-15-v1-1-0-candidate`
 
@@ -309,7 +3238,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-09-15-v1-1-0-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.1.0`                                    |
-| Release containing validated fixes   | `1.1.0`                                    |
+| Fix version represented by evidence  | `1.1.0`                                    |
 | Compatibility-sensitive base commit  | `f76585ce9fd4ff1f4f5ab7c9826851fafe5b8fec` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `1.1.0`                                    |
@@ -339,7 +3268,7 @@ The installed extension package and loader both reported version `1.1.0` during 
 - The bundled example produced a real non-passing DRC result while the DRC call itself completed successfully. This record validates the live DRC surface and does not reinterpret the fixture result as a clean board.
 - The package SHA-256 in the public evidence identifies the exact f76585ce9fd4ff1f4f5ab7c9826851fafe5b8fec candidate. Public npm provenance, GitHub Release assets, attestations, SBOM, GHCR identities, and MCP Registry publication remain publication-time/post-publication gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-28-v1-0-1-rc1-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-28-v1-0-1-rc1-candidate`
 
@@ -355,7 +3284,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-28-v1-0-1-rc1-candidate
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.1-rc.1`                               |
-| Release containing validated fixes   | `1.0.1-rc.1`                               |
+| Fix version represented by evidence  | `1.0.1-rc.1`                               |
 | Compatibility-sensitive base commit  | `6562f248b063c8e263ee02637b36803beee10350` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `1.0.1-rc.1`                               |
@@ -385,7 +3314,7 @@ The installed extension package and loader both reported version `1.0.1-rc.1` du
 - The bundled example contains one pre-existing PCB/schematic netlist mismatch, which design.drc correctly surfaced as an Import Changes error. This is a fixture finding, not a bridge false-success.
 - The package SHA-256 in the public evidence identifies the exact 6562f248b063c8e263ee02637b36803beee10350 prerelease candidate. Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc8-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc8-candidate`
 
@@ -401,7 +3330,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc8-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.8`                               |
-| Release containing validated fixes   | `1.0.0-rc.8`                               |
+| Fix version represented by evidence  | `1.0.0-rc.8`                               |
 | Compatibility-sensitive base commit  | `d947271c0878c11ef1c0f7540767ba8fc7919e5b` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.8`                                   |
@@ -431,7 +3360,7 @@ The installed extension package reported `0.99.8`, while the loader reported `1.
 - The bundled example contains one pre-existing PCB/schematic netlist mismatch, which design.drc correctly surfaced as an Import Changes error. This is a fixture finding, not a bridge false-success.
 - The package SHA-256 in this record identifies the exact pre-merge RC.8 candidate built from 869149929750700af039bad3d3ca3daa25fb4924; its Git tree is identical to the merged candidate d947271c0878c11ef1c0f7540767ba8fc7919e5b. Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc7-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc7-candidate`
 
@@ -447,7 +3376,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-27-v1-rc7-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.7`                               |
-| Release containing validated fixes   | `1.0.0-rc.7`                               |
+| Fix version represented by evidence  | `1.0.0-rc.7`                               |
 | Compatibility-sensitive base commit  | `410abc17d53988bab678ec80e03e3207ae83ccaf` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.7`                                   |
@@ -476,7 +3405,7 @@ The installed extension package reported `0.99.7`, while the loader reported `1.
 - The isolated desktop emitted sandbox-only SQLite read-only and desktop integration warnings during startup; the bridge and exercised API paths remained operational, and no real EasyEDA profile/project mtime changed.
 - The package SHA-256 in this record identifies the exact pre-merge candidate imported for live validation. Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time/post-publication gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-22-v1-rc6-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-22-v1-rc6-candidate`
 
@@ -492,7 +3421,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-22-v1-rc6-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.6`                               |
-| Release containing validated fixes   | `1.0.0-rc.6`                               |
+| Fix version represented by evidence  | `1.0.0-rc.6`                               |
 | Compatibility-sensitive base commit  | `182574275193287fc920e84638909d40488dda75` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.6`                                   |
@@ -522,7 +3451,7 @@ The installed extension package reported `0.99.6`, while the loader reported `1.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager uses 0.99.6 while the validated server and extension runtime report 1.0.0-rc.6. The upgrade required reloading the isolated editor renderer before the new runtime script replaced the already-loaded RC.5 script space.
 - The package SHA-256 in this record identifies the deterministic pre-merge candidate artifact. Public npm provenance, GitHub prerelease asset digests, attestations, SBOM, GHCR identities, and the RC.6 soak remain publication-time/post-publication gates and are not claimed by this pre-publication live record.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-21-v1-rc5-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-21-v1-rc5-candidate`
 
@@ -538,7 +3467,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-21-v1-rc5-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.5`                               |
-| Release containing validated fixes   | `1.0.0-rc.5`                               |
+| Fix version represented by evidence  | `1.0.0-rc.5`                               |
 | Compatibility-sensitive base commit  | `2de7843403dc5d1b0e2110b845af192dc594b263` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.5`                                   |
@@ -568,7 +3497,7 @@ The installed extension package reported `0.99.5`, while the loader reported `1.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager uses 0.99.5 while the validated server and extension runtime report 1.0.0-rc.5.
 - Public npm provenance, GitHub prerelease assets, attestations, SBOM, GHCR identities, and the RC.5 soak remain publication-time/post-publication gates and are not claimed by this pre-publication live record.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-17-v1-rc4-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-17-v1-rc4-candidate`
 
@@ -584,7 +3513,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-17-v1-rc4-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.4`                               |
-| Release containing validated fixes   | `1.0.0-rc.4`                               |
+| Fix version represented by evidence  | `1.0.0-rc.4`                               |
 | Compatibility-sensitive base commit  | `58dbdce90862f64d65199430cd9dd99e37eec610` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.4`                                   |
@@ -614,7 +3543,7 @@ The installed extension package reported `0.99.4`, while the loader reported `1.
 - The recorded npm tarball is a local validation pack from the exact candidate. Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time gates.
 - Claude Code was not authenticated in this host session; the RC.4 compatibility claim for issue #520 is the exact MCP tools/list schema dialect plus repository regression coverage, not an authenticated Claude API conversation.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-11-v1-rc3-candidate
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-11-v1-rc3-candidate`
 
@@ -630,7 +3559,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-11-v1-rc3-candidate`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.3`                               |
-| Release containing validated fixes   | `1.0.0-rc.3`                               |
+| Fix version represented by evidence  | `1.0.0-rc.3`                               |
 | Compatibility-sensitive base commit  | `191499110fc92d3cd666c7726e2b23eaecefe880` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.3`                                   |
@@ -659,7 +3588,7 @@ The installed extension package reported `0.99.3`, while the loader reported `1.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager uses 0.99.3 while the validated server and extension runtime report 1.0.0-rc.3.
 - The recorded npm tarball is a local validation pack from the exact candidate. Public npm provenance, GitHub prerelease assets, attestations, SBOM, and GHCR identities remain publication-time gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-10-v1-rc2-final
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-10-v1-rc2-final`
 
@@ -675,7 +3604,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-10-v1-rc2-final`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.2`                               |
-| Release containing validated fixes   | `1.0.0-rc.2`                               |
+| Fix version represented by evidence  | `1.0.0-rc.2`                               |
 | Compatibility-sensitive base commit  | `83577d0a9313a1596283d981b7215e22b3e982c9` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.2`                                   |
@@ -704,7 +3633,7 @@ The installed extension package reported `0.99.2`, while the loader reported `1.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager uses 0.99.2 while the validated product runtime is 1.0.0-rc.2.
 - The recorded npm tarball is a local validation pack from the exact merged source candidate. Public npm provenance, GitHub release assets, attestations, SBOM, and GHCR identities remain publication-time gates.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-09-v1-rc2
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-09-v1-rc2`
 
@@ -720,7 +3649,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-08-09-v1-rc2`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.2`                               |
-| Release containing validated fixes   | `1.0.0-rc.2`                               |
+| Fix version represented by evidence  | `1.0.0-rc.2`                               |
 | Compatibility-sensitive base commit  | `48cd31091f5cbb56dc44aea7fe7aea2a42306ea2` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.2`                                   |
@@ -749,7 +3678,7 @@ The installed extension package reported `0.99.2`, while the loader reported `1.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager displays 0.99.2 while the bridge runtime and server report product version 1.0.0-rc.2.
 - The recorded npm tarball is a local validation pack from the source candidate. Public npm provenance, GitHub release assets, attestations, SBOM, and GHCR identities remain publication-time gates and are not claimed by this pre-publication record.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-29-v1-rc1
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-29-v1-rc1`
 
@@ -765,7 +3694,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-29-v1-rc1`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `1.0.0-rc.1`                               |
-| Release containing validated fixes   | `1.0.0-rc.1`                               |
+| Fix version represented by evidence  | `1.0.0-rc.1`                               |
 | Compatibility-sensitive base commit  | `4c5969de73678140e3582f08d2be52233622a718` |
 | Recorded compatibility snapshot      | `git-tree-sha1` across 6 sensitive paths   |
 | Installed extension package metadata | `0.99.1`                                   |
@@ -792,7 +3721,7 @@ The installed extension package reported `0.99.1`, while the loader reported `1.
 - Remote Relay remains experimental and was not dogfooded through a public hosted endpoint during this pass.
 - EasyEDA Pro 3.2.149 requires numeric extension package metadata, so Extension Manager displays 0.99.1 while the bridge runtime and server report product version 1.0.0-rc.1.
 
-## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64)
+## 3.2.149.88089769 on Ubuntu 24.04.4 LTS (x86_64) — easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-25
 
 Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-25`
 
@@ -808,7 +3737,7 @@ Record ID: `easyeda-pro-3-2-149-ubuntu-24-04-x64-2026-07-25`
 | Architecture                         | `x86_64`                                   |
 | Node.js used by validation server    | `24.18.0`                                  |
 | Validation package version           | `0.35.4`                                   |
-| Release containing validated fixes   | `0.35.4`                                   |
+| Fix version represented by evidence  | `0.35.4`                                   |
 | Compatibility-sensitive base commit  | `3b11042d14a4f2bffbe7b22f9e84da4be2e5a896` |
 | Installed extension package metadata | `0.35.4`                                   |
 | Loader-reported version              | `0.35.4`                                   |

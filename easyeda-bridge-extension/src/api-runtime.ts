@@ -3,6 +3,7 @@ import {
   isAllowedApiClassName,
   isAllowedApiPath,
   normalizeApiClassName,
+  isAllowedReadOnlyApiPath,
   normalizeValue,
   readMember,
   withClassNameVariants,
@@ -24,11 +25,27 @@ type ApiCandidate = {
   root: unknown;
 };
 
+/** Bound the bridge result depth even for calls bypassing the MCP input schema. */
+export function clampApiResultDepth(depth: unknown): number {
+  return Number.isInteger(depth) ? Math.max(1, Math.min(16, depth as number)) : 5;
+}
+
 export interface ApiRuntime {
   callFirst(paths: readonly string[], ...args: unknown[]): Promise<unknown>;
   readFirstPath<T>(paths: readonly string[]): T | undefined;
   inspectApiInventory(filter?: string): JsonValue;
-  callAllowedApi(path: string, args: readonly unknown[]): Promise<unknown>;
+  callAllowedApi(
+    path: string,
+    args: readonly unknown[],
+    maxDepth?: number,
+    includeMethods?: boolean,
+  ): Promise<unknown>;
+  callReadOnlyApi(
+    path: string,
+    args: readonly unknown[],
+    maxDepth?: number,
+    includeMethods?: boolean,
+  ): Promise<unknown>;
 }
 
 export function createApiRuntime(
@@ -196,7 +213,12 @@ export function createApiRuntime(
     };
   }
 
-  async function callAllowedApi(path: string, args: readonly unknown[]): Promise<unknown> {
+  async function callAllowedApi(
+    path: string,
+    args: readonly unknown[],
+    maxDepth = 5,
+    includeMethods = false,
+  ): Promise<unknown> {
     if (!isAllowedApiPath(path)) {
       throw createBridgeError(
         'UNAUTHORIZED',
@@ -218,7 +240,12 @@ export function createApiRuntime(
         return {
           path,
           resolvedPath: `${candidate.name}.${candidatePath}`,
-          result: normalizeValue(result, 5),
+          result: normalizeValue(
+            result,
+            clampApiResultDepth(maxDepth),
+            new WeakSet<object>(),
+            includeMethods,
+          ),
         };
       }
     }
@@ -230,10 +257,95 @@ export function createApiRuntime(
     );
   }
 
+  async function focusedIdentityForRead(): Promise<Record<string, unknown>> {
+    try {
+      const value = await callFirst(['DMT_SelectControl.getCurrentDocumentInfo']);
+      return isRecord(value) ? value : {};
+    } catch {
+      throw createBridgeError(
+        'CONTEXT_UNAVAILABLE',
+        'Focused EasyEDA document cannot be read.',
+        'Focus the target PCB or schematic first.',
+      );
+    }
+  }
+
+  async function focusedNameForRead(info: Record<string, unknown>): Promise<string> {
+    const type = info.documentType;
+    let native: unknown;
+    try {
+      if (type === 1 || type === 3) {
+        native = await callFirst([
+          type === 1 ? 'DMT_Schematic.getCurrentSchematicPageInfo' : 'DMT_Pcb.getCurrentPcbInfo',
+        ]);
+      }
+    } catch {
+      /* No identity match can be inferred from unavailable metadata. */
+    }
+    const candidate = isRecord(native) && native.uuid === info.uuid ? native.name : undefined;
+    if (typeof candidate === 'string' && candidate.trim()) return candidate;
+    return typeof info.name === 'string' && info.name.trim() ? info.name : 'unknown';
+  }
+
+  async function requireReadDocumentFocus(path: string): Promise<void> {
+    const domain = normalizeApiClassName(path.split('.')[0] ?? '');
+    const expectedType = domain.startsWith('PCB_') ? 3 : domain.startsWith('SCH_') ? 1 : undefined;
+    if (expectedType === undefined) return;
+    const info = await focusedIdentityForRead();
+    const type = info.documentType;
+    if (type === expectedType && typeof info.uuid === 'string' && info.uuid) return;
+    const focusedName = await focusedNameForRead(info);
+    throw createBridgeError(
+      'CONTEXT_UNAVAILABLE',
+      `Cannot read ${domain}: focused document is ${focusedName} (type ${String(type ?? 'unknown')}).`,
+      `Focus a ${expectedType === 3 ? 'PCB' : 'schematic'} document first.`,
+      {
+        focusedName,
+        focusedDocumentType: type ?? null,
+        focusedDocumentUuid: typeof info.uuid === 'string' ? info.uuid : null,
+      },
+    );
+  }
+
+  async function callReadOnlyApi(
+    path: string,
+    args: readonly unknown[],
+    maxDepth = 5,
+    includeMethods = false,
+  ): Promise<unknown> {
+    if (!isAllowedReadOnlyApiPath(path)) {
+      throw createBridgeError(
+        'UNAUTHORIZED',
+        `Read-only API path is not allowlisted: ${path}`,
+        'Use easyeda_api_inventory to inspect methods, but only reviewed getters are exposed for safe reads.',
+      );
+    }
+    if (
+      !Array.isArray(args) ||
+      args.length > 8 ||
+      !args.every(
+        (arg) =>
+          arg === null ||
+          typeof arg === 'string' ||
+          typeof arg === 'boolean' ||
+          (typeof arg === 'number' && Number.isFinite(arg)),
+      )
+    ) {
+      throw createBridgeError(
+        'INVALID_PARAMS',
+        'Read-only API arguments must be at most 8 finite JSON scalars.',
+        'Use string/boolean/finite-number/null arguments; no nested objects or polygon descriptors.',
+      );
+    }
+    await requireReadDocumentFocus(path);
+    return callAllowedApi(path, args, maxDepth, includeMethods);
+  }
+
   return {
     callFirst,
     readFirstPath,
     inspectApiInventory,
     callAllowedApi,
+    callReadOnlyApi,
   };
 }

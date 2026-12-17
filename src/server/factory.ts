@@ -11,7 +11,6 @@ import { SERVER_VERSION } from '../config/version.js';
 import { createLogger } from '../utils/logger.js';
 import { ToolRegistry } from '../tools/registry.js';
 import { type ToolContext } from '../tools/types.js';
-import { redactObject } from '../utils/redaction.js';
 import { loadFeatureFlags } from '../config/feature-flags.js';
 import { Storage } from '../storage/index.js';
 import { type HttpTransportInstance } from './transports/http.js';
@@ -21,6 +20,9 @@ import { startHotSwapWatcher } from '../bridge/hotswap-watcher.js';
 import { registerBuiltinTools } from '../tools/register.js';
 import { registerProjectResourcesAndPrompts } from './resources-prompts.js';
 import { RemoteGateway } from '../remote/gateway.js';
+import { maybeLoadBundledSkills } from './skills.js';
+import { registerReadonlyAppIfEnabled } from './apps.js';
+import { createHostedToolObserver, type HostedUsageStore } from '../cloud/usage.js';
 
 import { LcscClient } from '../vendors/lcsc/client.js';
 import { JlcpcbClient } from '../vendors/jlcpcb/client.js';
@@ -31,6 +33,9 @@ import { configureVendorRateLimit } from '../vendors/base-http-client.js';
 
 export interface CreateServerOptions {
   remoteGateway?: RemoteGateway;
+  /** Only the official Hosted Cloud advertises per-tool OAuth requirements. */
+  hostedOAuthResource?: string;
+  hostedUsage?: HostedUsageStore;
 }
 
 export interface McpServerInstance {
@@ -44,6 +49,13 @@ export interface McpServerInstance {
   createSessionServer: () => McpServer;
   startStdio: () => Promise<void>;
   shutdown: () => Promise<void>;
+}
+
+function hostedToolObserver(config: EnvConfig, options: CreateServerOptions) {
+  if (config.TRANSPORT !== 'http' || !options.hostedOAuthResource || !options.hostedUsage) {
+    return undefined;
+  }
+  return createHostedToolObserver(options.hostedUsage);
 }
 
 async function connectLocalBridge(
@@ -75,20 +87,8 @@ export async function createServer(
 
   const localBridgeEnabled = config.MCP_BRIDGE_BACKEND !== 'remote_relay';
 
-  logger.info(
-    {
-      profile: config.TOOL_PROFILE,
-      transport: config.TRANSPORT,
-      nodeVersion: process.version,
-      flags: redactObject(flags),
-      bridgeMode: localBridgeEnabled
-        ? process.env.EASYEDA_BRIDGE === 'cdp'
-          ? 'cdp'
-          : 'extension'
-        : 'remote_relay',
-    },
-    'server initializing',
-  );
+  // Startup diagnostics must not serialize environment-derived configuration.
+  logger.info({ nodeVersion: process.version }, 'server initializing');
 
   const bridge =
     process.env.EASYEDA_BRIDGE === 'cdp' ? new CdpBridgeManager(config) : new BridgeManager(config);
@@ -153,6 +153,15 @@ export async function createServer(
       get registryMismatch() {
         return bridge.registryMismatch;
       },
+      get bridgeRole() {
+        return bridge instanceof BridgeManager ? bridge.bridgeRole : undefined;
+      },
+      get ownerServerVersion() {
+        return bridge instanceof BridgeManager ? bridge.ownerServerVersion : undefined;
+      },
+      get ownerVersionMismatch() {
+        return bridge instanceof BridgeManager ? bridge.ownerVersionMismatch : undefined;
+      },
       get ownershipConflict() {
         return bridge instanceof BridgeManager ? bridge.ownershipConflict : undefined;
       },
@@ -166,6 +175,9 @@ export async function createServer(
       TOOL_SCOPES: config.TOOL_SCOPES,
       MCP_BRIDGE_BACKEND: config.MCP_BRIDGE_BACKEND,
       MCP_REMOTE_SESSION_ID: config.MCP_REMOTE_SESSION_ID,
+      BRIDGE_EXTENSION_RPC_TOPICS: config.BRIDGE_EXTENSION_RPC_TOPICS,
+      BRIDGE_MAX_PAYLOAD_SIZE: config.BRIDGE_MAX_PAYLOAD_SIZE,
+      hostedOAuthResource: options.hostedOAuthResource,
     },
     remote: remoteGateway ? { gateway: remoteGateway } : undefined,
     vendors: {
@@ -177,6 +189,10 @@ export async function createServer(
     storage,
   };
 
+  // Load and validate packaged skills before accepting new MCP connections.
+  const skillCatalog = await maybeLoadBundledSkills(config.MCP_SKILLS_ENABLED);
+
+  const hostedObserver = hostedToolObserver(config, options);
   const createSessionServer = (): McpServer => {
     const sessionServer = new McpServer(
       {
@@ -193,8 +209,14 @@ export async function createServer(
       },
     );
 
-    registry.registerAllOnServer(sessionServer, context);
+    if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
+    else registry.registerAllOnServer(sessionServer, context);
     registerProjectResourcesAndPrompts(sessionServer, context);
+    skillCatalog?.attach(sessionServer);
+    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED, {
+      hostedOAuthResource: options.hostedOAuthResource,
+      observeResult: hostedObserver,
+    });
     sessionServer.server.onerror = (error) => {
       logger.error({ err: error }, 'server error');
     };

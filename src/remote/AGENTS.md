@@ -51,9 +51,13 @@ fallback that silently downgrades an approval failure into a read or local-only 
 Keep runtime authorization aligned with tool metadata and `docs/TOOL_APPROVAL_POLICY.md`.
 
 - read operations may proceed after authentication/pairing when scopes permit;
-- write operations require approval;
-- export operations require approval independently of local design-mutation confirmation;
-- destructive operations require the stronger policy or remain disabled.
+- allowlisted routine project writes and local artifact exports may reuse a first native
+  approval for one verified OAuth client/consent generation, paired device and selected native design;
+  Hosted Cloud preserves this consent across verified same-device, same-document transport recovery
+  including gateway restart, with no elapsed-time prompt; legacy/custom transport retains its old cap;
+- current OAuth scopes, exact selected native document and per-tool confirmWrite checks still apply;
+- all other writes, destructive actions and external operations require individual approval
+  or remain disabled; mismatched, expired and replayed approvals fail closed.
 
 Do not infer risk from a documentation group alone.
 

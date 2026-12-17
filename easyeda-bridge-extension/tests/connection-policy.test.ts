@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BRIDGE_PORT,
   buildLocalBridgeWebSocketUrl,
@@ -10,6 +10,7 @@ import {
   PRIMARY_CONNECT_TIMEOUT_MS,
   reconnectDelayMs,
   shouldReconnectAfterSocketFailure,
+  validateCustomRemoteRelayUrl,
 } from '../src/connection-policy.js';
 
 describe('local bridge connection policy', () => {
@@ -39,6 +40,19 @@ describe('local bridge connection policy', () => {
     expect(() => buildLocalBridgeWebSocketUrl(BRIDGE_PORT - 1)).toThrow(/bridge port/i);
     expect(() => buildLocalBridgeWebSocketUrl(BRIDGE_PORT + 10)).toThrow(/bridge port/i);
     expect(() => buildLocalBridgeWebSocketUrl(BRIDGE_PORT + 0.5)).toThrow(/bridge port/i);
+  });
+
+  it('works without a constructible URL global in EasyEDA Pro 3.2.206', () => {
+    // A WebSocket runtime can exist even when the global URL is not a constructor.
+    vi.stubGlobal('URL', undefined);
+    try {
+      expect(buildLocalBridgeWebSocketUrl(BRIDGE_PORT)).toBe('ws://127.0.0.1:49620');
+      expect(buildLocalBridgeWebSocketUrl(BRIDGE_PORT + 9)).toBe('ws://127.0.0.1:49629');
+      expect(() => buildLocalBridgeWebSocketUrl(BRIDGE_PORT - 1)).toThrow(RangeError);
+      expect(() => buildLocalBridgeWebSocketUrl(BRIDGE_PORT + 10)).toThrow(RangeError);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('caps reconnect backoff at five seconds', () => {
@@ -89,5 +103,34 @@ describe('local bridge connection policy', () => {
     expect(isServerActivityMessage('heartbeat', 'server')).toBe(true);
     expect(isServerActivityMessage('heartbeat', undefined)).toBe(true);
     expect(isServerActivityMessage('request', undefined)).toBe(true);
+  });
+});
+
+describe('Custom Remote endpoint validation', () => {
+  it('accepts a secure user-supplied relay endpoint without the URL constructor', () => {
+    vi.stubGlobal('URL', undefined);
+    try {
+      expect(validateCustomRemoteRelayUrl(' wss://pcb.example.com:8443/remote/relay ')).toBe(
+        'wss://pcb.example.com:8443/remote/relay',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    'ws://pcb.example.com/remote',
+    'http://pcb.example.com/remote',
+    'wss://user:password@pcb.example.com/remote',
+    'wss://pcb.example.com/remote?token=secret',
+    'wss://pcb.example.com/remote#fragment',
+    'wss://pcb.example.com:0/remote',
+    'wss://pcb.example.com:65536/remote',
+    'wss://pcb..example.com/remote',
+    'wss://pcb.example.com./remote',
+    'wss://',
+    'wss://pcb.example.com/' + 'x'.repeat(2050),
+  ])('rejects nonconforming URL %s', (input) => {
+    expect(() => validateCustomRemoteRelayUrl(input)).toThrow();
   });
 });

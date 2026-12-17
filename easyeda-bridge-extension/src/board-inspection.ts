@@ -7,6 +7,7 @@ import {
   readPrimitiveState,
 } from './pcb-primitive-state.js';
 import { isRecord, logRecoverableError, readPath } from './utils.js';
+import { readOutlinePathPoints } from './board-outline-path.js';
 
 export interface BoardInspectionDependencies {
   readFirstPath: ApiRuntime['readFirstPath'];
@@ -18,6 +19,7 @@ export interface BoardInspectionOperations {
   requireActivePcbContext(): Promise<void>;
   listLayers(): Promise<unknown>;
   getStackup(): Promise<unknown>;
+  getDesignRules(): Promise<unknown>;
   getDimensions(): Promise<unknown>;
   getFeatures(): Promise<unknown>;
 }
@@ -70,6 +72,43 @@ function readBoardThickness(physicalStacking: any): number | undefined {
   return undefined;
 }
 
+function readSafeSpacingValues(ruleConfiguration: unknown): {
+  count: number;
+  minimumMm?: number;
+  matrixNames: string[];
+} {
+  if (!isRecord(ruleConfiguration)) return { count: 0, matrixNames: [] };
+  const configuration = isRecord(ruleConfiguration.config)
+    ? ruleConfiguration.config
+    : ruleConfiguration;
+  const spacing = isRecord(configuration.Spacing) ? configuration.Spacing : undefined;
+  const safeSpacing =
+    spacing && isRecord(spacing['Safe Spacing']) ? spacing['Safe Spacing'] : undefined;
+  if (!safeSpacing) return { count: 0, matrixNames: [] };
+
+  const activeMatrices = Object.entries(safeSpacing).filter(
+    (entry): entry is [string, Record<string, unknown>] => {
+      const value = entry[1];
+      return isRecord(value) && value.isSetDefault === true && Array.isArray(value.table);
+    },
+  );
+  const values = activeMatrices.flatMap(([, matrix]) =>
+    (matrix.table as unknown[]).flatMap((row) =>
+      Array.isArray(row)
+        ? row.filter(
+            (value): value is number =>
+              typeof value === 'number' && Number.isFinite(value) && value >= 0,
+          )
+        : [],
+    ),
+  );
+  return {
+    count: values.length,
+    minimumMm: values.length > 0 ? Math.min(...values) : undefined,
+    matrixNames: activeMatrices.map(([name]) => name),
+  };
+}
+
 interface BoundingBox {
   minX: number;
   maxX: number;
@@ -96,7 +135,7 @@ function updateBoundingBox(bounds: BoundingBox, x: unknown, y: unknown): void {
   if (finiteY > bounds.maxY) bounds.maxY = finiteY;
 }
 
-async function readPrimitiveStateResolved(value: unknown, key: string): Promise<unknown> {
+export async function readPrimitiveStateResolved(value: unknown, key: string): Promise<unknown> {
   try {
     return await readPrimitiveState(value, key);
   } catch (error) {
@@ -105,7 +144,7 @@ async function readPrimitiveStateResolved(value: unknown, key: string): Promise<
   }
 }
 
-async function primitiveIsOnBoardOutlineResolved(value: unknown): Promise<boolean> {
+export async function primitiveIsOnBoardOutlineResolved(value: unknown): Promise<boolean> {
   if (primitiveIsOnBoardOutline(value)) return true;
   if (isBoardOutlineLayer(await readPrimitiveStateResolved(value, 'Layer'))) return true;
 
@@ -140,7 +179,10 @@ async function addPoints(bounds: BoundingBox, points: unknown): Promise<boolean>
   return points.length > 0;
 }
 
-async function readPolygonSource(polygon: Record<string, unknown>): Promise<unknown[] | undefined> {
+/** Shared native polygon-source reader for dimensions and read-only zone geometry. */
+export async function readBoardPolygonSource(
+  polygon: Record<string, unknown>,
+): Promise<unknown[] | undefined> {
   if (typeof polygon.getSource === 'function') {
     try {
       const source = await polygon.getSource();
@@ -190,16 +232,9 @@ function addCircleSourceBounds(bounds: BoundingBox, source: readonly unknown[]):
 }
 
 function addLinePolylineSourceBounds(bounds: BoundingBox, source: readonly unknown[]): boolean {
-  const start = readFiniteSourceNumbers(source, 0, 2);
-  if (!start || source[2] !== 'L') return false;
-
-  const coordinates = readFiniteSourceNumbers(source, 3, source.length - 3);
-  if (!coordinates || coordinates.length < 2 || coordinates.length % 2 !== 0) return false;
-
-  updateBoundingBox(bounds, start[0], start[1]);
-  for (let index = 0; index < coordinates.length; index += 2) {
-    updateBoundingBox(bounds, coordinates[index], coordinates[index + 1]);
-  }
+  const points = readOutlinePathPoints(source);
+  if (!points) return false;
+  for (const [x, y] of points) updateBoundingBox(bounds, x, y);
   return true;
 }
 
@@ -264,7 +299,7 @@ async function addPolygonPoints(
   );
   if (instance.added) return;
 
-  const source = await readPolygonSource(polygon);
+  const source = await readBoardPolygonSource(polygon);
   const staticDiscretize = pcbMathPolygonClass?.discretize;
   const staticAttempt = await tryDiscretize(
     bounds,
@@ -302,48 +337,200 @@ async function addPrimitivePoints(
   );
 }
 
+type OutlineInventory = 'unavailable' | 'empty' | 'observed' | 'incomplete';
+
 async function addOutlinePrimitiveBounds(
   primitiveClass: any,
   bounds: BoundingBox,
   description: string,
   pcbMathPolygonClass: any,
-): Promise<void> {
-  if (!primitiveClass || typeof primitiveClass.getAll !== 'function') return;
+): Promise<OutlineInventory> {
+  if (!primitiveClass || typeof primitiveClass.getAll !== 'function') return 'unavailable';
+  const primitives = await primitiveClass.getAll();
+  if (!Array.isArray(primitives)) throw new Error(`Invalid board outline ${description} inventory`);
+  let status: OutlineInventory = 'empty';
   try {
-    const primitives = await primitiveClass.getAll();
-    for (const primitive of primitives || []) {
+    for (const primitive of primitives) {
       if (!(await primitiveIsOnBoardOutlineResolved(primitive))) continue;
-      await addPrimitivePoints(bounds, primitive, pcbMathPolygonClass);
+      const local = createEmptyBoundingBox();
+      await addPrimitivePoints(local, primitive, pcbMathPolygonClass);
+      if (!(local.maxX > local.minX || local.maxY > local.minY)) {
+        status = 'incomplete';
+        continue;
+      }
+      updateBoundingBox(bounds, local.minX, local.minY);
+      updateBoundingBox(bounds, local.maxX, local.maxY);
+      if (status !== 'incomplete') status = 'observed';
     }
   } catch (error) {
     logRecoverableError(`failed to read board outline ${description}`, error);
+    return 'incomplete';
   }
+  return status;
 }
 
-async function countPrimitiveCollection(pcbClass: any, description: string): Promise<number> {
-  if (!pcbClass || typeof pcbClass.getAll !== 'function') return 0;
+async function countPrimitiveCollection(
+  pcbClass: any,
+  description: string,
+): Promise<number | undefined> {
+  if (!pcbClass || typeof pcbClass.getAll !== 'function') return undefined;
   try {
-    return (await pcbClass.getAll())?.length || 0;
+    const primitives = await pcbClass.getAll();
+    return Array.isArray(primitives) ? primitives.length : undefined;
   } catch (error) {
     logRecoverableError(`failed to count ${description}`, error);
-    return 0;
+    return undefined;
   }
 }
 
-async function countMountingHoles(pcbPadClass: any): Promise<number> {
-  if (!pcbPadClass || typeof pcbPadClass.getAll !== 'function') return 0;
+interface DrillSummary {
+  drilledPadCount?: number;
+  platedDrillPadCount?: number;
+  unplatedDrillPadCount?: number;
+  minDrillMm?: number;
+  unknownFields: Array<
+    'drilledPadCount' | 'platedDrillPadCount' | 'unplatedDrillPadCount' | 'minDrillMm'
+  >;
+}
+
+interface DrillAccumulator {
+  drilledPadCount: number;
+  platedDrillPadCount: number;
+  unplatedDrillPadCount: number;
+  minDrillMil: number;
+  drillCountKnown: boolean;
+  metallizationKnown: boolean;
+  viaDrillKnown: boolean;
+}
+
+type PadDrillState =
+  | { status: 'none' }
+  | { status: 'unknown' }
+  | { status: 'drilled'; diameterMil: number; metallization?: boolean };
+
+function createUnknownDrillSummary(): DrillSummary {
+  return {
+    drilledPadCount: undefined,
+    platedDrillPadCount: undefined,
+    unplatedDrillPadCount: undefined,
+    minDrillMm: undefined,
+    unknownFields: [
+      'drilledPadCount',
+      'platedDrillPadCount',
+      'unplatedDrillPadCount',
+      'minDrillMm',
+    ],
+  };
+}
+
+async function readPadDrillState(pad: unknown): Promise<PadDrillState> {
+  const hole = await readPrimitiveStateResolved(pad, 'Hole');
+  if (hole === null) return { status: 'none' };
+  // A stale Hole property on a top/bottom SMD footprint pad is not a drill.
+  // If the pad's layer is unavailable, do not claim a board-wide minimum.
+  const layer = await readPrimitiveStateResolved(pad, 'Layer');
+  if (layer === 1 || layer === 2) return { status: 'none' };
+  if (layer !== 12) return { status: 'unknown' };
+  if (!Array.isArray(hole) || (hole[0] !== 'ROUND' && hole[0] !== 'SLOT')) {
+    return { status: 'unknown' };
+  }
+
+  const diameterMil = readFiniteNumber(hole[1]);
+  if (diameterMil === undefined || diameterMil <= 0) return { status: 'unknown' };
+
+  const metallization = await readPrimitiveStateResolved(pad, 'Metallization');
+  return {
+    status: 'drilled',
+    diameterMil,
+    metallization: typeof metallization === 'boolean' ? metallization : undefined,
+  };
+}
+
+function addPadDrillState(summary: DrillAccumulator, drill: PadDrillState): void {
+  if (drill.status === 'none') return;
+  if (drill.status === 'unknown') {
+    summary.drillCountKnown = false;
+    summary.metallizationKnown = false;
+    return;
+  }
+
+  summary.drilledPadCount++;
+  summary.minDrillMil = Math.min(summary.minDrillMil, drill.diameterMil);
+  if (drill.metallization === undefined) {
+    summary.metallizationKnown = false;
+  } else if (drill.metallization) {
+    summary.platedDrillPadCount++;
+  } else {
+    summary.unplatedDrillPadCount++;
+  }
+}
+
+async function addNativeViaDrills(summary: DrillAccumulator, pcbViaClass: any): Promise<void> {
+  if (typeof pcbViaClass?.getAll !== 'function') {
+    summary.viaDrillKnown = false;
+    return;
+  }
   try {
-    let mountingHoles = 0;
-    const pads = await pcbPadClass.getAll();
-    for (const pad of pads || []) {
-      const holeType = await readPrimitiveStateResolved(pad, 'HoleType');
-      const holeSize = readFiniteNumber(await readPrimitiveStateResolved(pad, 'HoleSize')) ?? 0;
-      if (holeType === 'MountingHole' || holeSize > 2) mountingHoles++;
+    const vias = await pcbViaClass.getAll();
+    if (!Array.isArray(vias)) {
+      summary.viaDrillKnown = false;
+      return;
     }
-    return mountingHoles;
+    for (const via of vias) {
+      const diameterMil = readFiniteNumber(await readPrimitiveStateResolved(via, 'HoleDiameter'));
+      if (diameterMil === undefined || diameterMil <= 0) {
+        summary.viaDrillKnown = false;
+        return;
+      }
+      summary.minDrillMil = Math.min(summary.minDrillMil, diameterMil);
+    }
   } catch (error) {
-    logRecoverableError('failed to read mounting-hole pads', error);
-    return 0;
+    logRecoverableError('failed to read native via drill metadata', error);
+    summary.viaDrillKnown = false;
+  }
+}
+
+function finalizeDrillSummary(summary: DrillAccumulator): DrillSummary {
+  const unknownFields: DrillSummary['unknownFields'] = [];
+  if (!summary.drillCountKnown) unknownFields.push('drilledPadCount');
+  if (!summary.metallizationKnown) {
+    unknownFields.push('platedDrillPadCount', 'unplatedDrillPadCount');
+  }
+  if (!summary.drillCountKnown || !summary.viaDrillKnown) unknownFields.push('minDrillMm');
+  return {
+    drilledPadCount: summary.drillCountKnown ? summary.drilledPadCount : undefined,
+    platedDrillPadCount: summary.metallizationKnown ? summary.platedDrillPadCount : undefined,
+    unplatedDrillPadCount: summary.metallizationKnown ? summary.unplatedDrillPadCount : undefined,
+    minDrillMm:
+      summary.drillCountKnown && summary.viaDrillKnown && Number.isFinite(summary.minDrillMil)
+        ? pcbMilToMm(summary.minDrillMil)
+        : undefined,
+    unknownFields,
+  };
+}
+
+async function readDrillSummary(pcbPadClass: any, pcbViaClass: any): Promise<DrillSummary> {
+  if (typeof pcbPadClass?.getAll !== 'function') return createUnknownDrillSummary();
+
+  try {
+    const pads = await pcbPadClass.getAll();
+    if (!Array.isArray(pads)) return createUnknownDrillSummary();
+
+    const summary: DrillAccumulator = {
+      drilledPadCount: 0,
+      platedDrillPadCount: 0,
+      unplatedDrillPadCount: 0,
+      minDrillMil: Infinity,
+      drillCountKnown: true,
+      metallizationKnown: true,
+      viaDrillKnown: true,
+    };
+    for (const pad of pads) addPadDrillState(summary, await readPadDrillState(pad));
+    await addNativeViaDrills(summary, pcbViaClass);
+    return finalizeDrillSummary(summary);
+  } catch (error) {
+    logRecoverableError('failed to read PCB pad drill metadata', error);
+    return createUnknownDrillSummary();
   }
 }
 
@@ -388,7 +575,13 @@ export function createBoardInspectionOperations({
     }
     const copperLayerCount = await readCopperLayerCount(pcbLayerClass);
     const rawLayers = await pcbLayerClass.getAllLayers();
-    const layers = Array.isArray(rawLayers) ? rawLayers : [];
+    if (!Array.isArray(rawLayers)) {
+      throw new Error('PCB_Layer.getAllLayers returned a non-array collection');
+    }
+    if (rawLayers.some((layer: unknown) => !isRecord(layer))) {
+      throw new Error('PCB_Layer.getAllLayers returned a malformed layer record');
+    }
+    const layers = rawLayers;
     return layers
       .filter((layer: any) => isActivePcbLayerName(String(layer?.name ?? ''), copperLayerCount))
       .map((layer: any, index: number) => ({
@@ -421,28 +614,64 @@ export function createBoardInspectionOperations({
     }
 
     const rawLayers = selectPhysicalStackupLayers(physicalStacking);
-    const layers = rawLayers.map((layer: any) => ({
-      name: layer?.name || '',
-      type: layer?.type || '',
-      thicknessMm: typeof layer?.thicknessMm === 'number' ? layer.thicknessMm : layer?.thickness,
-      material: layer?.material || '',
+    const layers = (rawLayers.every(isRecord) ? rawLayers : []).map((layer: any) => ({
+      name: layer.name || '',
+      type: layer.type || '',
+      thicknessMm: typeof layer.thicknessMm === 'number' ? layer.thicknessMm : layer.thickness,
+      material: layer.material || '',
       dielectricConstant:
-        typeof layer?.dielectricConstant === 'number'
-          ? layer.dielectricConstant
-          : layer?.dielectric,
+        typeof layer.dielectricConstant === 'number' ? layer.dielectricConstant : layer.dielectric,
       copperWeightOz:
-        typeof layer?.copperWeightOz === 'number' ? layer.copperWeightOz : layer?.copperWeight,
+        typeof layer.copperWeightOz === 'number' ? layer.copperWeightOz : layer.copperWeight,
     }));
-    const boardThickness = readBoardThickness(physicalStacking);
-    const available = Boolean(physicalStacking && layers.length > 0);
+    const available = layers.length > 0;
 
     return {
       totalLayers: totalCopper,
-      boardThicknessMm: boardThickness,
+      boardThicknessMm: available ? readBoardThickness(physicalStacking) : undefined,
       layers,
       available,
       source: available ? 'physical_stackup' : 'copper_layer_count_only',
     };
+  }
+
+  async function getDesignRules(): Promise<unknown> {
+    await requireActivePcbContext();
+    const drc = readPath<any>(getGlobal(), 'pcb_Drc');
+    if (
+      typeof drc?.getCurrentRuleConfigurationName !== 'function' ||
+      typeof drc?.getRuleConfiguration !== 'function'
+    ) {
+      return { available: false, source: 'active_rule_configuration' };
+    }
+
+    try {
+      const configurationName = await drc.getCurrentRuleConfigurationName();
+      if (typeof configurationName !== 'string' || configurationName.trim().length === 0) {
+        return { available: false, source: 'active_rule_configuration' };
+      }
+      const configuration = await drc.getRuleConfiguration(configurationName);
+      if (!isRecord(configuration)) {
+        return {
+          available: false,
+          activeRuleConfigurationName: configurationName,
+          source: 'active_rule_configuration',
+        };
+      }
+      const spacing = readSafeSpacingValues(configuration);
+      return {
+        available: true,
+        activeRuleConfigurationName: configurationName,
+        hasClearanceRules: spacing.count > 0 ? true : undefined,
+        minimumClearanceMm: spacing.minimumMm,
+        clearanceRuleCount: spacing.count > 0 ? spacing.count : undefined,
+        activeSpacingMatrices: spacing.matrixNames,
+        source: 'active_rule_configuration',
+      };
+    } catch (error) {
+      logRecoverableError('failed to read active PCB design rules', error);
+      return { available: false, source: 'active_rule_configuration' };
+    }
   }
 
   async function getDimensions(): Promise<unknown> {
@@ -452,27 +681,39 @@ export function createBoardInspectionOperations({
     const pcbArcClass = readPath<any>(globalObj, 'pcb_PrimitiveArc');
     const pcbPolylineClass = readPath<any>(globalObj, 'pcb_PrimitivePolyline');
     const pcbPadClass = readPath<any>(globalObj, 'pcb_PrimitivePad');
+    const pcbViaClass = readPath<any>(globalObj, 'pcb_PrimitiveVia');
     const pcbMathPolygonClass = readFirstPath<any>(['PCB_MathPolygon', 'pcb_MathPolygon']);
     const bounds = createEmptyBoundingBox();
 
-    await addOutlinePrimitiveBounds(pcbLineClass, bounds, 'lines', pcbMathPolygonClass);
-    await addOutlinePrimitiveBounds(pcbArcClass, bounds, 'arcs', pcbMathPolygonClass);
-    await addOutlinePrimitiveBounds(pcbPolylineClass, bounds, 'polylines', pcbMathPolygonClass);
+    const inventories = [
+      await addOutlinePrimitiveBounds(pcbLineClass, bounds, 'lines', pcbMathPolygonClass),
+      await addOutlinePrimitiveBounds(pcbArcClass, bounds, 'arcs', pcbMathPolygonClass),
+      await addOutlinePrimitiveBounds(pcbPolylineClass, bounds, 'polylines', pcbMathPolygonClass),
+    ];
 
     const widthMil = bounds.maxX > bounds.minX ? bounds.maxX - bounds.minX : 0;
     const heightMil = bounds.maxY > bounds.minY ? bounds.maxY - bounds.minY : 0;
     const width = pcbMilToMm(widthMil);
     const height = pcbMilToMm(heightMil);
-    const mountingHoles = await countMountingHoles(pcbPadClass);
+    const drillSummary = await readDrillSummary(pcbPadClass, pcbViaClass);
     const hasOutline = width > 0 && height > 0;
+    const outlineUnverified =
+      inventories.includes('incomplete') ||
+      (!hasOutline && inventories.some((inventory) => inventory !== 'empty'));
 
     return {
-      widthMm: width,
-      heightMm: height,
-      shape: hasOutline ? 'custom' : undefined,
-      mountingHoleCount: mountingHoles,
-      areaMm2: roundMetric(width * height),
-      hasOutline,
+      widthMm: outlineUnverified ? undefined : width,
+      heightMm: outlineUnverified ? undefined : height,
+      shape: !outlineUnverified && hasOutline ? 'custom' : undefined,
+      mountingHoleCount: undefined,
+      drilledPadCount: drillSummary.drilledPadCount,
+      platedDrillPadCount: drillSummary.platedDrillPadCount,
+      unplatedDrillPadCount: drillSummary.unplatedDrillPadCount,
+      minDrillMm: drillSummary.minDrillMm,
+      unknownFields: drillSummary.unknownFields,
+      areaMm2: outlineUnverified ? undefined : roundMetric(width * height),
+      hasOutline: outlineUnverified ? undefined : hasOutline,
+      ...(outlineUnverified ? { outlineGeometryAvailable: false } : {}),
     };
   }
 
@@ -492,6 +733,15 @@ export function createBoardInspectionOperations({
         countPrimitiveCollection(readPath<any>(globalObj, path), description),
       ),
     );
+    const featureNames = [
+      'vias',
+      'tracks',
+      'zones',
+      'fills',
+      'regions',
+      'pads',
+      'components',
+    ] as const;
     return {
       vias: counts[0],
       tracks: counts[1],
@@ -500,6 +750,7 @@ export function createBoardInspectionOperations({
       regions: counts[4],
       pads: counts[5],
       components: counts[6],
+      unknownFeatures: featureNames.filter((_, index) => counts[index] === undefined),
     };
   }
 
@@ -507,6 +758,7 @@ export function createBoardInspectionOperations({
     requireActivePcbContext,
     listLayers,
     getStackup,
+    getDesignRules,
     getDimensions,
     getFeatures,
   };

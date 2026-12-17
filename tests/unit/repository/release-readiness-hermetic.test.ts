@@ -61,6 +61,7 @@ async function createGitFixture() {
     records: [
       {
         id: 'fixture-live-record',
+        reviewBy: '2099-12-31',
         server: { commit: evidenceCommit },
       },
     ],
@@ -104,13 +105,13 @@ async function writeCompatibilitySnapshot({
   await writeJson(sourcePath, source);
 }
 
-async function createExtensionVersionPromotionFixture() {
+async function createExtensionVersionPromotionFixture(version = '1.0.0-rc.6') {
   const root = await mkdtemp(join(tmpdir(), 'release-readiness-version-promotion-'));
   temporaryRoots.push(root);
   await mkdir(join(root, 'easyeda-bridge-extension/src'), { recursive: true });
   await writeFile(
     join(root, 'easyeda-bridge-extension/src/index.ts'),
-    "// first `extensionVersion: '...'` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '1.0.0-rc.6', behavior: 'unchanged' };\n",
+    `// first \`extensionVersion: '...'\` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '${version}', behavior: 'unchanged' };\n`,
   );
   initializeFixtureRepository(root);
   const evidenceCommit = commitFixture(root, 'fixture: add prerelease extension source');
@@ -124,6 +125,7 @@ async function createExtensionVersionPromotionFixture() {
     records: [
       {
         id: 'extension-version-promotion',
+        reviewBy: '2099-12-31',
         server: { commit: evidenceCommit },
       },
     ],
@@ -205,6 +207,7 @@ async function createNoGitSnapshot() {
     records: [
       {
         id: 'snapshot-record',
+        reviewBy: '2099-12-31',
         server: { commit: '1'.repeat(40) },
       },
     ],
@@ -274,6 +277,109 @@ describe('hermetic release readiness', { timeout: GIT_FIXTURE_TEST_TIMEOUT_MS },
 
     await expectCurrentCompatibilityFreshness(fixture.root);
   });
+
+  it('rejects expired live evidence even when the sensitive source is unchanged', async () => {
+    const fixture = await createGitFixture();
+    const path = join(fixture.root, 'config/easyeda-compatibility.json');
+    const source = JSON.parse(await readFile(path, 'utf8')) as {
+      records: Array<{ reviewBy: string }>;
+    };
+    source.records[0]!.reviewBy = '2020-01-01';
+    await writeJson(path, source);
+    const report = await inspectCompatibilityFreshness({ root: fixture.root, gitBinary });
+    expect(report.status).toBe('stale');
+    expect(report.freshRecords).toBe(0);
+    expect(report.records[0]?.reason).toContain('expired on 2020-01-01');
+    expect(report.reason).toContain('review expired');
+  });
+
+  it('prioritizes a changed current source over an expired historical record', async () => {
+    const fixture = await createGitFixture();
+    const sourcePath = join(fixture.root, 'config/easyeda-compatibility.json');
+    const source = JSON.parse(await readFile(sourcePath, 'utf8')) as {
+      records: Array<{ id: string; reviewBy: string }>;
+    };
+    source.records.unshift({
+      ...source.records[0]!,
+      id: 'historical-expired-record',
+      reviewBy: '2020-01-01',
+    });
+    await writeJson(sourcePath, source);
+    git(fixture.root, ['add', 'config/easyeda-compatibility.json']);
+    git(fixture.root, ['commit', '-m', 'fixture: preserve expired historical record']);
+    await writeFile(join(fixture.root, 'src/tools/example.ts'), 'export const value = 2;\n');
+    git(fixture.root, ['add', 'src/tools/example.ts']);
+    git(fixture.root, ['commit', '-m', 'fixture: change currently reviewed source']);
+
+    const report = await inspectCompatibilityFreshness({ root: fixture.root, gitBinary });
+    expect(report.status).toBe('stale');
+    expect(report.reason).toBe('Compatibility-sensitive files changed after live evidence.');
+    expect(report.records).toMatchObject([
+      { id: 'historical-expired-record', status: 'stale', changedFiles: [] },
+      { id: 'fixture-live-record', status: 'stale', changedFiles: ['src/tools/example.ts'] },
+    ]);
+  });
+
+  it('rejects normalized but nonexistent review dates', async () => {
+    const fixture = await createGitFixture();
+    const path = join(fixture.root, 'config/easyeda-compatibility.json');
+    const source = JSON.parse(await readFile(path, 'utf8')) as {
+      records: Array<{ reviewBy: string }>;
+    };
+    source.records[0]!.reviewBy = '2027-02-30';
+    await writeJson(path, source);
+    await expect(loadCompatibilityEvidence({ root: fixture.root })).resolves.toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('valid reviewBy date'),
+    });
+  });
+
+  it('reuses live evidence for a pure stable minor version bump', async () => {
+    const fixture = await createExtensionVersionPromotionFixture('1.3.0');
+    await commitExtensionSource(
+      fixture.root,
+      "// first `extensionVersion: '...'` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '1.4.0', behavior: 'unchanged' };\n",
+      'chore: release next stable minor without changing runtime behavior',
+    );
+    await expectCurrentCompatibilityFreshness(fixture.root);
+  });
+
+  it('reuses a snapshot for a stable patch bump when Git evidence commit is missing', async () => {
+    const fixture = await createExtensionVersionPromotionFixture('1.3.0');
+    await bindUnavailableExtensionSnapshot(fixture.root, fixture.evidenceCommit);
+    await commitExtensionSource(
+      fixture.root,
+      "// first `extensionVersion: '...'` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '1.3.1', behavior: 'unchanged' };\n",
+      'chore: version-only patch release with preserved source trees',
+    );
+    await expectCurrentCompatibilityFreshness(fixture.root);
+  });
+
+  it('rejects a stable minor bump that also changes extension behavior', async () => {
+    const fixture = await createExtensionVersionPromotionFixture('1.3.0');
+    await commitExtensionSource(
+      fixture.root,
+      "// first `extensionVersion: '...'` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '1.4.0', behavior: 'modified' };\n",
+      'feat: runtime behavior changed with minor bump',
+    );
+    const report = await inspectCompatibilityFreshness({ root: fixture.root, gitBinary });
+    expect(report.status).toBe('stale');
+    expect(report.records[0]?.changedFiles).toEqual(['easyeda-bridge-extension/src/index.ts']);
+  });
+
+  it.each(['1.2.9', '2.0.0', '1.3.2', '1.5.0', '1.4.0-rc.1'])(
+    'rejects non-sequential or non-stable version-only promotion to %s',
+    async (version) => {
+      const fixture = await createExtensionVersionPromotionFixture('1.3.0');
+      await commitExtensionSource(
+        fixture.root,
+        `// first \`extensionVersion: '...'\` property is release managed\nconst EXTENSION_INFO = { extensionVersion: '${version}', behavior: 'unchanged' };\n`,
+        'chore: unsupported version promotion',
+      );
+      const report = await inspectCompatibilityFreshness({ root: fixture.root, gitBinary });
+      expect(report.status).toBe('stale');
+    },
+  );
 
   it('rejects a snapshot-backed stable promotion when extension behavior also changes', async () => {
     const fixture = await createExtensionVersionPromotionFixture();

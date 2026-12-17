@@ -1,16 +1,24 @@
 import { z } from 'zod';
 import { type EnvConfig } from '../config/env.js';
+import { PrivateNativeGroundSession } from '../bridge/private-native-ground-session.js';
 import {
   deletePrimitiveExact,
   getGlobalTransactionManager,
   getPrimitiveSnapshot,
-  listPrimitiveIds,
   primitiveExists,
   recreatePrimitiveSnapshot,
   rollbackEasyedaTransaction,
   TransactionError,
 } from '../transactions/index.js';
+import { stableHash } from '../transactions/stable.js';
+import { assertFocusedSchematicScope } from '../transactions/schematic-scope.js';
+import type { NativeSchematicScope } from '../transactions/model.js';
 import { type ToolContext, type ToolDefinition } from './types.js';
+import {
+  assertSupportedBatchCreate,
+  prepareBatchCreateScope,
+  executeVerifiedBatchCreate,
+} from './schematic-batch-create.js';
 
 const pointSchema = z.object({ x: z.number().finite(), y: z.number().finite() });
 const operationIdSchema = z.string().min(1).max(120);
@@ -157,12 +165,13 @@ const batchOperationSchema = z.union([
   deleteOperationSchema,
 ]);
 type BatchOperation = z.infer<typeof batchOperationSchema>;
-type CreateOperation = z.infer<typeof createOperationSchema>;
 
 const batchInputSchema = z
   .object({
     projectId: z.string().min(1),
     transactionId: z.string().min(1).optional(),
+    expectedSchematicPageUuid: z.string().trim().min(1).optional(),
+    expectedPcbUuid: z.string().trim().min(1).optional(),
     operations: z.array(batchOperationSchema).min(1).max(200),
     atomic: z.literal(true).default(true),
     dryRun: z.boolean().default(false),
@@ -241,36 +250,36 @@ type BatchItemResult = z.infer<typeof batchItemResultSchema>;
 
 const RECREATABLE_DELETE_KINDS = new Set(['wire', 'text', 'rectangle', 'circle', 'polygon']);
 
-function bridgeCreateRequest(operation: CreateOperation): { method: string; params: object } {
-  const { operationId: _operationId, action: _action, primitiveKind: _kind, ...params } = operation;
-  switch (operation.primitiveKind) {
-    case 'component':
-      return { method: 'schematic.placeComponent', params };
-    case 'wire':
-      return { method: 'schematic.addWire', params };
-    case 'text':
-      return { method: 'schematic.addText', params };
-    case 'rectangle':
-      return { method: 'schematic.addRectangle', params };
-    case 'circle':
-      return { method: 'schematic.addCircle', params };
-    case 'polygon':
-      return { method: 'schematic.addPolygon', params };
-    case 'netflag':
-      return { method: 'schematic.createNetFlag', params };
-    case 'netport':
-      return { method: 'schematic.createNetPort', params };
-  }
+interface DeletePreflightWitness {
+  snapshot: Record<string, unknown>;
+  nativeScope?: NativeSchematicScope;
 }
 
 async function preflightDeleteOperations(
   context: ToolContext,
   operations: BatchOperation[],
-): Promise<Map<string, Record<string, unknown>>> {
-  const snapshots = new Map<string, Record<string, unknown>>();
+  projectId: string,
+): Promise<Map<string, DeletePreflightWitness>> {
+  // Private file workers are host-constructed, never enabled by request data
+  // or the ordinary live/relay bridge. Keep this first increment single-target.
+  if (context.bridge instanceof PrivateNativeGroundSession) {
+    const operation = operations[0];
+    if (operations.length !== 1 || operation?.action !== 'delete') {
+      throw new TransactionError(
+        'TRANSACTION_INVALID_STATE',
+        'The isolated Ground worker accepts one verified delete per batch',
+      );
+    }
+    const snapshot = await context.bridge.preflight(projectId, operation.primitiveId);
+    return new Map([[operation.primitiveId, { snapshot: structuredClone(snapshot) }]]);
+  }
+  const snapshots = new Map<string, DeletePreflightWitness>();
+  let batchDocumentId: string | undefined;
   for (const operation of operations) {
     if (operation.action !== 'delete') continue;
-    const snapshot = await getPrimitiveSnapshot(context.bridge, operation.primitiveId);
+    const snapshot = structuredClone(
+      await getPrimitiveSnapshot(context.bridge, operation.primitiveId),
+    );
     const primitiveKind = snapshot.primitiveKind;
     if (typeof primitiveKind !== 'string' || !RECREATABLE_DELETE_KINDS.has(primitiveKind)) {
       throw new TransactionError(
@@ -283,76 +292,30 @@ async function preflightDeleteOperations(
         },
       );
     }
-    snapshots.set(operation.primitiveId, snapshot);
+    // The primitive class alone does not prove the owning native project
+    // and focused schematic page. Recheck after the primitive read and
+    // retain this page identity for the actual native write and rollback.
+    const scope = await assertFocusedSchematicScope(context.bridge, projectId, batchDocumentId);
+    batchDocumentId = scope.documentId;
+    const scopedSnapshot = structuredClone(
+      await getPrimitiveSnapshot(context.bridge, operation.primitiveId),
+    );
+    if (
+      scopedSnapshot.primitiveId !== operation.primitiveId ||
+      stableHash(scopedSnapshot) !== stableHash(snapshot)
+    ) {
+      throw new TransactionError(
+        'TRANSACTION_INVALID_STATE',
+        'Primitive identity or properties changed while binding its native project/page',
+      );
+    }
+    await assertFocusedSchematicScope(context.bridge, projectId, scope.documentId);
+    snapshots.set(operation.primitiveId, {
+      snapshot: structuredClone(scopedSnapshot),
+      nativeScope: scope,
+    });
   }
   return snapshots;
-}
-
-const CREATE_RECONCILE_ATTEMPTS = 30;
-const CREATE_RECONCILE_DELAY_MS = 100;
-const CREATE_RECONCILE_FAILURE_ATTEMPTS = 10;
-
-async function pollAddedPrimitiveIds(
-  context: ToolContext,
-  primitiveKind: string,
-  beforeIds: ReadonlySet<string>,
-  attempts: number,
-): Promise<string[]> {
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const afterIds = await listPrimitiveIds(context.bridge, primitiveKind);
-    const added = afterIds.filter((id) => !beforeIds.has(id));
-    if (added.length > 0 || attempt === attempts - 1) return added;
-    await new Promise<void>((resolve) => setTimeout(resolve, CREATE_RECONCILE_DELAY_MS));
-  }
-  return [];
-}
-
-async function executeCreate(
-  context: ToolContext,
-  transactionId: string,
-  operation: CreateOperation,
-) {
-  const manager = getGlobalTransactionManager();
-  const beforeIds = new Set(await listPrimitiveIds(context.bridge, operation.primitiveKind));
-  const request = bridgeCreateRequest(operation);
-  return manager.runCreate(transactionId, operation.operationId, {
-    apply: async () => {
-      const result = await context.bridge.call(request.method, request.params);
-      const added = await pollAddedPrimitiveIds(
-        context,
-        operation.primitiveKind,
-        beforeIds,
-        CREATE_RECONCILE_ATTEMPTS,
-      );
-      if (added.length > 1) {
-        throw new Error(
-          `Create reconciliation is ambiguous: ${added.length} new ${operation.primitiveKind} primitives`,
-        );
-      }
-
-      // EasyEDA create() results are not consistently typed and can contain
-      // an unrelated primitive ID. The expected-kind inventory delta is the
-      // sole authority for transactional create identity.
-      const targetId = added[0];
-      if (!targetId) throw new Error('Create result did not expose a unique primitive ID');
-      return { result, targetId };
-    },
-    getSnapshot: async (targetId) =>
-      getPrimitiveSnapshot(context.bridge, targetId, operation.primitiveKind),
-    remove: async (targetId) => deletePrimitiveExact(context.bridge, targetId),
-    exists: async (targetId) => primitiveExists(context.bridge, targetId, operation.primitiveKind),
-    reconcile: async () => {
-      const added = await pollAddedPrimitiveIds(
-        context,
-        operation.primitiveKind,
-        beforeIds,
-        CREATE_RECONCILE_FAILURE_ATTEMPTS,
-      );
-      if (added.length === 0) return { status: 'none' as const };
-      if (added.length === 1) return { status: 'created' as const, targetId: added[0] };
-      return { status: 'ambiguous' as const };
-    },
-  });
 }
 
 async function executeModify(
@@ -450,13 +413,65 @@ async function executeDelete(
   context: ToolContext,
   transactionId: string,
   operation: z.infer<typeof deleteOperationSchema>,
+  preflightSnapshots: ReadonlyMap<string, DeletePreflightWitness>,
 ) {
+  const witness = preflightSnapshots.get(operation.primitiveId);
+  if (!witness) {
+    throw new TransactionError(
+      'TRANSACTION_INVALID_STATE',
+      'Delete lacks a verified initial primitive snapshot',
+    );
+  }
+  const scope = witness.nativeScope;
   return getGlobalTransactionManager().runDelete(transactionId, operation.primitiveId, {
-    getSnapshot: async () => getPrimitiveSnapshot(context.bridge, operation.primitiveId),
-    apply: async () => deletePrimitiveExact(context.bridge, operation.primitiveId),
-    exists: async () => primitiveExists(context.bridge, operation.primitiveId),
+    ...(scope ? { nativeSchematicScope: scope } : {}),
+    getSnapshot: async () => {
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      const current = await getPrimitiveSnapshot(context.bridge, operation.primitiveId);
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      // A batch may contain operations before this delete. Never delete a
+      // primitive whose kind, net, properties, or identity changed since the
+      // initial all-target preflight, even if the original kind was permitted.
+      if (
+        current.primitiveId !== operation.primitiveId ||
+        stableHash(current) !== stableHash(witness.snapshot)
+      ) {
+        throw new TransactionError(
+          'TRANSACTION_INVALID_STATE',
+          'Primitive changed after batch delete preflight',
+          { primitiveId: operation.primitiveId },
+        );
+      }
+      return current;
+    },
+    apply: async () => {
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      return deletePrimitiveExact(context.bridge, operation.primitiveId, scope, witness.snapshot);
+    },
+    exists: async () => {
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      const exists = await primitiveExists(context.bridge, operation.primitiveId);
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      return exists;
+    },
     recreate: async (snapshot) => {
-      const recreated = await recreatePrimitiveSnapshot(context.bridge, snapshot);
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
+      const recreated = await recreatePrimitiveSnapshot(context.bridge, snapshot, scope);
+      if (scope) {
+        await assertFocusedSchematicScope(context.bridge, scope.projectId, scope.documentId);
+      }
       return { targetId: recreated.primitiveId, snapshot: recreated.snapshot };
     },
   });
@@ -564,9 +579,21 @@ async function executeBatchOperation(
   transactionId: string,
   projectId: string,
   operation: BatchOperation,
+  preflightSnapshots: ReadonlyMap<string, DeletePreflightWitness>,
+  createScope?: NativeSchematicScope,
 ): Promise<BatchItemResult> {
   if (operation.action === 'create') {
-    const executed = await executeCreate(context, transactionId, operation);
+    if (!createScope)
+      throw new TransactionError(
+        'TRANSACTION_INVALID_STATE',
+        'Batch create has no verified native scope',
+      );
+    const executed = await executeVerifiedBatchCreate(
+      context,
+      transactionId,
+      createScope,
+      operation,
+    );
     return {
       operation_id: operation.operationId,
       action: 'create',
@@ -597,7 +624,7 @@ async function executeBatchOperation(
       transaction_operation_id: executed.operation.id,
     };
   }
-  const executed = await executeDelete(context, transactionId, operation);
+  const executed = await executeDelete(context, transactionId, operation, preflightSnapshots);
   return {
     operation_id: operation.operationId,
     action: 'delete',
@@ -633,6 +660,15 @@ async function successfulBatchResponse(
   }
 
   const transaction = getGlobalTransactionManager().get(transactionId);
+  // The native operation may have completed after the transaction TTL.
+  // Never report success for a failed/expired caller-owned transaction: let
+  // the batch failure path attempt a verified rollback instead.
+  if (!['active', 'validated'].includes(transaction.state)) {
+    throw new TransactionError(
+      'TRANSACTION_INVALID_STATE',
+      `Batch operation completed after transaction ${transactionId} entered ${transaction.state}`,
+    );
+  }
   return {
     success: true,
     atomic: true,
@@ -759,17 +795,52 @@ async function handleSchematicBatchWrite(
   };
 
   try {
-    await preflightDeleteOperations(context, parsed.operations);
+    const creates = parsed.operations.filter((operation) => operation.action === 'create');
+    for (const operation of creates) assertSupportedBatchCreate(operation);
+    if (creates.length && parsed.expectedPcbUuid !== undefined) {
+      throw new TransactionError(
+        'TRANSACTION_INVALID_STATE',
+        'Schematic drawing creates cannot target a PCB.',
+      );
+    }
+    const preflightSnapshots = await preflightDeleteOperations(
+      context,
+      parsed.operations,
+      parsed.projectId,
+    );
     if (parsed.dryRun) return dryRunBatchResponse(parsed);
+    const createScope = creates.length
+      ? await prepareBatchCreateScope(context, parsed.projectId, parsed.expectedSchematicPageUuid)
+      : undefined;
+    if (createScope) {
+      for (const witness of preflightSnapshots.values()) {
+        if (
+          witness.nativeScope?.documentId !== createScope.documentId ||
+          witness.nativeScope.projectId !== createScope.projectId
+        ) {
+          throw new TransactionError(
+            'TRANSACTION_INVALID_STATE',
+            'Batch create and delete targets must share the same verified native schematic page.',
+          );
+        }
+      }
+    }
     session = openBatchSession(parsed);
     const transactionId = session.transactionId;
     if (!transactionId) throw new Error('Batch transaction was not initialized');
     for (const operation of parsed.operations) {
       results.push(
-        await executeBatchOperation(context, transactionId, parsed.projectId, operation),
+        await executeBatchOperation(
+          context,
+          transactionId,
+          parsed.projectId,
+          operation,
+          preflightSnapshots,
+          createScope,
+        ),
       );
     }
-    return successfulBatchResponse(session, parsed.operations.length, results);
+    return await successfulBatchResponse(session, parsed.operations.length, results);
   } catch (error) {
     return failedBatchResponse(context, parsed, session, results, error);
   }
@@ -783,14 +854,19 @@ export function registerSchematicBatchTools(
     name: 'easyeda_schematic_batch_write',
     title: 'Atomic schematic batch write',
     description:
-      'Apply up to 200 validated schematic create, modify, pin no-connect, and delete operations in one snapshot-backed transaction. Any failure rolls the whole transaction back. Delete is limited to safely recreatable drawing primitives.',
+      'Apply up to 200 schematic drawing creates/deletes, modifies or pin no-connect operations in a transaction. Creates require verified native scope, inventory and returned ID. Rollback only removes verified owned creates; inspect unresolved writes. Component and marker creates/deletes are not supported.',
     profile: 'core',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'high',
     confirmWrite: true,
     group: 'schematic',
     version: '1.1.0',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: batchInputSchema,
     outputSchema: batchOutputSchema,
     handler: handleSchematicBatchWrite,

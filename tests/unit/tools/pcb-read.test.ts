@@ -39,6 +39,16 @@ describe('PCB Read Tools', () => {
     };
   });
 
+  it('rejects padded project identifiers rather than silently trimming before identity comparison', async () => {
+    const tool = registry.get('easyeda_pcb_components');
+    expect(tool?.inputSchema.safeParse({ projectId: ' proj-123 ' }).success).toBe(false);
+    expect(tool?.inputSchema.safeParse({ projectId: 'proj-123' }).success).toBe(true);
+    await expect(tool?.handler(context, { projectId: ' proj-123 ' })).rejects.toThrow(
+      'projectId must be an exact native project UUID',
+    );
+    expect(bridgeCall).not.toHaveBeenCalled();
+  });
+
   it('easyeda_pcb_components returns items and total from the bridge', async () => {
     const tool = registry.get('easyeda_pcb_components');
     expect(tool).toBeDefined();
@@ -51,7 +61,11 @@ describe('PCB Read Tools', () => {
 
     const result = await tool?.handler(context, { projectId: 'proj-123', limit: 100, offset: 0 });
 
-    expect(bridgeCall).toHaveBeenCalledWith('pcb.listComponents', { limit: 100, offset: 0 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listComponents', {
+      projectId: 'proj-123',
+      limit: 100,
+      offset: 0,
+    });
     expect(result).toEqual({
       project_id: 'proj-123',
       components: [{ primitiveId: 'c1', designator: 'R1', x: 11000, y: 6000 }],
@@ -86,7 +100,11 @@ describe('PCB Read Tools', () => {
 
     const result = await tool?.handler(context, { projectId: 'proj-123', limit: 100, offset: 0 });
 
-    expect(bridgeCall).toHaveBeenCalledWith('pcb.listTracks', { limit: 100, offset: 0 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listTracks', {
+      projectId: 'proj-123',
+      limit: 100,
+      offset: 0,
+    });
     expect(result?.total).toBe(2);
     expect(result?.tracks).toHaveLength(2);
   });
@@ -115,11 +133,101 @@ describe('PCB Read Tools', () => {
 
     const result = await tool?.handler(context, { projectId: 'proj-123', limit: 100, offset: 0 });
 
-    expect(bridgeCall).toHaveBeenCalledWith('pcb.listVias', { limit: 100, offset: 0 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listVias', {
+      projectId: 'proj-123',
+      limit: 100,
+      offset: 0,
+    });
     expect(result).toEqual({
       project_id: 'proj-123',
       vias: [{ primitiveId: 'v1', net: 'GND', x: 150, y: 150, holeDiameter: 300, diameter: 600 }],
       total: 1,
+    });
+  });
+
+  it('easyeda_pcb_pours surfaces native Pour-to-Poured evidence as read-only metadata', async () => {
+    const tool = registry.get('easyeda_pcb_pours');
+    expect(tool).toBeDefined();
+    expect(tool?.confirmWrite).toBe(false);
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+    bridgeCall.mockResolvedValue({
+      total: 1,
+      items: [
+        {
+          primitiveId: 'e336',
+          net: 'GND',
+          layer: 1,
+          fillMethod: 'solid',
+          pourName: 'GND pour',
+          locked: false,
+          copperLinkStatus: 'present',
+          pouredId: 'e336',
+          fillRecordCount: 74,
+        },
+      ],
+    });
+    const result = await tool?.handler(context, { projectId: 'proj-123', limit: 10, offset: 0 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listPours', {
+      projectId: 'proj-123',
+      limit: 10,
+      offset: 0,
+    });
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+    expect(result).toMatchObject({
+      total: 1,
+      pours: [{ primitiveId: 'e336', pouredId: 'e336', fillRecordCount: 74 }],
+    });
+  });
+
+  it('exposes discoverable fill IDs only for a bounded consistent native association', async () => {
+    const tool = registry.get('easyeda_pcb_pours');
+    const item = {
+      primitiveId: 'e336',
+      net: 'GND',
+      layer: 15,
+      fillMethod: 'solid',
+      pourName: 'GND',
+      locked: false,
+      copperLinkStatus: 'present',
+      pouredId: 'e336',
+      fillRecordCount: 2,
+      fillRecordIds: ['copper11', 'copper16'],
+    };
+    bridgeCall.mockResolvedValue({ total: 1, items: [item] });
+    const result = await tool?.handler(context, { projectId: 'proj-123' });
+    expect(tool?.outputSchema.parse(result)).toEqual(result);
+    expect(result).toMatchObject({ pours: [{ fillRecordIds: ['copper11', 'copper16'] }] });
+    for (const bad of [
+      { ...item, fillRecordIds: ['copper11', 'copper11'] },
+      { ...item, fillRecordIds: ['copper11', ' '] },
+      {
+        ...item,
+        fillRecordIds: Array.from({ length: 33 }, (_, i) => 'copper' + i),
+        fillRecordCount: 33,
+      },
+      { ...item, fillRecordCount: 3 },
+      { ...item, copperLinkStatus: 'mismatch' },
+      { ...item, pouredId: 'other' },
+    ]) {
+      bridgeCall.mockResolvedValue({ total: 1, items: [bad] });
+      const r = (await tool?.handler(context, { projectId: 'proj-123' })) as {
+        pours: Record<string, unknown>[];
+      };
+      expect(tool?.outputSchema.parse(r)).toEqual(r);
+      expect(r.pours[0]?.fillRecordIds).toBeUndefined();
+      expect(r.pours[0]?.fillRecordCount).toBe(bad.fillRecordCount);
+    }
+  });
+
+  it('easyeda_pcb_pours does not present disconnected bridge failures as empty copper', async () => {
+    const tool = registry.get('easyeda_pcb_pours');
+    bridgeCall.mockRejectedValue(Error('No focused PCB document'));
+    const result = await tool?.handler(context, { projectId: 'proj-123' });
+    expect(result).toMatchObject({
+      pours: [],
+      total: 0,
+      not_available: true,
+      error: 'No focused PCB document',
     });
   });
 
@@ -146,7 +254,11 @@ describe('PCB Read Tools', () => {
 
     const result = await tool?.handler(context, { projectId: 'proj-123', limit: 25, offset: 2 });
 
-    expect(bridgeCall).toHaveBeenCalledWith('pcb.listFills', { limit: 25, offset: 2 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listFills', {
+      projectId: 'proj-123',
+      limit: 25,
+      offset: 2,
+    });
     expect(result).toEqual({
       project_id: 'proj-123',
       fills: [
@@ -164,18 +276,18 @@ describe('PCB Read Tools', () => {
                 points: [
                   { x: 0, y: 0 },
                   { x: 20, y: 0 },
-                  { x: 20, y: 10 },
-                  { x: 0, y: 10 },
+                  { x: 20, y: -10 },
+                  { x: 0, y: -10 },
                 ],
                 pointCount: 4,
                 truncated: false,
-                bounds: { minX: 0, minY: 0, maxX: 20, maxY: 10 },
+                bounds: { minX: 0, minY: -10, maxX: 20, maxY: 0 },
               },
             ],
             contourCount: 1,
             pointCount: 4,
             truncated: false,
-            bounds: { minX: 0, minY: 0, maxX: 20, maxY: 10 },
+            bounds: { minX: 0, minY: -10, maxX: 20, maxY: 0 },
           },
         },
       ],
@@ -205,7 +317,11 @@ describe('PCB Read Tools', () => {
 
     const result = await tool?.handler(context, { projectId: 'proj-123', limit: 10, offset: 0 });
 
-    expect(bridgeCall).toHaveBeenCalledWith('pcb.listRegions', { limit: 10, offset: 0 });
+    expect(bridgeCall).toHaveBeenCalledWith('pcb.listRegions', {
+      projectId: 'proj-123',
+      limit: 10,
+      offset: 0,
+    });
     expect(result).toMatchObject({
       project_id: 'proj-123',
       total: 1,
@@ -218,7 +334,7 @@ describe('PCB Read Tools', () => {
             contourCount: 1,
             pointCount: 4,
             truncated: false,
-            bounds: { minX: 0, minY: 0, maxX: 500, maxY: 500 },
+            bounds: { minX: 0, minY: -500, maxX: 500, maxY: 0 },
           },
         },
       ],
@@ -330,7 +446,7 @@ describe('PCB Read Tools', () => {
       contourCount: 2,
       pointCount: 8,
       truncated: false,
-      bounds: { minX: 0, minY: 0, maxX: 25, maxY: 37 },
+      bounds: { minX: 0, minY: -10, maxX: 25, maxY: 30 },
     });
     expect(polygon.contours).toHaveLength(2);
   });
@@ -401,5 +517,58 @@ describe('PCB Read Tools', () => {
       not_available: true,
       error: 'Bridge not connected',
     });
+  });
+});
+
+describe('PCB zone native runtime preflight', () => {
+  it('registers a separate read-only tool that never authorizes apply', async () => {
+    const registry = new ToolRegistry();
+    registerPcbReadTools(registry, EnvSchema.parse({ NODE_ENV: 'test' }));
+    const tool = registry.get('easyeda_pcb_zone_preflight');
+    expect(tool?.confirmWrite).toBe(false);
+    expect(tool?.sideEffect).toBe('read-only');
+    expect(tool?.inputSchema.safeParse({ netName: 'GND', layer: 999 }).success).toBe(false);
+    expect(tool?.inputSchema.safeParse({ netName: '', layer: 2 }).success).toBe(false);
+    const call = vi.fn().mockResolvedValue({
+      runtimeVersion: '3.2.206.715d940d',
+      runtimeVerified: true,
+      activePcb: true,
+      nativeCapabilities: true,
+      netVerified: true,
+      layerVerified: true,
+      readyToApply: false,
+      blockers: [
+        'board-outline-and-copper-topology-unverified',
+        'apply-and-rollback-not-implemented',
+      ],
+    });
+    const ctx = {
+      profile: 'full',
+      bridge: { connected: true, call },
+      config: { bridgeTimeoutMs: 1000, artifactDir: '.easyeda-mcp-pro/artifacts' },
+    } as ToolContext;
+    const result = await tool?.handler(ctx, { netName: 'GND', layer: 2 });
+    expect(call).toHaveBeenCalledWith('pcb.zonePreflight', { netName: 'GND', layer: 2 });
+    expect(result).toMatchObject({ readyToApply: false, netVerified: true });
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('reports unavailable instead of treating bridge failure as a pass', async () => {
+    const registry = new ToolRegistry();
+    registerPcbReadTools(registry, EnvSchema.parse({ NODE_ENV: 'test' }));
+    const tool = registry.get('easyeda_pcb_zone_preflight');
+    const ctx = {
+      profile: 'full',
+      bridge: { connected: false, call: vi.fn().mockRejectedValue(Error('disconnected')) },
+      config: { bridgeTimeoutMs: 1000, artifactDir: '.easyeda-mcp-pro/artifacts' },
+    } as ToolContext;
+    const result = await tool?.handler(ctx, { netName: 'GND', layer: 2 });
+    expect(result).toMatchObject({
+      readyToApply: false,
+      netVerified: false,
+      not_available: true,
+      blockers: ['runtime-preflight-unavailable'],
+    });
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
   });
 });

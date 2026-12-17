@@ -57,6 +57,9 @@ export interface ToolDefinition<
   };
   inputSchema: TInput;
   outputSchema: TOutput;
+  /** Pure local validation after schema/scope/confirmation checks, before remote approval.
+   * Return only a refusal result, or undefined to continue normal authorization and execution. */
+  preflightRefusal?: (context: ToolContext, input: z.infer<TInput>) => z.infer<TOutput> | undefined;
   handler: (context: ToolContext, input: z.infer<TInput>) => Promise<z.infer<TOutput>>;
   /**
    * Optional: extract MCP image content blocks (e.g. a PNG canvas capture)
@@ -112,8 +115,16 @@ export interface ToolContext {
     loaderVersion?: string;
     /** True when the extension dispatcher's method list differs from the server registry. */
     registryMismatch?: boolean;
+    /** Whether this process owns the bridge listener or forwards to another local owner. */
+    bridgeRole?: 'owner' | 'follower';
+    /** Server version of the process that talks to the extension; undefined if unknown. */
+    ownerServerVersion?: string;
+    /** True while forwarding to an owner of another or unknown server version. */
+    ownerVersionMismatch?: boolean;
     /** Details about a live local process that currently owns the bridge listener. */
     ownershipConflict?: BridgeOwnershipConflict;
+    /** Read-only OS-account native zone lease status; no unlock or owner disclosure. */
+    inspectNativeZoneHostReservation?: () => Promise<'unreserved' | 'reserved' | 'unknown'>;
   };
   config: {
     bridgeTimeoutMs: number;
@@ -132,6 +143,6 @@ export interface ToolContext {
     mouser: MouserClient | null;
     digikey: DigiKeyClient | null;
   };
-  /** Local SQLite storage (project cache, artifacts, verified device catalog cache). */
+  /** Local SQLite storage for verified catalog devices. */
   storage?: Storage;
 }

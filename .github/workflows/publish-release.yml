@@ -138,6 +138,7 @@ jobs:
           cp scripts/reconcile-release-please.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp scripts/reconcile-release-please-lib.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp scripts/mcp-publisher-integrity.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
+          cp scripts/release-publication-retry.mjs "$RELEASE_VERIFIER_ROOT/scripts/"
           cp config/mcp-publisher-integrity.json "$RELEASE_VERIFIER_ROOT/config/"
           cp src/release/published-release-verifier.ts "$RELEASE_VERIFIER_ROOT/src/release/"
 
@@ -156,16 +157,16 @@ jobs:
           fi
 
       - name: Setup pnpm
-        uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          version: '11.28.0'
+          version: '11.29.0'
           install: false
           node-version-file: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.21.0'
+          node-version: '24.23.0'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
@@ -232,16 +233,33 @@ jobs:
             --github-output "$GITHUB_OUTPUT"
 
       - name: Generate CycloneDX SBOM
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
-        with:
-          path: .
-          format: cyclonedx-json
-          output-file: sbom.json
-          upload-artifact: false
-          upload-release-assets: false
+        env:
+          GH_TOKEN: ${{ github.token }} # Read-only access to the pinned official Syft release.
+        run: |
+          set -euo pipefail
+          # anchore/sbom-action v0.24.3 resolves Syft v1.54.0 through a release
+          # installer that can fail with GitHub CDN 504. Use that same version
+          # from the official GitHub API, with BOTH immutable checksum pins.
+          syft_dir="$(mktemp -d)"
+          trap 'rm -rf "$syft_dir"' EXIT
+          gh release download v1.54.0 --repo anchore/syft \
+            --pattern syft_1.54.0_checksums.txt \
+            --pattern syft_1.54.0_linux_amd64.tar.gz --dir "$syft_dir"
+          printf '%s  %s\n' \
+            e423344e663d7d14db62e51ddd31e4a5012818ed69e78358391dc487483f839c \
+            "$syft_dir/syft_1.54.0_checksums.txt" | sha256sum --check --status
+          printf '%s  %s\n' \
+            54a87372498168b2d033e876fd41fa4e8035b872699e525a57046e1f2f09c860 \
+            "$syft_dir/syft_1.54.0_linux_amd64.tar.gz" | sha256sum --check --status
+          grep -Fxq \
+            '54a87372498168b2d033e876fd41fa4e8035b872699e525a57046e1f2f09c860  syft_1.54.0_linux_amd64.tar.gz' \
+            "$syft_dir/syft_1.54.0_checksums.txt"
+          tar -xzf "$syft_dir/syft_1.54.0_linux_amd64.tar.gz" -C "$syft_dir" syft
+          "$syft_dir/syft" scan dir:. --output cyclonedx-json=sbom.json
+          test -s sbom.json
 
       - name: Upload SBOM Artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ needs.plan.outputs.release_tag }}
           path: sbom.json
@@ -249,7 +267,7 @@ jobs:
 
       - name: Attach Build Provenance (SLSA + Sigstore)
         id: build_provenance
-        uses: actions/attest-build-provenance@0f67c3f4856b2e3261c31976d6725780e5e4c373 # v4.1.1
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/**
@@ -281,14 +299,9 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           set -euo pipefail
-          TARGET_COMMIT="$(git rev-parse "${TARGET_REF}^{commit}")"
-          RELEASE_VERSION="${RELEASE_TAG#easyeda-mcp-pro-v}"
-          gh release create "$RELEASE_TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$TARGET_COMMIT" \
-            --title "easyeda-mcp-pro v${RELEASE_VERSION}" \
-            --generate-notes
-
+          # Failed-job reruns retain the original plan. Re-verify immutable
+          # tag/release identity at execution time before trying creation.
+          node "$RELEASE_VERIFIER_ROOT/scripts/release-publication-retry.mjs" ensure-release
       - name: Validate immutable release identity
         env:
           GH_TOKEN: ${{ github.token }}
@@ -331,6 +344,9 @@ jobs:
             npm publish --provenance --tag "$NPM_DIST_TAG"
           fi
 
+      - name: Wait for npm package index visibility
+        timeout-minutes: 30
+        run: node "$RELEASE_VERIFIER_ROOT/scripts/release-publication-retry.mjs" wait-npm
       - name: Upload Assets to Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
@@ -401,12 +417,25 @@ jobs:
 
       - name: Install verified mcp-publisher
         if: env.RELEASE_CHANNEL == 'stable'
+        env:
+          GH_TOKEN: ${{ github.token }} # Read-only access to the official public publisher release.
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$MCP_PUBLISHER_ASSET" "$MCP_PUBLISHER_ARCHIVE_URL"
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --output "$MCP_PUBLISHER_CHECKSUMS_ASSET" "$MCP_PUBLISHER_CHECKSUMS_URL"
+          download_pinned_publisher_asset() {
+            local asset="$1" url="$2"
+            if curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+              --retry 1 --retry-all-errors --retry-delay 2 --max-time 35 \
+              --output "$asset" "$url"; then
+              return
+            fi
+            # Official release URL may return transient 504 on GitHub runners.
+            # The repository-owned installer still verifies the exact pinned SHA-256.
+            rm -f -- "$asset"
+            gh release download "$MCP_PUBLISHER_VERSION" \
+              --repo modelcontextprotocol/registry --pattern "$asset" --dir .
+          }
+          download_pinned_publisher_asset "$MCP_PUBLISHER_ASSET" "$MCP_PUBLISHER_ARCHIVE_URL"
+          download_pinned_publisher_asset "$MCP_PUBLISHER_CHECKSUMS_ASSET" "$MCP_PUBLISHER_CHECKSUMS_URL"
           node "$RELEASE_VERIFIER_ROOT/scripts/install-mcp-publisher.mjs" install \
             --policy "$RELEASE_VERIFIER_ROOT/config/mcp-publisher-integrity.json" \
             --os "$(uname -s)" \
@@ -448,7 +477,7 @@ jobs:
           exit "$PUBLISH_STATUS"
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -481,13 +510,13 @@ jobs:
             org.opencontainers.image.revision=${{ env.RELEASE_COMMIT_SHA }}
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build and push Docker image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
@@ -537,7 +566,7 @@ jobs:
 
       - name: Upload published release verification
         if: ${{ always() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: published-release-${{ env.RELEASE_TAG }}
           path: reports/published-release.json

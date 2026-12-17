@@ -12,19 +12,19 @@ The AI client (e.g. Claude Desktop or Cursor) displays an error: `"Failed to sta
 
 ### Resolving Node.js and Command Conflicts:
 
-1. **Wrong runtime**: Use Node.js **24.x**. A source checkout is pinned to Node.js **24.21.0** and pnpm **11.28.0**; pnpm is not required for an installed package or production runtime. Run `npx easyeda-mcp-pro doctor --fix` first, and use `node scripts/check-runtime.mjs --require-pnpm` only for repository workflows.
+1. **Wrong runtime**: Use Node.js **24.x**. A source checkout is pinned to Node.js **24.23.0** and pnpm **11.29.0**; pnpm is not required for an installed package or production runtime. Run `npx easyeda-mcp-pro doctor --fix` first, and use `node scripts/check-runtime.mjs --require-pnpm` only for repository workflows.
 2. **Global `npx` not found**: If `npx` is not in the system PATH, specify the absolute path to `node` and pointing to `dist/index.js` instead.
 3. **Execution Policy (Windows)**: In Windows PowerShell, if scripts are disabled, use `.cmd` commands or run from command prompt (`cmd`).
 4. **Restore the pinned local toolchain**:
 
    ```bash
-   nvm install 24.21.0
-   nvm use 24.21.0
+   nvm install 24.23.0
+   nvm use 24.23.0
    corepack enable
-   corepack prepare pnpm@11.28.0 --activate
+   corepack prepare pnpm@11.29.0 --activate
    ```
 
-5. **Stale user service**: `doctor --fix` inspects `easyeda-mcp-pro.service`. If its absolute `ExecStart` Node path no longer exists, stop/disable that unit and rerun MCP client setup under Node 24.21.0 instead of leaving `Restart=on-failure` in a restart loop.
+5. **Stale user service**: `doctor --fix` inspects `easyeda-mcp-pro.service`. If its absolute `ExecStart` Node path no longer exists, stop/disable that unit and rerun MCP client setup under Node 24.23.0 instead of leaving `Restart=on-failure` in a restart loop.
 
 ---
 
@@ -37,7 +37,7 @@ The AI client (e.g. Claude Desktop or Cursor) displays an error: `"Failed to sta
 ### Checklist:
 
 1. **Connect via Menu**: In EasyEDA Pro, verify that you clicked **MCP Bridge** → **Connect** in the menu bar. If connected, the menu should display a checkmark or status indicating active socket connections.
-2. **Extension Permissions**: Go to **Settings** → **Extensions** → **Extension Manager** and make sure **Allow External Interaction** is checked for the MCP Pro Bridge extension. Without this, EasyEDA blocks external WebSocket connections and some EasyEDA v3 builds fail silently before any socket is opened.
+2. **Extension Permissions**: Go to **Advanced** → **Extensions Manager…** (EasyEDA Pro 3.2.209; on older builds use **Settings** → **Extensions** → **Extension Manager**) and make sure **Allow External Interaction** is checked for the MCP Pro Bridge extension. Without this, EasyEDA blocks external WebSocket connections and some EasyEDA v3 builds fail silently before any socket is opened.
 3. **Port Conflict**: The bridge defaults to port `49620`. If it is in use by another application, the extension will fail to bind. Run the doctor tool to diagnose:
    ```bash
    npx easyeda-mcp-pro doctor
@@ -53,7 +53,12 @@ The AI client (e.g. Claude Desktop or Cursor) displays an error: `"Failed to sta
    version. Update the extension in EasyEDA Pro (Settings → Extensions → Extension
    Manager) or reinstall `easyeda-bridge-extension.eext` from a matching release.
 6. **Read the connection phase**: Newer bridge builds append the last failed phase to the offline message. In particular, `SYS_WebSocket.register() ... did not invoke its open callback` means the EasyEDA runtime accepted the preferred registration API but never reported a usable socket. The extension closes that handle without sending and retries the same port through `SYS_WebSocket.create()` and then browser WebSocket. If no alternate API exists, the phase remains visible instead of being collapsed into the generic `no local server found` message. Other phase messages distinguish an unavailable socket API, an open timeout, a socket that opened without returning bridge `hello`, an early close, and an explicit socket error.
-7. **Multiple local MCP processes**: Current builds allow multiple local stdio MCP processes (for example, separate Claude Desktop conversations) to share one EasyEDA bridge connection automatically. The first process owns the EasyEDA listener; sibling processes attach through an authenticated loopback-only follower relay and do not compete for ports `49620-49629`. If `easyeda_health_check` or `easyeda_bridge_status` still reports `blocked_by_other_instance: true`, the live owner did not expose a compatible follower relay — usually because an older `easyeda-mcp-pro` process is still running or the owner failed to start its local relay. Make sure all local clients use the current package, then terminate only the reported stale/older owner if needed. Dead ownership locks are reclaimed automatically. Transaction state remains process-local, so do not intentionally run conflicting design-mutation transactions against the same document from two conversations at the same time.
+7. **EasyEDA Pro 3.2.206 and `URL is not a constructor`**: Older bridge extension builds construct the fixed-loopback WebSocket URL using the global `URL` constructor. Some EasyEDA Pro 3.2.206 desktop runtimes expose `SYS_WebSocket.register()` but not that constructor, so auto-connect fails before opening a socket. Install an extension package **containing the #704 fix**, matching your installed server release, in Settings → Extensions → Extension Manager. **Fully exit and restart EasyEDA Pro** after installing it, then use **MCP Bridge → Connect** (or enable Auto-Connect) and check the health tool. A passing mocked test is not proof of a live Windows 10 / EasyEDA Pro 3.2.206 session; if it still fails, attach a redacted diagnostic log and exact installed extension version.
+8. **Multiple local MCP processes**: Current builds allow multiple local stdio MCP processes (for example, separate Claude Desktop conversations) to share one EasyEDA bridge connection automatically. The first process owns the EasyEDA listener; sibling processes attach through an authenticated loopback-only follower relay and do not compete for ports `49620-49629`. If `easyeda_health_check` or `easyeda_bridge_status` still reports `blocked_by_other_instance: true`, the live owner did not expose a compatible follower relay — usually because an older `easyeda-mcp-pro` process is still running or the owner failed to start its local relay. Make sure all local clients use the current package, then terminate only the reported stale/older owner if needed. Dead ownership locks are reclaimed automatically. Transaction state remains process-local, so do not intentionally run conflicting design-mutation transactions against the same document from two conversations at the same time.
+
+9. **Desktop WebSocket 403 (EasyEDA Pro 3.2.209)**: The desktop editor can send `Origin: https://client` when connecting to the local bridge. Older servers may reject this as `Forbidden Origin` even with External Interactions enabled. Use a server build containing the desktop-origin compatibility fix; the exact origin is accepted automatically **only when the bridge listens on loopback**. Do not disable Origin checks, expose the bridge publicly, or set `ALLOWED_ORIGINS=*` to work around this error.
+
+10. **Multiple editor windows**: With matched server and extension builds that support local window ownership, an automatic connection cannot replace an already connected editor. If you see **Another editor is connected. Click Connect to switch.**, open the intended schematic or PCB and choose **MCP Bridge → Connect** in that window. The displaced window stops retrying automatically. Check the project and document identity before continuing a design workflow; a missing or mismatched requested project is not an empty schematic. This behavior is for the local bridge, not Hosted Cloud workspace selection.
 
 ---
 

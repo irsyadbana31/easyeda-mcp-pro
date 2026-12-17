@@ -56,7 +56,11 @@ gh workflow run publish-release.yml --ref main \
   -f evidence_url="$EVIDENCE"
 ```
 
-The Publish Release workflow validates commit-bound EasyEDA evidence before checking out the tag. It then restores an existing npm dist-tag when the package version already exists, replaces release assets with `--clobber`, republishes the MCP Registry entry idempotently, and rebuilds moving GHCR tags from the immutable source.
+The Publish Release workflow validates commit-bound EasyEDA evidence before checking out the tag. It then restores an existing npm dist-tag when the package version already exists, preserves and verifies immutable release assets without overwriting them, republishes the MCP Registry entry idempotently, and rebuilds moving GHCR tags from the immutable source.
+
+For stable publication reruns, the Create commit-bound GitHub Release step rechecks the live tag and GitHub Release identity. A release already bound to the same commit and classification is reused instead of created again; a conflicting source, draft status, or prerelease classification fails closed. After npm accepts the release, one shared visibility budget (up to 25 checks, 30 seconds apart, at most 12 minutes of scheduled waiting plus bounded requests, with a 30-minute workflow step cap) runs before asset and registry publication. This covers the observed 1.18.2 metadata and dist-tag propagation delays without repeating the full build. The version, source commit and canonical public tarball URL must match the expected identity, and the registry must report well-formed SHA-512 integrity metadata; npm lookups use [`--prefer-online`](https://docs.npmjs.com/cli/v11/using-npm/config/#prefer-online) to request fresh metadata. The channel dist-tag and canonical tarball HEAD must also be available. A 404 at the metadata or tarball stage can mean pending propagation, including a negatively cached response; it is not proof of a missing publication. The workflow waits for the canonical URL and does not use cache-busting URLs or treat HEAD as byte-integrity/provenance proof. Unexpected errors, malformed identity, redirects and authorization failures stop immediately. The final published-release verification remains mandatory.
+
+If the budget expires, keep the release marked incomplete. Before recovery, independently confirm the original npm version is visible, its source and integrity match the accepted publication, the actual canonical tarball downloads, and the intended dist-tag is correct. Do not invoke another publish while the accepted version is still invisible. Use the documented same-source failed-job rerun only when its current mandatory gates are present; otherwise use the current manual existing-tag recovery. Never mint a replacement version or move the immutable tag merely to bypass propagation delay.
 
 ## Partial publication decision tree
 
@@ -95,11 +99,11 @@ For first publication, new npm versions use Trusted Publishing without `NPM_TOKE
 
 ## GitHub Release recovery
 
-The GitHub Release must remain bound to the original tag. Verify and replace only generated assets:
+The GitHub Release must remain bound to the original tag. Do not overwrite signed release assets during recovery. Verify the tag and download existing assets for content/hash comparison:
 
 ```bash
 gh release view "$TAG" --json tagName,targetCommitish,isDraft,isPrerelease,assets
-gh release upload "$TAG" easyeda-bridge-extension.eext sbom.json --clobber
+gh release download "$TAG" --pattern easyeda-bridge-extension.eext --dir verified-assets
 ```
 
 Expected assets are `easyeda-bridge-extension.eext` and `sbom.json`, each with a published digest. Do not delete provenance or failed-run evidence merely to make the release page look clean.

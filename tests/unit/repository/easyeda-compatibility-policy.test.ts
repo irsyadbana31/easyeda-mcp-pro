@@ -23,7 +23,13 @@ interface CompatibilitySource {
       kernel: string;
       nodeVersion: string;
     };
-    easyedaPro: { version: string; electronVersion: string; chromiumVersion: string };
+    easyedaPro: {
+      version: string;
+      electronVersion: string;
+      chromiumVersion: string;
+      chromiumVersionProvenance?: string;
+      electronVersionProvenance?: string;
+    };
     server: {
       validationPackageVersion: string;
       releaseContainingFixes: string;
@@ -81,16 +87,31 @@ describe('EasyEDA compatibility evidence policy', () => {
           Date.parse(`${record.validatedAt.slice(0, 10)}T00:00:00.000Z`)) /
         (24 * 60 * 60 * 1000);
       expect(reviewWindowDays).toBeLessThanOrEqual(source.reviewPolicyDays);
-      expect(Date.parse(`${record.reviewBy}T23:59:59.999Z`)).toBeGreaterThanOrEqual(
-        Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()),
-      );
+      // Expired historical records remain valid evidence of past tests;
+      // the release-readiness gate decides whether evidence is still fresh.
       expect(record.environment.operatingSystem).not.toMatch(/TBD|unknown/i);
       expect(record.environment.architecture).not.toMatch(/TBD|unknown/i);
       expect(record.environment.kernel).not.toMatch(/TBD|unknown/i);
       expect(record.environment.nodeVersion).toMatch(/^24\./);
-      expect(record.easyedaPro.version).toMatch(/^3\.2\.149\./);
-      expect(record.easyedaPro.electronVersion).toMatch(/^36\./);
-      expect(record.easyedaPro.chromiumVersion).toMatch(/^136\./);
+      const isWebEditor = record.id.startsWith('easyeda-pro-web-');
+      // Keep exact native build IDs for both measured EasyEDA generations.
+      // Unknown Electron/Chromium versions must stay explicitly unknown:
+      // require provenance rather than manufacturing an upstream version.
+      expect(record.easyedaPro.version).toMatch(
+        isWebEditor ? /^3\.2\.\d+ \(Web editor\)$/ : /^(?:3\.2|4\.1)\.\d+\.[0-9a-f]{8}$/,
+      );
+      if (isWebEditor) {
+        expect(record.easyedaPro.electronVersion).toBe('not applicable (Chrome Web)');
+      } else if (record.easyedaPro.electronVersion === 'not independently recorded') {
+        expect(record.easyedaPro.electronVersionProvenance).toContain('not independently measured');
+      } else {
+        expect(record.easyedaPro.electronVersion).toMatch(/^\d+\.\d+\.\d+$/);
+      }
+      if (record.easyedaPro.chromiumVersion === 'not independently recorded') {
+        expect(record.easyedaPro.chromiumVersionProvenance).toContain('not independently measured');
+      } else {
+        expect(record.easyedaPro.chromiumVersion).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
+      }
       expect(record.server.validationPackageVersion).toMatch(
         /^(?:0\.35\.\d+|\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)$/,
       );
@@ -159,6 +180,52 @@ describe('EasyEDA compatibility evidence policy', () => {
     expect(read('docs/reference/easyeda-compatibility.md')).toContain(
       'recorded compatibility-sensitive snapshot',
     );
+  });
+
+  it('generates unique record headings and labels unmeasured Chromium references', () => {
+    const source = JSON.parse(read('config/easyeda-compatibility.json')) as CompatibilitySource;
+    const documentation = read('docs/reference/easyeda-compatibility.md');
+    const headings = documentation.split('\n').filter((line) => line.startsWith('## '));
+
+    for (const record of source.records) {
+      const heading = `## ${record.easyedaPro.version} on ${record.environment.operatingSystem} (${record.environment.architecture}) — ${record.id}`;
+      expect(headings.filter((line) => line === heading)).toHaveLength(1);
+      if (record.easyedaPro.chromiumVersionProvenance) {
+        expect(record.easyedaPro.chromiumVersionProvenance).toContain('not independently measured');
+        expect(
+          documentation
+            .split('\n')
+            .some(
+              (line) =>
+                line.startsWith('| Chromium') &&
+                line.includes(record.easyedaPro.chromiumVersion) &&
+                line.includes(record.easyedaPro.chromiumVersionProvenance ?? ''),
+            ),
+        ).toBe(true);
+      }
+    }
+
+    const liveEvidence = JSON.parse(
+      read(
+        'docs/evidence/easyeda-live/2026-10-24-windows-11-easyeda-3.2.209-v1.5.3-owner-readonly.json',
+      ),
+    ) as {
+      operatingSystem: { pnpm: string; pnpmValidationProvenance: string };
+      sourceIdentity: { exactPrHead: string };
+    };
+    expect(liveEvidence.operatingSystem.pnpm).toBe('11.28.3');
+    expect(liveEvidence.operatingSystem.pnpmValidationProvenance).toContain('11.28.0');
+    expect(liveEvidence.operatingSystem.pnpmValidationProvenance).toContain(
+      'identical .eext SHA-256',
+    );
+    // Historical v1.5.3 evidence must remain tied to its own record even when a
+    // newer validated runtime is prepended to the compatibility matrix.
+    const v153Record = source.records.find(
+      (record) =>
+        record.id === 'easyeda-pro-3-2-209-windows-11-x64-2026-10-24-v1-5-3-owner-readonly',
+    );
+    expect(v153Record).toBeDefined();
+    expect(liveEvidence.sourceIdentity.exactPrHead).toBe(v153Record?.server.commit);
   });
 
   it('does not use unsupported env syntax fences in VitePress documentation', () => {

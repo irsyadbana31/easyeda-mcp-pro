@@ -151,16 +151,22 @@ export function registerTransactionTools(
     name: 'easyeda_project_begin_transaction',
     title: 'Begin project transaction',
     description:
-      'Open an in-memory, document-scoped transaction for snapshot-backed schematic writes. Only tools ' +
-      'passed transactionId participate; standalone schematic writes are not auto-captured. Only one ' +
-      'active transaction is allowed per document. Beginning a transaction does not modify EasyEDA.',
+      'Reserve one document write lock for snapshot-backed schematic writes. Only tools with ' +
+      'transactionId participate; standalone schematic writes are not auto-captured. ' +
+      'Requires project-write authorization but does not change EasyEDA.',
     profile: 'core',
     evidence: ['inferred'],
-    risk: 'low',
+    risk: 'medium',
+    sideEffect: 'local-state-write',
     confirmWrite: false,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: z.object({
       projectId: z.string().min(1),
       label: z.string().max(200).optional(),
@@ -203,7 +209,12 @@ export function registerTransactionTools(
     confirmWrite: false,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: z.object({ transactionId: z.string().min(1) }),
     outputSchema: transactionResultSchema,
     handler: async (_ctx: ToolContext, input: unknown) => {
@@ -231,7 +242,12 @@ export function registerTransactionTools(
     confirmWrite: false,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: z.object({
       transactionId: z.string().min(1),
       expectedOperationCount: z.coerce.number().int().nonnegative().optional(),
@@ -315,7 +331,12 @@ export function registerTransactionTools(
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: z.object({
       transactionId: z.string().min(1),
       confirmWrite: z.literal(true),
@@ -348,7 +369,12 @@ export function registerTransactionTools(
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: z.object({
       transactionId: z.string().min(1),
       confirmWrite: z.literal(true),

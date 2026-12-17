@@ -253,6 +253,65 @@ describe('createHttpTransport', () => {
     }
   });
 
+  it('permits an explicitly trusted browser MCP origin and exposes OAuth challenges', async () => {
+    const config = createTestConfig({
+      HTTP_PORT: 3899,
+      HTTP_HOST: '0.0.0.0',
+      ALLOWED_ORIGINS: 'https://cloud.example.com,http://127.0.0.1:6274,https://app.mcpjam.com',
+    });
+    const transport = createHttpTransport(config);
+    const server = http.createServer(transport.app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Missing loopback test port');
+      const request = (
+        path: string,
+        method: string,
+        headers: Record<string, string>,
+      ): Promise<{ status: number; headers: http.IncomingHttpHeaders }> =>
+        new Promise((resolve, reject) => {
+          const outgoing = http.request(
+            { hostname: '127.0.0.1', port: address.port, path, method, headers },
+            (incoming) => {
+              incoming.resume();
+              incoming.on('end', () =>
+                resolve({ status: incoming.statusCode ?? 0, headers: incoming.headers }),
+              );
+            },
+          );
+          outgoing.on('error', reject);
+          outgoing.end();
+        });
+
+      const origin = 'http://127.0.0.1:6274';
+      const preflight = await request('/mcp', 'OPTIONS', {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type,mcp-protocol-version',
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe(origin);
+      expect(preflight.headers['access-control-allow-methods']).toContain('POST');
+
+      const allowed = await request('/healthz', 'GET', { Origin: origin });
+      expect(allowed.status).toBe(200);
+      expect(allowed.headers['access-control-allow-origin']).toBe(origin);
+      expect(allowed.headers['access-control-expose-headers']).toContain('WWW-Authenticate');
+
+      const other = await request('/mcp', 'OPTIONS', {
+        Origin: 'https://untrusted.example.com',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      });
+      expect(other.status).toBe(403);
+      expect(other.headers['access-control-allow-origin']).toBeUndefined();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it('should accept configured origin in ALLOWED_ORIGINS', async () => {
     const config = createTestConfig({
       HTTP_PORT: 3898,
@@ -400,7 +459,7 @@ describe('createOriginValidator', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it.each(['http://localhost:5173', 'http://localhost', 'null'])(
+  it.each(['http://localhost:5173', 'http://localhost'])(
     'should allow loopback-safe origin %s without reflecting request input',
     (origin) => {
       const { res, next } = validateLoopbackOrigin(origin, '');
@@ -409,6 +468,17 @@ describe('createOriginValidator', () => {
       expect(next).toHaveBeenCalled();
     },
   );
+
+  it('should reject origin "null" by default on loopback without explicit allowlist', () => {
+    const { res, next } = validateLoopbackOrigin('null', '');
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({
+      error: 'Origin not allowed',
+      code: 'origin_not_allowed',
+    });
+    expect(res.setHeader).not.toHaveBeenCalledWith('Access-Control-Allow-Origin', '*');
+    expect(next).not.toHaveBeenCalled();
+  });
 
   it('should reject non-loopback Host header while bound to loopback', () => {
     const config = EnvSchema.parse({
@@ -421,7 +491,7 @@ describe('createOriginValidator', () => {
       headers: { host: 'evil.example.com:3000' },
     });
     middleware(req, res, next);
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(403);
     expect(res.json).toHaveBeenCalledWith({
       error: 'Invalid Host header',
       code: 'host_mismatch',
@@ -458,7 +528,7 @@ describe('createOriginValidator', () => {
       },
     });
     middleware(req, res, next);
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(403);
     expect(res.json).toHaveBeenCalledWith({
       error: 'Invalid Host header',
       code: 'host_mismatch',
@@ -686,6 +756,9 @@ describe('createHttpTransport — OAuth/JWKS validation', () => {
         headers: { Authorization: `Bearer ${missingScope}` },
       });
       expect(scopeResponse.status).toBe(403);
+      expect(scopeResponse.headers.get('www-authenticate')).toContain(
+        'error="insufficient_scope", scope="easyeda.read"',
+      );
       await expect(scopeResponse.json()).resolves.toMatchObject({
         code: 'insufficient_scope',
         requiredScopes: ['easyeda:read'],
@@ -929,6 +1002,9 @@ describe('createHttpTransport — OAuth/JWKS validation', () => {
       expect(body.code).toBe('insufficient_scope');
       expect(body.requiredScopes).toEqual(['easyeda:read']);
       expect(body.missingScopes).toEqual(['easyeda:read']);
+      expect(res.headers.get('www-authenticate')).toContain(
+        'error="insufficient_scope", scope="easyeda.read"',
+      );
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

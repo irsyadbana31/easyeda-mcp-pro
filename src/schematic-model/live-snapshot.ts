@@ -1,9 +1,11 @@
 import { type ToolContext } from '../tools/types.js';
-import { fetchComponentPins } from '../tools/schematic-helpers.js';
+import { fetchComponentPins, type BridgeSchematicPin } from '../tools/schematic-helpers.js';
+import { requireNativePrimitiveId } from './model-identity.js';
 import type {
   Point,
   RawComponentInput,
   RawNetInput,
+  RawNoConnectInput,
   RawSchematicSnapshot,
   RawWireInput,
 } from './geometry-model.js';
@@ -59,6 +61,35 @@ function wirePointsFromLine(line: number[] | undefined): Point[] {
   return points;
 }
 
+/** Retain explicit native pin-state evidence without guessing a marker identity. */
+function collectNativeNoConnects(
+  pins: readonly BridgeSchematicPin[],
+  componentReference: string | undefined,
+  nativePinIds: Set<string>,
+  noConnects: RawNoConnectInput[],
+): void {
+  for (const pin of pins) {
+    if (pin.primitiveId) {
+      if (nativePinIds.has(pin.primitiveId)) {
+        throw new Error('Duplicate native pin identity in live schematic snapshot.');
+      }
+      nativePinIds.add(pin.primitiveId);
+    }
+    if (pin.noConnected !== true) continue;
+    if (!pin.primitiveId) {
+      throw new Error('Native no-connect evidence is missing an exact pin identity.');
+    }
+    noConnects.push({
+      // A pin-state witness, not an independently addressable native marker ID.
+      runtimePrimitiveId: `native-pin-no-connect:${pin.primitiveId}`,
+      pinPrimitiveId: pin.primitiveId,
+      componentReference: componentReference,
+      pinNumber: pin.pinNumber,
+      raw: { source: 'native-pin-state' },
+    });
+  }
+}
+
 export interface GatherLiveSchematicSnapshotOptions {
   /** Page size used when paging schematic.listComponents. */
   pageSize?: number;
@@ -94,16 +125,20 @@ export async function gatherLiveSchematicSnapshot(
   }
 
   const components: RawComponentInput[] = [];
+  const noConnects: RawNoConnectInput[] = [];
+  const nativePinIds = new Set<string>();
   for (const item of componentItems) {
-    if (!item.primitiveId) continue;
-    const pins = await fetchComponentPins(ctx, item.primitiveId);
+    const primitiveId = requireNativePrimitiveId(item.primitiveId, 'component');
+    const pins = await fetchComponentPins(ctx, primitiveId);
+    collectNativeNoConnects(pins, item.reference, nativePinIds, noConnects);
     components.push({
-      runtimePrimitiveId: item.primitiveId,
+      runtimePrimitiveId: primitiveId,
       reference: item.reference,
       deviceName: item.deviceName,
       symbolName: item.symbolName,
       position: item.x !== undefined && item.y !== undefined ? { x: item.x, y: item.y } : undefined,
       pins: pins.map((pin) => ({
+        runtimePrimitiveId: pin.primitiveId || undefined,
         number: pin.pinNumber,
         name: pin.pinName,
         electricalType: pin.pinType,
@@ -145,18 +180,17 @@ export async function gatherLiveSchematicSnapshot(
     if (samples.length === 0 || wireOffset >= total) break;
   }
 
-  const wires: RawWireInput[] = wireSamples
-    .filter((wire): wire is BridgeWireSample & { primitiveId: string } => !!wire.primitiveId)
-    .map((wire) => ({
-      runtimePrimitiveId: wire.primitiveId,
-      netName: wire.net || undefined,
-      points: wirePointsFromLine(wire.line),
-    }));
+  const wires: RawWireInput[] = wireSamples.map((wire) => ({
+    runtimePrimitiveId: requireNativePrimitiveId(wire.primitiveId, 'wire'),
+    netName: wire.net || undefined,
+    points: wirePointsFromLine(wire.line),
+  }));
 
   return {
     document: { projectId },
     components,
     nets,
     wires,
+    noConnects: noConnects.sort((a, b) => a.runtimePrimitiveId.localeCompare(b.runtimePrimitiveId)),
   };
 }

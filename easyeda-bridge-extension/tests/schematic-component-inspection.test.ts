@@ -63,7 +63,7 @@ describe('schematic component inspection operations', () => {
       PrimitiveId: 'r1',
       ComponentType: 'part',
       Component: { uuid: 'res-dev', libraryUuid: 'lib', name: 'RES_1K' },
-      Symbol: { name: 'RES' },
+      Symbol: { uuid: 'res-symbol', name: 'RES' },
       Footprint: { uuid: 'fp-r', libraryUuid: 'lib', name: 'R0805' },
       Designator: 'R1',
       Name: '={Value}',
@@ -110,6 +110,7 @@ describe('schematic component inspection operations', () => {
           deviceLibraryUuid: 'lib',
           deviceName: 'RES_1K',
           symbolName: 'RES',
+          symbolUuid: 'res-symbol',
           x: 100,
           y: 200,
           rotation: 90,
@@ -127,6 +128,7 @@ describe('schematic component inspection operations', () => {
           deviceLibraryUuid: 'lib',
           deviceName: 'NE555P',
           symbolName: 'NE555P',
+          symbolUuid: '',
           x: 300,
           y: 400,
           rotation: 0,
@@ -134,6 +136,38 @@ describe('schematic component inspection operations', () => {
       ],
     });
     expect(getAll).toHaveBeenCalledWith(undefined, true);
+  });
+
+  it('preserves physical BOM UniqueId and SubPartName on real schematic unit readback', async () => {
+    const unit = makeStateful({
+      PrimitiveId: 'opamp-a',
+      ComponentType: 'part',
+      Component: { uuid: 'device-7', libraryUuid: 'library-7', name: 'AMP' },
+      Designator: 'U7',
+      UniqueId: 'physical-7',
+      SubPartName: 'AMP.1',
+    });
+    const getAll = vi.fn(async () => [unit]);
+    const { operations } = makeOperations({ SCH_PrimitiveComponent: { getAll } });
+    await expect(operations.listComponents()).resolves.toMatchObject({
+      items: [{ reference: 'U7', uniqueId: 'physical-7', subPartName: 'AMP.1' }],
+    });
+  });
+
+  it('preserves explicitly disabled BOM participation without hiding the schematic part', async () => {
+    const unit = makeStateful({
+      PrimitiveId: 'no-bom-unit',
+      ComponentType: 'part',
+      Component: { uuid: 'dev', libraryUuid: 'lib', name: 'TP' },
+      Designator: 'TP1',
+      AddIntoBom: false,
+    });
+    const getAll = vi.fn(async () => [unit]);
+    const { operations } = makeOperations({ SCH_PrimitiveComponent: { getAll } });
+    await expect(operations.listComponents()).resolves.toMatchObject({
+      total: 1,
+      items: [{ reference: 'TP1', addIntoBom: false }],
+    });
   });
 
   it('uses focused component inventory only when allPages is explicitly false', async () => {

@@ -6,15 +6,15 @@ This guide outlines the system requirements and setup options for `easyeda-mcp-p
 
 ## 1. System Requirements
 
-- **Node.js**: Node.js 24.x; source builds and automation are pinned to `24.21.0`.
-- **pnpm**: exactly `11.28.0` for a source checkout and development workflows; pnpm is not required for an installed package, npx-only usage, or a production runtime.
+- **Node.js**: Node.js 24.x; source builds and automation are pinned to `24.23.0`.
+- **pnpm**: exactly `11.29.0` for a source checkout and development workflows; pnpm is not required for an installed package, npx-only usage, or a production runtime.
 - **EasyEDA Pro**: use the [exact-version compatibility evidence](reference/easyeda-compatibility.md) for live-tested desktop runtimes.
 
 ```bash
-nvm install 24.21.0
-nvm use 24.21.0
+nvm install 24.23.0
+nvm use 24.23.0
 corepack enable
-corepack prepare pnpm@11.28.0 --activate
+corepack prepare pnpm@11.29.0 --activate
 node scripts/check-runtime.mjs --require-pnpm
 ```
 
@@ -116,10 +116,11 @@ To bridge the MCP server with the live EasyEDA Pro layout editor:
    ```
    This opens the folder containing `easyeda-bridge-extension.eext`.
 2. Open **EasyEDA Pro**.
-3. Go to **Settings** → **Extensions** → **Extension Manager**.
+3. Go to **Advanced** → **Extensions Manager…** (EasyEDA Pro 3.2.209; older versions may use **Settings** → **Extensions** → **Extension Manager**).
 4. Click **Import Extension** and select the `easyeda-bridge-extension.eext` file.
 5. In the Extension Manager, verify that **Allow External Interaction** is checked for the imported extension.
-6. Click **MCP Bridge** → **Connect** in the top menu bar to start the WebSocket connection.
+6. **Fully exit and restart EasyEDA Pro** after installing or upgrading the .eext file. Installation success does **not** prove the previously running dispatcher was replaced. Reconnecting or toggling the extension alone may keep stale code active.
+7. Click **MCP Bridge** → **Connect**, then **MCP Bridge** → **Status** to see the build ID of the active dispatcher. When verifying an upgrade, compare that active identity and observable supported behavior with the intended build before allowing version-sensitive operations. The build ID in Status describes running code, not just the installed package.
 
 ---
 

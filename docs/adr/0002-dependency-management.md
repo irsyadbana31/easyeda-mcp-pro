@@ -62,3 +62,60 @@ repository used only the package-root `getRequestListener` path through
 `@modelcontextprotocol/sdk@1.29.0`. Issue #382 removed that exception after pinning the transitive
 adapter to patched `@hono/node-server@2.0.10` and proving MCP HTTP and Remote Relay compatibility.
 There are currently no active dependency-audit exceptions.
+
+## Addendum: CI throughput and atomic runtime updates (2026-10)
+
+Renovate PR creation is bounded to three concurrent update PRs and one new PR per hour.
+These limits regulate **new** PR creation; they do not automatically close older PRs.
+Related, low-risk npm development utilities are grouped, while release/production,
+Actions, and major changes continue to require review. Pre-1.0 development packages
+do not auto-merge solely on a minor/patch version label.
+
+Node.js and pnpm patch updates require Dependency Dashboard approval because the
+repository pins these versions across runtime policy, Docker digests, documentation,
+workflows, and package metadata. Do not approve an isolated runtime update PR without
+preparing all required atomic changes described in CONTRIBUTING.md.
+
+The scheduled advisory monitor no longer re-runs on dependency-only manifest changes:
+the PR's required quality pipeline already runs the blocking audit, and dependency
+review remains a required check. The full Linux/Windows/macOS matrix remains required,
+but its OS jobs run sequentially to reduce peak shared GitHub Actions runner pressure.
+Superseded PR CI is cancelled; main and tag validation are deliberately not cancelled.
+
+GitHub's strict up-to-date requirement remains enabled. Mergify's conservative manual
+queue is unchanged until a single verified merge authority, merge protections, and
+ruleset compatibility have been demonstrated in a live PR. Do not remove required
+checks merely to save CI minutes.
+
+## Addendum: bounded rebase pressure (2026-10)
+
+Review-gated runtime dependencies, overrides, major updates, GitHub Actions, pre-commit
+hooks, and runtime toolchain pins use `rebaseWhen: conflicted`. This prevents
+non-automerge PRs from all rebasing just because an unrelated dependency update merged.
+For these review-gated PRs, select one PR at a time and request an explicit refresh
+against current `main` **before** its final protected CI and squash merge.
+Development patch/minor PRs approved for automerge and lockfile maintenance keep
+Renovate's default behind-base validation to avoid automatically merging untested
+combined versions. GitHub's strict required-checks ruleset remains unchanged;
+never merge a behind-base PR by bypassing the ruleset.
+
+## Addendum: postpone major/runtime PR creation instead of rerunning CI (2026-10)
+
+Multiple long-lived major update PRs share the same pnpm lockfile. Even with
+`rebaseWhen: conflicted`, a single patch merge can cause lockfile conflicts
+and force many expensive PR reruns. Existing major PRs are therefore deferred
+rather than kept continuously up-to-date.
+
+Major dependency updates and Node/pnpm runtime version pins require Dashboard
+approval, never auto-merge, and use `rebaseWhen: never` plus
+`recreateWhen: never`. Their PRs can be closed with a recorded reason and
+later explicitly recreated through the Dependency Dashboard when a deliberate
+migration is scheduled. These are intentional exceptions to Renovate's usual
+recommendation to automatically rebase; they are **never** eligible for
+automatic merge or bypass of required checks.
+
+When an approved update is recreated, regenerate it against current `main`,
+synchronize all runtime pin files and lockfiles atomically if applicable,
+run every required security and CI check, and only then use protected squash
+merge. Low-risk development dependencies and urgent advisory remediation
+remain on their existing automated paths.

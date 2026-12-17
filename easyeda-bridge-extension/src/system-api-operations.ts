@@ -1,3 +1,4 @@
+import { inspectNativeZoneSafety } from './zone-native-storage.js';
 import type { ApiRuntime } from './api-runtime.js';
 import { normalizeValue } from './api-introspection.js';
 import type { DispatcherToolkit } from './toolkit.js';
@@ -9,6 +10,7 @@ export interface SystemApiOperationsDependencies {
   buildId: string;
   inspectApiInventory: ApiRuntime['inspectApiInventory'];
   callAllowedApi: ApiRuntime['callAllowedApi'];
+  callReadOnlyApi: ApiRuntime['callReadOnlyApi'];
   readFirstPath: ApiRuntime['readFirstPath'];
   summarizeWirePrimitive: (wire: unknown) => unknown;
   createBridgeError: (code: string, message: string, suggestion: string, data?: unknown) => Error;
@@ -17,6 +19,7 @@ export interface SystemApiOperationsDependencies {
 
 export interface SystemApiOperations {
   apiCall(params: Record<string, unknown>): Promise<unknown>;
+  apiRead(params: Record<string, unknown>): Promise<unknown>;
   apiExecute(params: Record<string, unknown>): Promise<unknown>;
   apiInventory(params: Record<string, unknown>): Promise<unknown>;
   getStatus(): Promise<unknown>;
@@ -222,9 +225,34 @@ export function createSystemApiOperations(
 ): SystemApiOperations {
   return {
     async apiCall(params) {
+      const path = typeof params.path === 'string' ? params.path : '';
+      // Neither native text-delete API is enabled until a disposable-project
+      // cold-reopen test proves persistence on the target EasyEDA runtime.
+      // Source API success acknowledges an asynchronous source update only.
+      const normalizedPath = path.toLowerCase();
+      if (
+        normalizedPath === 'sch_primitivetext.delete' ||
+        normalizedPath === 'sch_sourceprimitivetext.remove'
+      ) {
+        throw dependencies.createBridgeError(
+          'UNSUPPORTED_RUNTIME',
+          'Native schematic text deletion is not durably verified on this runtime',
+          'Use EasyEDA GUI Delete and Ctrl+S, then close and reopen to verify. Keep native API deletion disabled until disposable-project persistence acceptance passes.',
+        );
+      }
       return dependencies.callAllowedApi(
+        path,
+        Array.isArray(params.args) ? params.args : [],
+        params.maxDepth as number | undefined,
+        params.includeMethods === true,
+      );
+    },
+    apiRead(params) {
+      return dependencies.callReadOnlyApi(
         typeof params.path === 'string' ? params.path : '',
         Array.isArray(params.args) ? params.args : [],
+        params.maxDepth as number | undefined,
+        params.includeMethods === true,
       );
     },
 
@@ -261,12 +289,17 @@ export function createSystemApiOperations(
       const hasDMTEDA = isRecord(EDAObject) && 'DMT_Schematic' in EDAObject;
       return {
         bridgeVersion: dependencies.toolkit.getBridgeVersion(),
+        easyedaVersion: dependencies.toolkit.getEasyedaVersion?.(),
         capabilities: [...dependencies.methodList],
         devMode: false,
         globals,
         hasEda: !!edaObject || !!EDAObject,
         hasDMT: 'DMT_Schematic' in globalThis || hasDMTLocal || hasDMTEDA,
         dispatcherBuildId: dependencies.buildId,
+        documentTargetGuard: true,
+        documentProjectGuard: true,
+        verifiedDrawingCreate: true,
+        nativeZoneSafety: await inspectNativeZoneSafety(dependencies.readFirstPath),
       };
     },
 

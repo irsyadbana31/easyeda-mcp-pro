@@ -14,6 +14,8 @@ import {
 } from './protocol.js';
 import { EasyedaApiMethodSchema } from './types.js';
 import { SERVER_VERSION } from '../config/version.js';
+import { NativeZoneHostWriterCoordinator } from './native-zone-host-writer.js';
+import { HostNativeZoneReservationService } from './host-native-zone-service.js';
 import { getGlobalMetricsCollector } from '../observability/index.js';
 import {
   BridgeListenerOwnership,
@@ -38,6 +40,89 @@ const HEARTBEAT_LIVENESS_MULTIPLIER = 3;
 const CHUNK_AGGREGATE_MULTIPLIER = 8;
 // Drop a partial chunk assembly that has not completed within this window.
 const CHUNK_ASSEMBLY_TTL_MS = 60_000;
+const MAX_CHUNK_ASSEMBLIES = 128;
+
+function replacementChunkBytes(
+  chunks: Array<string | undefined>,
+  seq: number,
+  total: number,
+  piece: string,
+  cap: number,
+): { conservative: number; measured: number } {
+  const conservative =
+    total - Buffer.byteLength(chunks[seq] ?? '', 'utf8') + Buffer.byteLength(piece, 'utf8');
+  if (conservative <= cap) return { conservative, measured: conservative };
+
+  // Split UTF-16 surrogate pairs can have fewer bytes once joined. Verify
+  // the exact candidate, but retain the conservative sum for subsequent
+  // replacements so the accounting cannot underflow on a later edit.
+  const candidate = chunks.slice();
+  candidate[seq] = piece;
+  return { conservative, measured: Buffer.byteLength(candidate.join(''), 'utf8') };
+}
+
+function isMismatchSafeBridgeMethod(method: string, hotSwapEnabled: boolean): boolean {
+  if (
+    method === 'system.getStatus' ||
+    method === 'system.loaderStatus' ||
+    method === 'system.apiInventory'
+  )
+    return true;
+  // Preserve a dev-only recovery channel when the uploaded dispatcher API
+  // surface no longer matches the server registry. Not enabled in production.
+  return hotSwapEnabled && method.startsWith('system.hotSwap.');
+}
+
+/**
+ * Conservative read-only allowlist for semantic extension/server version drift.
+ * Matching dispatcher method inventories alone cannot prove handler behavior.
+ * Reject arbitrary API calls, design writes, file exports, and unknown methods.
+ */
+const VERSION_DRIFT_READ_ONLY_METHODS = new Set<string>([
+  'schematic.listNets',
+  'schematic.getNetDetail',
+  'schematic.getPinNoConnect',
+  'schematic.getPrimitiveSnapshot',
+  'schematic.listPrimitiveIds',
+  'schematic.listComponents',
+  'schematic.listRectangles',
+  'schematic.searchDevice',
+  'schematic.getSheetInfo',
+  'schematic.primitiveBounds',
+  'schematic.validateNetlist',
+  'system.inspectComponents',
+  'system.inspectWires',
+  'board.listLayers',
+  'board.getStackup',
+  'board.getDimensions',
+  'board.getFeatures',
+  'bom.validate',
+  'inventory.search',
+  'inventory.getPrice',
+  'design.ruleCheck',
+  'design.erc',
+  'design.drc',
+  'pcb.zonePreflight',
+  'pcb.listComponents',
+  'pcb.listFills',
+  'pcb.listPours',
+  'pcb.listRegions',
+  'pcb.listTracks',
+  'pcb.listVias',
+  'canvas.capture',
+  'canvas.captureRegion',
+  'canvas.locate',
+  'library.getDeviceByLcscId',
+  'library.getDeviceSubParts',
+]);
+
+function isVersionDriftSafeBridgeMethod(method: string, hotSwapEnabled: boolean): boolean {
+  return (
+    isMismatchSafeBridgeMethod(method, hotSwapEnabled) ||
+    VERSION_DRIFT_READ_ONLY_METHODS.has(method)
+  );
+}
+
 const FOLLOWER_ATTACH_ATTEMPTS = 20;
 const FOLLOWER_ATTACH_RETRY_MS = 50;
 const FOLLOWER_RESPONSE_TIMEOUT_GRACE_MS = 1_000;
@@ -48,6 +133,8 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
   method: string;
   startedAt: number;
+  /** The request's own timeout; the stale sweep must not cut it shorter. */
+  timeoutMs: number;
 }
 
 interface PairingEntry {
@@ -56,6 +143,18 @@ interface PairingEntry {
 }
 
 export type BridgeState = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+const EASYEDA_HOST_RE = /^(?:.+\.)?(?:easyeda\.com|lceda\.cn)$/i;
+const EXTENSION_PROTOCOL_RE = /^(?:chrome-extension|moz-extension):$/;
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+function assertRpcRequestBudget(method: string, message: string, maxPayloadBytes: number): void {
+  if (method === 'extension.rpcCall' && Buffer.byteLength(message, 'utf8') > maxPayloadBytes) {
+    throw Object.assign(new Error('RPC request exceeds the active bridge payload budget.'), {
+      code: 'RPC_REQUEST_TOO_LARGE',
+    });
+  }
+}
 
 export class BridgeManager extends EventEmitter {
   public state: BridgeState = 'disconnected';
@@ -79,15 +178,24 @@ export class BridgeManager extends EventEmitter {
   private _extensionVersion: string | undefined;
   private _extensionMethodListHash: string | undefined;
   private _loaderVersion: string | undefined;
+  /** Owner server version mirrored from the shared-bridge snapshot while following. */
+  private _ownerServerVersion: string | undefined;
   private listenerOwnership: BridgeListenerOwnership | undefined;
   private followerRelayServer: LocalBridgeRelayServer | null = null;
   private followerRelayClient: LocalBridgeRelayClient | null = null;
   private _ownershipConflict: BridgeOwnershipConflict | undefined;
+  private readonly nativeZoneHostReservation: HostNativeZoneReservationService;
 
-  constructor(config: EnvConfig) {
+  constructor(config: EnvConfig, nativeZoneCoordinator = new NativeZoneHostWriterCoordinator()) {
     super();
     this.config = config;
     this._methodRegistryHash = this.computeMethodRegistryHash();
+    this.nativeZoneHostReservation = new HostNativeZoneReservationService(nativeZoneCoordinator);
+  }
+
+  /** Available independently of the editor socket; never changes native lock state. */
+  inspectNativeZoneHostReservation(): Promise<'unreserved' | 'reserved' | 'unknown'> {
+    return this.nativeZoneHostReservation.inspectState();
   }
 
   get lastHeartbeatMs(): number {
@@ -120,7 +228,7 @@ export class BridgeManager extends EventEmitter {
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.off('connected', onConnected);
-        reject(new Error('Bridge not connected'));
+        reject(Object.assign(new Error('Bridge not connected'), { code: 'BRIDGE_NOT_CONNECTED' }));
       }, timeoutMs);
       const onConnected = () => {
         clearTimeout(timer);
@@ -147,6 +255,32 @@ export class BridgeManager extends EventEmitter {
   /** Whether the connected extension's version differs from this server's version. */
   get extensionVersionMismatch(): boolean {
     return this._extensionVersion !== undefined && this._extensionVersion !== SERVER_VERSION;
+  }
+
+  /**
+   * Whether this process owns the bridge listener or forwards calls to another local owner;
+   * undefined while it does neither (blocked by another instance or reconnecting).
+   */
+  get bridgeRole(): 'owner' | 'follower' | undefined {
+    if (this.followerRelayClient) return 'follower';
+    return this.wss ? 'owner' : undefined;
+  }
+
+  /**
+   * Server version of the process that actually talks to the extension. While following, it
+   * comes from the owner's snapshot; owners older than this field leave it undefined.
+   */
+  get ownerServerVersion(): string | undefined {
+    if (this.followerRelayClient) return this._ownerServerVersion;
+    return this.wss ? SERVER_VERSION : undefined;
+  }
+
+  /**
+   * True while following an owner of another (or unknown) server version. The owner applies its
+   * own version checks to forwarded calls, so this process's extension comparison is not enough.
+   */
+  get ownerVersionMismatch(): boolean {
+    return this.followerRelayClient !== null && this._ownerServerVersion !== SERVER_VERSION;
   }
 
   /** Method-list hash reported by the extension's active dispatcher at handshake. */
@@ -259,14 +393,9 @@ export class BridgeManager extends EventEmitter {
     try {
       await this.attachFollowerRelay(error.relayEndpoint, error.conflict);
       return true;
-    } catch (relayError) {
+    } catch {
+      // Relay failures can carry local endpoint paths or credentials in errors.
       getLogger().debug(
-        {
-          ownerPid: error.conflict.ownerPid,
-          ownerPort: error.conflict.ownerPort,
-          relayPort: error.relayEndpoint.port,
-          err: relayError instanceof Error ? relayError.message : String(relayError),
-        },
         'local bridge owner relay was not ready; retrying ownership/follower attach',
       );
       return false;
@@ -283,6 +412,7 @@ export class BridgeManager extends EventEmitter {
       extensionVersion: this._extensionVersion,
       extensionMethodListHash: this._extensionMethodListHash,
       loaderVersion: this._loaderVersion,
+      ownerServerVersion: SERVER_VERSION,
     };
   }
 
@@ -304,10 +434,9 @@ export class BridgeManager extends EventEmitter {
       this.followerRelayServer = server;
       ownership.updateRelayPort(relayPort);
       logger.info({ relayPort }, 'local bridge follower relay listening');
-    } catch (error) {
+    } catch {
       server.close();
       logger.warn(
-        { err: error instanceof Error ? error.message : String(error) },
         'local bridge follower relay unavailable; continuing with single-process ownership',
       );
     }
@@ -315,7 +444,7 @@ export class BridgeManager extends EventEmitter {
 
   private async attachFollowerRelay(
     endpoint: LocalBridgeRelayEndpoint,
-    conflict: BridgeOwnershipConflict,
+    _conflict: BridgeOwnershipConflict,
   ): Promise<void> {
     const client = new LocalBridgeRelayClient(endpoint);
     const snapshot = await client.connect();
@@ -328,10 +457,7 @@ export class BridgeManager extends EventEmitter {
       this.handleFollowerRelayClose(client, error);
     });
     this.applyFollowerSnapshot(snapshot);
-    getLogger().info(
-      { ownerPid: conflict.ownerPid, ownerPort: conflict.ownerPort, relayPort: endpoint.port },
-      'attached to existing local EasyEDA bridge owner',
-    );
+    getLogger().info('attached to existing local EasyEDA bridge owner');
   }
 
   private applyFollowerSnapshot(snapshot: SharedBridgeSnapshot): void {
@@ -344,6 +470,7 @@ export class BridgeManager extends EventEmitter {
     this._extensionVersion = snapshot.extensionVersion;
     this._extensionMethodListHash = snapshot.extensionMethodListHash;
     this._loaderVersion = snapshot.loaderVersion;
+    this._ownerServerVersion = snapshot.ownerServerVersion;
 
     if (prevState !== this.state) this.emit('stateChanged', this.state, prevState);
     if (this.state === 'connected' && prevState !== 'connected' && this.hello) {
@@ -365,9 +492,35 @@ export class BridgeManager extends EventEmitter {
     this._extensionVersion = undefined;
     this._extensionMethodListHash = undefined;
     this._loaderVersion = undefined;
+    this._ownerServerVersion = undefined;
     this.emit('stateChanged', 'error', prevState);
     this.emit('disconnected', error.message);
     this.scheduleReconnect();
+  }
+
+  private isAllowedBridgeOrigin(origin: string): boolean {
+    if (this.config.ALLOWED_ORIGINS) {
+      const allowed = this.config.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
+      if (allowed.includes('*') || allowed.includes(origin)) return true;
+    }
+    if (this.config.CORS_ORIGIN && this.config.CORS_ORIGIN === origin) return true;
+    // EasyEDA Pro 3.2.209 desktop uses this internal browser origin. Trust it
+    // only for a loopback-bound local bridge; never for a public listener.
+    if (origin === 'https://client' && this.isLoopbackHost(this.config.BRIDGE_HOST)) {
+      return true;
+    }
+    try {
+      const parsed = new URL(origin);
+      if (['http:', 'https:'].includes(parsed.protocol) && LOOPBACK_HOSTS.has(parsed.hostname)) {
+        return true;
+      }
+      if (parsed.protocol === 'https:' && EASYEDA_HOST_RE.test(parsed.hostname)) {
+        return true;
+      }
+      return EXTENSION_PROTOCOL_RE.test(parsed.protocol);
+    } catch {
+      return false;
+    }
   }
 
   private tryListen(port: number): Promise<void> {
@@ -375,6 +528,15 @@ export class BridgeManager extends EventEmitter {
       const wss = new WebSocketServer({
         host: this.config.BRIDGE_HOST,
         port,
+        verifyClient: (info, callback) => {
+          const origin = info.origin;
+          if (!origin) {
+            callback(true);
+            return;
+          }
+          const allowed = this.isAllowedBridgeOrigin(origin);
+          callback(allowed, allowed ? undefined : 403, allowed ? undefined : 'Forbidden Origin');
+        },
       });
       this.wss = wss;
 
@@ -443,12 +605,28 @@ export class BridgeManager extends EventEmitter {
       } else if (data.type === 'response') {
         this.handleResponse(data as unknown as BridgeResponse);
       } else if (data.type === 'request') {
-        this.handleIncomingRequest(ws, data);
+        void this.handleIncomingRequest(ws, data);
       } else if (data.type === 'heartbeat') {
         this._lastHeartbeatMs = Date.now();
         this.emit('heartbeat', data.timestamp);
         this.broadcastFollowerSnapshot();
       }
+    };
+
+    const canAcceptAssembly = (assemblyId: string): boolean => {
+      if (chunkAssemblies.size < MAX_CHUNK_ASSEMBLIES) return true;
+      const now = Date.now();
+      for (const [key, entry] of chunkAssemblies) {
+        if (now - entry.startedAt > CHUNK_ASSEMBLY_TTL_MS) chunkAssemblies.delete(key);
+      }
+      if (chunkAssemblies.size >= MAX_CHUNK_ASSEMBLIES) {
+        logger.warn(
+          { id: assemblyId, activeAssemblies: chunkAssemblies.size },
+          'too many active chunk assemblies, dropping',
+        );
+        return false;
+      }
+      return true;
     };
 
     const handleChunk = (data: Record<string, unknown>): void => {
@@ -460,18 +638,15 @@ export class BridgeManager extends EventEmitter {
         logger.warn({ id, seq, total }, 'invalid chunk envelope');
         return;
       }
-      const now = Date.now();
-      for (const [key, entry] of chunkAssemblies) {
-        if (now - entry.startedAt > CHUNK_ASSEMBLY_TTL_MS) chunkAssemblies.delete(key);
-      }
       let assembly = chunkAssemblies.get(id);
       if (!assembly) {
+        if (!canAcceptAssembly(id)) return;
         assembly = {
           chunks: new Array<string | undefined>(total),
           total,
           received: 0,
           bytes: 0,
-          startedAt: now,
+          startedAt: Date.now(),
         };
         chunkAssemblies.set(id, assembly);
       }
@@ -480,20 +655,23 @@ export class BridgeManager extends EventEmitter {
         logger.warn({ id }, 'chunk total changed mid-assembly, dropping');
         return;
       }
-      if (assembly.chunks[seq] === undefined) {
-        assembly.received += 1;
-        assembly.bytes += piece.length;
-      }
-      assembly.chunks[seq] = piece;
-      if (assembly.bytes > aggregateCap) {
+      const previous = assembly.chunks[seq];
+      const { conservative, measured } = replacementChunkBytes(
+        assembly.chunks,
+        seq,
+        assembly.bytes,
+        piece,
+        aggregateCap,
+      );
+      if (measured > aggregateCap) {
         chunkAssemblies.delete(id);
-        logger.warn(
-          { id, bytes: assembly.bytes, aggregateCap },
-          'chunked payload exceeds aggregate cap',
-        );
+        logger.warn({ id, bytes: measured, aggregateCap }, 'chunked payload exceeds aggregate cap');
         ws.close(4009, 'payload_too_large');
         return;
       }
+      if (previous === undefined) assembly.received += 1;
+      assembly.bytes = conservative;
+      assembly.chunks[seq] = piece;
       if (assembly.received === assembly.total) {
         chunkAssemblies.delete(id);
         try {
@@ -601,6 +779,51 @@ export class BridgeManager extends EventEmitter {
    * Validate and accept a handshake message. Sets up the bridge session
    * and replies with a hello containing the server's capabilities.
    */
+  private staleHandshakeWouldReplaceExactVersion(incomingVersion: string | undefined): boolean {
+    return (
+      this.ws?.readyState === WebSocket.OPEN &&
+      this._extensionVersion === SERVER_VERSION &&
+      incomingVersion !== SERVER_VERSION
+    );
+  }
+
+  private rejectCompetingHandshake(
+    ws: WebSocket,
+    version: string | undefined,
+    intent: 'manual' | 'auto' | undefined,
+  ): boolean {
+    const logger = getLogger();
+    // When an exact-version extension is already active, a stale desktop/web
+    // instance must not hijack its session. Still allow an exact-version
+    // replacement (normal reload) and allow a stale client as the sole session
+    // so existing fail-closed read-only diagnostics remain available.
+    if (this.staleHandshakeWouldReplaceExactVersion(version)) {
+      logger.warn(
+        { incomingVersion: version },
+        'stale bridge extension rejected: exact-version session remains active',
+      );
+      ws.close(4003, 'Active exact-version extension takes precedence');
+      return true;
+    }
+
+    // Background windows must not take ownership of an already connected local
+    // editor. Explicit Connect may switch windows; exact-version upgrades still
+    // replace stale clients. Legacy handshakes remain compatible.
+    if (
+      this.ws !== ws &&
+      this.ws?.readyState === WebSocket.OPEN &&
+      intent === 'auto' &&
+      !(version === SERVER_VERSION && this._extensionVersion !== SERVER_VERSION)
+    ) {
+      logger.info('automatic bridge connection refused: another editor is connected');
+      ws.send(JSON.stringify({ type: 'local_connection_busy' }));
+      ws.close(4004, 'Another editor is connected; use Connect to switch');
+      return true;
+    }
+
+    return false;
+  }
+
   private handleHandshake(ws: WebSocket, data: unknown): void {
     const logger = getLogger();
     const parsed = BridgeHandshakeSchema.safeParse(data);
@@ -624,6 +847,12 @@ export class BridgeManager extends EventEmitter {
       }
     }
 
+    if (
+      this.rejectCompetingHandshake(ws, parsed.data.extensionVersion, parsed.data.connectionIntent)
+    ) {
+      return;
+    }
+
     // Replace existing connection if any
     const previousWs = this.ws;
     const prevState = this.state;
@@ -631,6 +860,9 @@ export class BridgeManager extends EventEmitter {
     if (previousWs && previousWs !== ws) {
       logger.info('replacing existing bridge client connection');
       this.rejectPending(new Error('Bridge connection replaced by a new client.'));
+      if (previousWs.readyState === WebSocket.OPEN) {
+        previousWs.send(JSON.stringify({ type: 'local_connection_busy' }));
+      }
       previousWs.close(4000, 'Replaced by new bridge client');
       this.stopHeartbeat();
       this.stopStaleSweep();
@@ -703,7 +935,7 @@ export class BridgeManager extends EventEmitter {
    * The server does not currently accept arbitrary extension requests,
    * so unknown methods are rejected with a structured error response.
    */
-  private handleIncomingRequest(ws: WebSocket, data: unknown): void {
+  private async handleIncomingRequest(ws: WebSocket, data: unknown): Promise<void> {
     const logger = getLogger();
     const parsed = BridgeRequestSchema.safeParse(data);
     if (!parsed.success) {
@@ -722,6 +954,11 @@ export class BridgeManager extends EventEmitter {
           durationMs: 0,
         }),
       );
+      return;
+    }
+
+    if (parsed.data.method === 'host.nativeZone.reserve') {
+      await this.handleHostNativeZoneReservation(ws, parsed.data.id, parsed.data.params);
       return;
     }
 
@@ -759,6 +996,30 @@ export class BridgeManager extends EventEmitter {
         },
         durationMs: 0,
       }),
+    );
+  }
+
+  /** Internal transport only; the response never authorizes native mutation. */
+  private async handleHostNativeZoneReservation(
+    ws: WebSocket,
+    id: string,
+    params: unknown,
+  ): Promise<void> {
+    const startedAt = Date.now();
+    const trustedSession =
+      ws === this.ws &&
+      this.state === 'connected' &&
+      this.isLoopbackHost(this.config.BRIDGE_HOST) &&
+      this._extensionVersion === SERVER_VERSION &&
+      this._extensionMethodListHash === this._methodRegistryHash &&
+      !this.registryMismatch &&
+      !this._ownershipConflict;
+    const response = await this.nativeZoneHostReservation.reserve(params, trustedSession);
+    // An editor replacement or disconnect mid-reservation does not return a
+    // grant to the stale socket; the OS-host lock stays retained for recovery.
+    if (ws.readyState !== WebSocket.OPEN || (response.ok && ws !== this.ws)) return;
+    ws.send(
+      JSON.stringify({ id, type: 'response', ...response, durationMs: Date.now() - startedAt }),
     );
   }
 
@@ -815,6 +1076,32 @@ export class BridgeManager extends EventEmitter {
       }
     }
 
+    if (
+      this.registryMismatch &&
+      !isMismatchSafeBridgeMethod(method, this.config.BRIDGE_HOT_SWAP_ENABLED)
+    ) {
+      throw Object.assign(
+        new Error(
+          `Bridge method registry mismatch: refused "${method}" until server and active dispatcher agree.`,
+        ),
+        { code: 'REGISTRY_MISMATCH' },
+      );
+    }
+
+    if (
+      this.extensionVersionMismatch &&
+      !isVersionDriftSafeBridgeMethod(method, this.config.BRIDGE_HOT_SWAP_ENABLED)
+    ) {
+      throw Object.assign(
+        new Error(
+          'Bridge extension version mismatch: refused potentially mutating "' +
+            method +
+            '" until server and active dispatcher versions match.',
+        ),
+        { code: 'EXTENSION_VERSION_MISMATCH' },
+      );
+    }
+
     const timeoutMs = opts?.timeoutMs ?? this.config.BRIDGE_TIMEOUT_MS;
     const followerRelayClient = this.followerRelayClient;
     if (followerRelayClient) {
@@ -829,11 +1116,25 @@ export class BridgeManager extends EventEmitter {
 
     const ws = this.ws;
     if (this.state !== 'connected' || !ws) {
-      if (this._ownershipConflict) throw new Error(this._ownershipConflict.message);
-      throw new Error(`Bridge not connected. Cannot call method "${method}".`);
+      throw Object.assign(
+        new Error(
+          this._ownershipConflict?.message ??
+            `Bridge not connected. Cannot call method "${method}".`,
+        ),
+        { code: 'BRIDGE_NOT_CONNECTED' },
+      );
     }
 
     const id = `req_${++this.requestIdCounter}`;
+    const message = JSON.stringify({
+      id,
+      type: 'request',
+      method,
+      params,
+      timeoutMs,
+      traceparent: opts?.traceparent,
+    });
+    assertRpcRequestBudget(method, message, this.config.BRIDGE_MAX_PAYLOAD_SIZE);
 
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -856,15 +1157,7 @@ export class BridgeManager extends EventEmitter {
         timer,
         method,
         startedAt: Date.now(),
-      });
-
-      const message = JSON.stringify({
-        id,
-        type: 'request',
-        method,
-        params,
         timeoutMs,
-        traceparent: opts?.traceparent,
       });
 
       ws.send(message);
@@ -1033,8 +1326,8 @@ export class BridgeManager extends EventEmitter {
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.connect().catch((err) => {
-        getLogger().error({ err }, 'bridge reconnect failed');
+      this.connect().catch(() => {
+        getLogger().error('bridge reconnect failed');
         this.scheduleReconnect();
       });
     }, delay);
@@ -1058,7 +1351,7 @@ export class BridgeManager extends EventEmitter {
       const now = Date.now();
       for (const [id, entry] of this.requestMap) {
         const elapsed = now - entry.startedAt;
-        if (elapsed >= this.config.BRIDGE_TIMEOUT_MS) {
+        if (elapsed >= entry.timeoutMs) {
           getLogger().warn(
             { requestId: id, method: entry.method, elapsed },
             'stale sweep cleaning up expired request',

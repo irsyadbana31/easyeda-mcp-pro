@@ -16,6 +16,7 @@ export type RemoteScope = z.infer<typeof RemoteScopeSchema>;
 
 export const ActiveProjectSchema = z.object({
   projectId: z.string().min(1).optional(),
+  documentId: z.string().min(1).optional(),
   projectName: z.string().min(1).optional(),
   documentType: z.enum(['schematic', 'pcb', 'unknown']).default('unknown'),
   url: z.string().url().optional(),
@@ -36,17 +37,45 @@ export const RegisterSessionMessageSchema = BaseRelayMessageSchema.extend({
   mode: RemoteDeploymentModeSchema.exclude(['local']),
   activeProject: ActiveProjectSchema.optional(),
   capabilities: z.array(z.string().min(1)).default([]),
+  deviceProof: z
+    .object({
+      publicKey: z.string().regex(/^04[a-f0-9]{128}$/),
+      signature: z.string().regex(/^[a-f0-9]{128}$/),
+    })
+    .optional(),
+  resumeCredential: z
+    .string()
+    .regex(/^ers_[a-f0-9]{64}$/)
+    .optional(),
+});
+
+export const DeviceChallengeRequestSchema = BaseRelayMessageSchema.extend({
+  type: z.literal('device_challenge_request'),
+});
+export const DeviceChallengeSchema = BaseRelayMessageSchema.extend({
+  type: z.literal('device_challenge'),
+  challenge: z.string().regex(/^[a-f0-9]{64}$/),
 });
 
 export const SessionRegisteredMessageSchema = BaseRelayMessageSchema.extend({
   type: z.literal('session_registered'),
   sessionId: z.string().min(1),
   paired: z.boolean(),
+  deviceKeyAccepted: z.boolean().optional(),
+  maxPayloadSize: z.number().int().min(1024).max(10_485_760).optional(),
+  resumeCredential: z
+    .string()
+    .regex(/^ers_[a-f0-9]{64}$/)
+    .optional(),
   expiresAt: z.string().datetime(),
 });
 
 export const HeartbeatMessageSchema = BaseRelayMessageSchema.extend({
   type: z.literal('heartbeat'),
+  source: z.enum(['extension', 'server']).optional(),
+  // Explicit null means no project is currently visible; omitted means an older
+  // extension which does not report project changes.
+  activeProject: ActiveProjectSchema.nullable().optional(),
 });
 
 export const ToolRequestMessageSchema = BaseRelayMessageSchema.extend({
@@ -111,6 +140,8 @@ export const RelayErrorMessageSchema = BaseRelayMessageSchema.extend({
 
 export const RelayMessageSchema = z.discriminatedUnion('type', [
   RegisterSessionMessageSchema,
+  DeviceChallengeRequestSchema,
+  DeviceChallengeSchema,
   SessionRegisteredMessageSchema,
   HeartbeatMessageSchema,
   ToolRequestMessageSchema,

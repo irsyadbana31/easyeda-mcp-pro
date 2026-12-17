@@ -65,18 +65,21 @@ export interface PcbConstraintIssue {
 // ── Validation result ──────────────────────────────────────────────────────
 
 export interface PcbConstraintResult {
-  /** True when there are zero errors (warnings are allowed). */
+  /** True only when there are no blocking errors and no unverifiable rules. */
   valid: boolean;
   /** Issues that block validation. */
   errors: PcbConstraintIssue[];
   /** Advisory issues. */
   warnings: PcbConstraintIssue[];
+  /** Rules whose required native/explicit evidence was unavailable. */
+  unknownChecks: Array<{ area: string; missingFields: string[] }>;
   /** Summary of how many constraints were checked. */
   summary: {
     totalChecks: number;
     passed: number;
     failed: number;
     notApplicable: number;
+    unknown: number;
   };
 }
 
@@ -94,6 +97,8 @@ export interface PcbConstraintInput {
   heightMm?: number;
   /** Number of copper layers. */
   layerCount?: number;
+  /** Independently observed number of copper layers in a stackup, when available. */
+  stackupCopperLayerCount?: number;
   /** Whether the board outline is defined. */
   hasOutline?: boolean;
   /** Whether mounting holes are present. */
@@ -114,7 +119,14 @@ export interface PcbConstraintInput {
   hasTestPads?: boolean;
   /** Whether the drill/NC drill file is present in the manufacturing package. */
   hasDrillFile?: boolean;
-  /** Minimum copper-to-board-edge clearance observed in mm. */
+  /** Minimum width across an explicitly enumerated track inventory, mm. Caller-supplied;
+   * the sparse native board summary does not establish complete track geometry. */
+  minObservedTraceWidthMm?: number;
+  /** Minimum projected different-net, same-copper-layer trace-to-trace edge gap, mm.
+   * Negative values mean geometrically overlapping copper, not a proven physical short.
+   * Caller-supplied; the native summary cannot prove the minimum or DRC clearance. */
+  minObservedCopperGapMm?: number;
+  /** Minimum copper-to-board-edge clearance observed in mm; negative denotes geometric overlap, not verified native DRC. */
   minCopperToEdgeMm?: number;
   /** Number of copper-to-edge clearance violations. */
   copperToEdgeViolationCount?: number;
@@ -168,7 +180,7 @@ export interface ConstraintReport {
   /** Constraint areas that were checked. */
   checked: Array<{
     area: string;
-    status: 'passed' | 'failed' | 'not-applicable';
+    status: 'passed' | 'failed' | 'not-applicable' | 'unknown';
     details: string;
   }>;
   /** Constraints that cannot be verified automatically (require human review). */

@@ -33,6 +33,132 @@ afterEach(() => {
 });
 
 describe('PCB read operations', () => {
+  it('reads a Pour and its native associated copper without mutating the board', async () => {
+    const getCopperRegion = vi.fn(async () => ({
+      getState_PrimitiveId: () => 'e336',
+      getState_PourPrimitiveId: () => 'e336',
+      getState_PourFills: () => [{ fill: true }, { fill: false }],
+    }));
+    const { operations, requireActivePcbContext } = makeOperations({
+      PCB_PrimitivePour: {
+        getAll: async () => [
+          {
+            getState_PrimitiveId: () => 'e336',
+            getState_Net: () => 'GND',
+            getState_Layer: () => 1,
+            getState_PourFillMethod: () => 'solid',
+            getState_PourName: () => 'GND pour',
+            getState_PrimitiveLock: () => false,
+            getCopperRegion,
+          },
+        ],
+      },
+    });
+
+    await expect(operations.listPours()).resolves.toEqual({
+      total: 1,
+      items: [
+        {
+          primitiveId: 'e336',
+          net: 'GND',
+          layer: 1,
+          fillMethod: 'solid',
+          pourName: 'GND pour',
+          locked: false,
+          copperLinkStatus: 'present',
+          pouredId: 'e336',
+          fillRecordCount: 2,
+        },
+      ],
+    });
+    expect(getCopperRegion).toHaveBeenCalledOnce();
+    expect(requireActivePcbContext).toHaveBeenCalledOnce();
+  });
+
+  it('lists bounded unique source-linked fill identities without guessing missing IDs', async () => {
+    const fills: unknown[][] = [
+      [
+        { id: 'copper11', fill: true },
+        { id: 'copper16', fill: true },
+      ],
+      [{ id: 'same' }, { id: 'same' }],
+      [{ id: 'valid' }, { fill: true }],
+      [{ id: ' padded' }],
+      Array.from({ length: 33 }, (_, i) => ({ id: 'copper' + i })),
+      [],
+    ];
+    const { operations } = makeOperations({
+      PCB_PrimitivePour: {
+        getAll: async () =>
+          fills.map((records, i) => ({
+            getState_PrimitiveId: () => 'pour' + i,
+            getState_Net: () => 'GND',
+            getState_Layer: () => 15,
+            getCopperRegion: async () => ({
+              getState_PrimitiveId: () => 'pour' + i,
+              getState_PourPrimitiveId: () => 'pour' + i,
+              getState_PourFills: () => records,
+            }),
+          })),
+      },
+    });
+    const r = (await operations.listPours()) as { items: Record<string, unknown>[] };
+    expect(r.items[0]).toMatchObject({
+      copperLinkStatus: 'present',
+      fillRecordCount: 2,
+      fillRecordIds: ['copper11', 'copper16'],
+    });
+    expect(
+      r.items
+        .slice(1)
+        .every((item) => item.copperLinkStatus === 'present' && item.fillRecordIds === undefined),
+    ).toBe(true);
+  });
+
+  it('keeps missing, unsupported, and mismatched native copper readbacks distinct', async () => {
+    const { operations } = makeOperations({
+      PCB_PrimitivePour: {
+        getAll: async () => [
+          { getState_PrimitiveId: () => 'missing', getCopperRegion: async () => undefined },
+          { getState_PrimitiveId: () => 'unsupported' },
+          {
+            getState_PrimitiveId: () => 'mismatch',
+            getCopperRegion: async () => ({
+              getState_PrimitiveId: () => 'another-pour',
+              getState_PourPrimitiveId: () => 'another-pour',
+              getState_PourFills: () => [{ fill: true }],
+            }),
+          },
+          {
+            getState_PrimitiveId: () => 'failed',
+            getCopperRegion: async () => {
+              throw Error('beta API failed');
+            },
+          },
+        ],
+      },
+    });
+    const result = (await operations.listPours()) as { items: Array<Record<string, unknown>> };
+    expect(result.total).toBe(4);
+    expect(result.items.map((item) => item.copperLinkStatus)).toEqual([
+      'absent',
+      'unavailable',
+      'mismatch',
+      'unavailable',
+    ]);
+    expect(result.items.every((item) => item.fillRecordCount === undefined)).toBe(true);
+    expect(result.items[3].readbackError).toContain('beta API failed');
+  });
+
+  it('refuses to claim an empty copper list when focus or native collection is missing', async () => {
+    const { operations, requireActivePcbContext } = makeOperations({
+      PCB_PrimitivePour: { getAll: async () => null },
+    });
+    await expect(operations.listPours()).rejects.toThrow('non-array collection');
+    requireActivePcbContext.mockRejectedValueOnce(Error('No focused PCB'));
+    await expect(operations.listPours()).rejects.toThrow('No focused PCB');
+  });
+
   it('maps components through the live native state fields and paginates safely', async () => {
     const components = [
       {
@@ -80,12 +206,14 @@ describe('PCB read operations', () => {
     expect(requireActivePcbContext).toHaveBeenCalledOnce();
   });
 
-  it('normalizes a null component collection as an empty result', async () => {
+  it('rejects a null component collection as unavailable evidence', async () => {
     const { operations } = makeOperations({
       PCB_PrimitiveComponent: { getAll: async () => null },
     });
 
-    await expect(operations.listComponents()).resolves.toEqual({ total: 0, items: [] });
+    await expect(operations.listComponents()).rejects.toThrow(
+      'PCB_PrimitiveComponent.getAll returned a non-array collection',
+    );
   });
 
   it('uses the lower-case component alias and normalizes missing nested metadata', async () => {
@@ -123,7 +251,7 @@ describe('PCB read operations', () => {
     });
   });
 
-  it('maps tracks from PCB_PrimitiveLine and preserves null collections as empty', async () => {
+  it('maps tracks from PCB_PrimitiveLine and rejects null collections', async () => {
     const line = {
       getState_PrimitiveId: () => 'line1',
       getState_Net: () => 'GND',
@@ -158,7 +286,9 @@ describe('PCB read operations', () => {
         },
       ],
     });
-    await expect(operations.listTracks()).resolves.toEqual({ total: 0, items: [] });
+    await expect(operations.listTracks()).rejects.toThrow(
+      'PCB_PrimitiveLine.getAll returned a non-array collection',
+    );
     await expect(operations.listTracks()).resolves.toEqual({
       total: 1,
       items: [
@@ -210,7 +340,9 @@ describe('PCB read operations', () => {
         },
       ],
     });
-    await expect(operations.listVias()).resolves.toEqual({ total: 0, items: [] });
+    await expect(operations.listVias()).rejects.toThrow(
+      'PCB_PrimitiveVia.getAll returned a non-array collection',
+    );
     await expect(operations.listVias()).resolves.toEqual({
       total: 1,
       items: [
@@ -495,13 +627,80 @@ describe('PCB read operations', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  it('returns an empty list for legacy PCB readers when a native read class is unavailable', async () => {
+  it('rejects malformed native collection results without fabricating a zero total', async () => {
+    const classes = [
+      ['Component', 'listComponents'],
+      ['Line', 'listTracks'],
+      ['Via', 'listVias'],
+      ['Fill', 'listFills'],
+      ['Region', 'listRegions'],
+    ] as const;
+    for (const returned of [null, undefined, { total: 0, items: [] }, ''] as unknown[]) {
+      const runtime = Object.fromEntries(
+        classes.map(([kind]) => ['PCB_Primitive' + kind, { getAll: async () => returned }]),
+      );
+      const { operations } = makeOperations(runtime);
+      for (const [kind, method] of classes) {
+        await expect(operations[method]()).rejects.toThrow(
+          'PCB_Primitive' + kind + '.getAll returned a non-array collection',
+        );
+      }
+    }
+  });
+
+  it('fails closed when a native PCB enumeration class is unavailable', async () => {
     const { operations, requireActivePcbContext } = makeOperations();
+
+    await expect(operations.listComponents()).rejects.toThrow(
+      'PCB_PrimitiveComponent.getAll is unavailable',
+    );
+    await expect(operations.listTracks()).rejects.toThrow(
+      'PCB_PrimitiveLine.getAll is unavailable',
+    );
+    await expect(operations.listVias()).rejects.toThrow('PCB_PrimitiveVia.getAll is unavailable');
+    expect(requireActivePcbContext).toHaveBeenCalledTimes(3);
+  });
+
+  it('distinguishes an existing empty native enumeration from missing or invalid getAll', async () => {
+    const { operations } = makeOperations({
+      PCB_PrimitiveComponent: { getAll: async () => [] },
+      PCB_PrimitiveLine: { getAll: async () => [] },
+      PCB_PrimitiveVia: { getAll: async () => [] },
+    });
 
     await expect(operations.listComponents()).resolves.toEqual({ total: 0, items: [] });
     await expect(operations.listTracks()).resolves.toEqual({ total: 0, items: [] });
     await expect(operations.listVias()).resolves.toEqual({ total: 0, items: [] });
-    expect(requireActivePcbContext).toHaveBeenCalledTimes(3);
+
+    const invalid = makeOperations({
+      PCB_PrimitiveComponent: { getAll: null },
+      PCB_PrimitiveLine: { getAll: 'not a function' },
+      PCB_PrimitiveVia: {},
+    });
+    await expect(invalid.operations.listComponents()).rejects.toThrow(
+      'PCB_PrimitiveComponent.getAll',
+    );
+    await expect(invalid.operations.listTracks()).rejects.toThrow('PCB_PrimitiveLine.getAll');
+    await expect(invalid.operations.listVias()).rejects.toThrow('PCB_PrimitiveVia.getAll');
+  });
+
+  it('preserves genuinely empty results from all five supported native collection APIs', async () => {
+    const { operations } = makeOperations({
+      PCB_PrimitiveComponent: { getAll: async () => [] },
+      PCB_PrimitiveLine: { getAll: async () => [] },
+      PCB_PrimitiveVia: { getAll: async () => [] },
+      PCB_PrimitiveFill: { getAll: async () => [] },
+      PCB_PrimitiveRegion: { getAll: async () => [] },
+    });
+    for (const method of [
+      'listComponents',
+      'listTracks',
+      'listVias',
+      'listFills',
+      'listRegions',
+    ] as const) {
+      await expect(operations[method]()).resolves.toEqual({ total: 0, items: [] });
+    }
   });
 
   it('fails cleanly when Fill/Region native APIs are unavailable', async () => {
@@ -625,5 +824,614 @@ describe('PCB primitive deletion routing', () => {
       notFound: [],
     });
     expect(laterMembership).not.toHaveBeenCalled();
+  });
+});
+
+describe('native zone preflight', () => {
+  const base = {
+    sys_Environment: { getEditorCurrentVersion: async () => '3.2.209.8a704eab' },
+    DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'project' }) },
+    DMT_SelectControl: {
+      getCurrentDocumentInfo: async () => ({
+        documentType: 3,
+        uuid: 'pcb-1',
+        parentProjectUuid: 'project',
+      }),
+    },
+    dmt_Pcb: { getCurrentPcbInfo: async () => ({ uuid: 'pcb-1' }) },
+    pcb_Net: { getAllNetName: async () => ['GND', 'VCC'] },
+    pcb_Layer: { getTheNumberOfCopperLayers: async () => 2 },
+    pcb_PrimitivePour: {
+      create: vi.fn(),
+      get: vi.fn(),
+      getAll: vi.fn(),
+      getAllPrimitiveId: vi.fn(),
+      delete: vi.fn(),
+    },
+    pcb_PrimitivePoured: { get: vi.fn(), getAll: vi.fn() },
+    pcb_MathPolygon: { createPolygon: vi.fn() },
+    pcb_Document: { save: vi.fn() },
+  };
+  it('recognizes live-verified 3.2.209 without enabling apply', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      sys_Environment: { getEditorCurrentVersion: async () => '3.2.209.8a704eab' },
+    });
+    await expect(operations.zonePreflight('GND', 2)).resolves.toMatchObject({
+      runtimeVerified: true,
+      readyToApply: false,
+    });
+  });
+  it('does not call previously observed 3.2.206 a verified zone-write runtime', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      sys_Environment: { getEditorCurrentVersion: async () => '3.2.206.715d940d' },
+    });
+    await expect(operations.zonePreflight('GND', 2)).resolves.toMatchObject({
+      runtimeVersion: '3.2.206.715d940d',
+      runtimeVerified: false,
+      readyToApply: false,
+      blockers: expect.arrayContaining(['runtime-version-unverified']),
+    });
+  });
+
+  it.each([
+    [
+      'native Pour inventory',
+      { pcb_PrimitivePour: { ...base.pcb_PrimitivePour, getAll: undefined } },
+    ],
+    [
+      'exact-id native Pour delete',
+      { pcb_PrimitivePour: { ...base.pcb_PrimitivePour, delete: undefined } },
+    ],
+    [
+      'native source ID inventory',
+      { pcb_PrimitivePour: { ...base.pcb_PrimitivePour, getAllPrimitiveId: undefined } },
+    ],
+    [
+      'native Pour source lookup',
+      { pcb_PrimitivePour: { ...base.pcb_PrimitivePour, get: undefined } },
+    ],
+    ['native Poured association inventory', { pcb_PrimitivePoured: { get: vi.fn() } }],
+    ['native polygon builder', { pcb_MathPolygon: undefined }],
+  ])('does not claim write-capability completeness without %s', async (_name, override) => {
+    const { operations } = makeOperations({ ...base, ...override });
+    await expect(operations.zonePreflight('GND', 2)).resolves.toMatchObject({
+      runtimeVerified: true,
+      nativeCapabilities: false,
+      readyToApply: false,
+      blockers: expect.arrayContaining(['native-zone-capabilities-unavailable']),
+    });
+    expect(base.pcb_PrimitivePour.create).not.toHaveBeenCalled();
+  });
+
+  it('checks an optional rectangle only as diagnostic evidence, never authorization', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'project' }) },
+      DMT_SelectControl: {
+        getCurrentDocumentInfo: async () => ({
+          documentType: 3,
+          uuid: 'pcb',
+          parentProjectUuid: 'project',
+        }),
+      },
+      PCB_PrimitivePolyline: {
+        getAll: async () => [
+          {
+            getState_Layer: () => 11,
+            getState_Polygon: () => ({ getSource: () => ['R', 0, 0, 3149.6063, 2362.2047, 0, 0] }),
+          },
+        ],
+      },
+      PCB_PrimitiveLine: { getAll: async () => [] },
+      PCB_PrimitiveArc: { getAll: async () => [] },
+      PCB_PrimitiveRegion: { getAll: async () => [] },
+    });
+    const inside = await operations.zonePreflight('GND', 2, {
+      x: 2420,
+      y: -1800,
+      width: 520,
+      height: 420,
+    });
+    expect(inside).toMatchObject({
+      boardGeometry: { status: 'intersection-confirmed', intersectionVerified: true },
+      readyToApply: false,
+      blockers: expect.arrayContaining(['board-outline-and-copper-topology-unverified']),
+    });
+    const outside = await operations.zonePreflight('GND', 2, {
+      x: 2400,
+      y: 1700,
+      width: 300,
+      height: 250,
+    });
+    expect(outside).toMatchObject({
+      boardGeometry: { status: 'outside-board', intersectionVerified: false },
+      readyToApply: false,
+      blockers: expect.arrayContaining(['candidate-board-intersection-unverified']),
+    });
+  });
+
+  it('keeps zone writes disabled on non-rectangular board-outline intersections', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'project' }) },
+      DMT_SelectControl: {
+        getCurrentDocumentInfo: async () => ({
+          documentType: 3,
+          uuid: 'pcb',
+          parentProjectUuid: 'project',
+        }),
+      },
+      PCB_PrimitivePolyline: {
+        getAll: async () => [
+          {
+            getState_Layer: () => 11,
+            getState_Polygon: () => ({
+              polygon: [0, 0, 'L', 100, 0, 100, -20, 40, -20, 40, -80, 0, -80, 0, 0],
+            }),
+          },
+        ],
+      },
+      PCB_PrimitiveLine: { getAll: async () => [] },
+      PCB_PrimitiveArc: { getAll: async () => [] },
+      PCB_PrimitiveRegion: { getAll: async () => [] },
+    });
+    await expect(
+      operations.zonePreflight('GND', 2, { x: 60, y: -2, width: 20, height: 10 }),
+    ).resolves.toMatchObject({
+      boardGeometry: { status: 'observed', intersection: 'inside', outline: null },
+      readyToApply: false,
+      blockers: expect.arrayContaining([
+        'board-outline-and-copper-topology-unverified',
+        'apply-and-rollback-not-implemented',
+      ]),
+    });
+    expect(base.pcb_PrimitivePour.create).not.toHaveBeenCalled();
+    expect(base.pcb_Document.save).not.toHaveBeenCalled();
+  });
+  it('validates exact net and active board but never authorizes writes', async () => {
+    const { operations } = makeOperations(base);
+    const result = await operations.zonePreflight('GND', 2);
+    expect(result).toMatchObject({
+      runtimeVerified: true,
+      activePcb: true,
+      nativeCapabilities: true,
+      netVerified: true,
+      layerVerified: true,
+      readyToApply: false,
+    });
+    expect((result as { blockers: string[] }).blockers).toContain(
+      'board-outline-and-copper-topology-unverified',
+    );
+    expect(base.pcb_PrimitivePour.create).not.toHaveBeenCalled();
+    expect(base.pcb_Document.save).not.toHaveBeenCalled();
+  });
+  it('accepts documented focused PCB selection when getCurrentPcbInfo is unavailable', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      dmt_Pcb: { getCurrentPcbInfo: async () => undefined },
+      DMT_SelectControl: {
+        getCurrentDocumentInfo: async () => ({
+          documentType: 3,
+          uuid: 'pcb-1',
+          parentProjectUuid: 'project',
+        }),
+      },
+    });
+    expect(await operations.zonePreflight('GND', 2)).toMatchObject({
+      activePcb: true,
+      netVerified: true,
+      readyToApply: false,
+    });
+  });
+  it('rejects a truthy native PCB handle when the selected document belongs to another project', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      DMT_SelectControl: {
+        getCurrentDocumentInfo: async () => ({
+          documentType: 3,
+          uuid: 'pcb-from-elsewhere',
+          parentProjectUuid: 'other-project',
+        }),
+      },
+    });
+    expect(await operations.zonePreflight('GND', 2)).toMatchObject({
+      activePcb: false,
+      netVerified: false,
+      layerVerified: false,
+      readyToApply: false,
+      blockers: expect.arrayContaining(['active-pcb-unverified']),
+    });
+  });
+
+  it('discards stale membership and board evidence when focus changes during the preflight', async () => {
+    const getCurrentDocumentInfo = vi
+      .fn()
+      .mockResolvedValueOnce({
+        documentType: 3,
+        uuid: 'pcb-1',
+        parentProjectUuid: 'project',
+      })
+      .mockResolvedValueOnce({
+        documentType: 3,
+        uuid: 'pcb-other',
+        parentProjectUuid: 'project',
+      });
+    const { operations } = makeOperations({
+      ...base,
+      DMT_SelectControl: { getCurrentDocumentInfo },
+    });
+    const result = await operations.zonePreflight('GND', 2);
+    expect(result).toMatchObject({
+      activePcb: false,
+      netVerified: false,
+      layerVerified: false,
+      boardGeometry: null,
+      readyToApply: false,
+      blockers: expect.arrayContaining([
+        'active-pcb-unverified',
+        'focused-pcb-changed-during-preflight',
+      ]),
+    });
+  });
+
+  it('reports partial board overlap without implying full containment', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      PCB_PrimitivePolyline: {
+        getAll: async () => [
+          {
+            getState_Layer: () => 11,
+            getState_Polygon: () => ({ getSource: () => ['R', 0, 0, 100, 80, 0, 0] }),
+          },
+        ],
+      },
+      PCB_PrimitiveLine: { getAll: async () => [] },
+      PCB_PrimitiveArc: { getAll: async () => [] },
+      PCB_PrimitiveRegion: { getAll: async () => [] },
+    });
+    const partial = await operations.zonePreflight('GND', 2, {
+      x: 90,
+      y: -20,
+      width: 30,
+      height: 20,
+    });
+    expect(partial).toMatchObject({
+      activePcb: true,
+      boardGeometry: {
+        status: 'intersection-confirmed',
+        intersectionVerified: true,
+        containmentVerified: false,
+        intersection: 'partial',
+      },
+      readyToApply: false,
+      blockers: expect.arrayContaining(['candidate-board-containment-unverified']),
+    });
+    const inside = await operations.zonePreflight('GND', 2, {
+      x: 20,
+      y: -20,
+      width: 30,
+      height: 20,
+    });
+    expect(inside).toMatchObject({
+      boardGeometry: {
+        intersectionVerified: true,
+        containmentVerified: true,
+        intersection: 'inside',
+      },
+      readyToApply: false,
+      blockers: expect.not.arrayContaining(['candidate-board-containment-unverified']),
+    });
+  });
+
+  it('rejects focused schematic selection as non-PCB', async () => {
+    const { operations } = makeOperations({
+      ...base,
+      dmt_Pcb: { getCurrentPcbInfo: async () => undefined },
+      DMT_SelectControl: {
+        getCurrentDocumentInfo: async () => ({
+          documentType: 1,
+          uuid: 'schematic-1',
+          parentProjectUuid: 'project',
+        }),
+      },
+    });
+    expect(await operations.zonePreflight('GND', 2)).toMatchObject({
+      activePcb: false,
+      netVerified: false,
+      readyToApply: false,
+    });
+  });
+
+  it('rejects a missing net even though native create accepts unknown net names', async () => {
+    const { operations } = makeOperations(base);
+    expect(await operations.zonePreflight('MISSING_NET', 2)).toMatchObject({
+      netVerified: false,
+      readyToApply: false,
+      blockers: expect.arrayContaining(['net-not-in-active-pcb']),
+    });
+  });
+  it.each([
+    ['missing project identity', { DMT_Project: undefined }, 'active-pcb-unverified'],
+    [
+      'missing focus',
+      { DMT_SelectControl: { getCurrentDocumentInfo: async () => null } },
+      'active-pcb-unverified',
+    ],
+    [
+      'different focused project',
+      {
+        DMT_SelectControl: {
+          getCurrentDocumentInfo: async () => ({
+            uuid: 'pcb-1',
+            documentType: 3,
+            parentProjectUuid: 'another-project',
+          }),
+        },
+      },
+      'active-pcb-unverified',
+    ],
+    [
+      'wrong version',
+      { sys_Environment: { getEditorCurrentVersion: async () => '3.2.149' } },
+      'runtime-version-unverified',
+    ],
+    ['net API missing', { pcb_Net: undefined }, 'net-not-in-active-pcb'],
+    [
+      'net API fails',
+      {
+        pcb_Net: {
+          getAllNetName: async () => {
+            throw Error('offline');
+          },
+        },
+      },
+      'net-not-in-active-pcb',
+    ],
+    ['layer not readable', { pcb_Layer: undefined }, 'copper-layer-unverified'],
+    [
+      'too few layers',
+      { pcb_Layer: { getTheNumberOfCopperLayers: async () => 1 } },
+      'copper-layer-unverified',
+    ],
+    ['no save support', { pcb_Document: undefined }, 'native-zone-capabilities-unavailable'],
+  ])('is fail-closed for %s', async (_reason, override, blocker) => {
+    const { operations } = makeOperations({ ...base, ...override });
+    const result = await operations.zonePreflight('GND', 2);
+    expect(result).toMatchObject({
+      readyToApply: false,
+      blockers: expect.arrayContaining([blocker]),
+    });
+    expect(base.pcb_PrimitivePour.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('PCB list project identity enforcement', () => {
+  const projectUuid = 'verified-project-uuid';
+  const documentUuid = 'verified-pcb-document-uuid';
+  const realDocument = { documentType: 3, uuid: documentUuid, parentProjectUuid: projectUuid };
+  const project = { uuid: projectUuid };
+
+  function runtime(
+    document = vi.fn(async (): Promise<unknown> => realDocument),
+    currentProject = vi.fn(async (): Promise<unknown> => project),
+  ) {
+    return {
+      DMT_SelectControl: { getCurrentDocumentInfo: document },
+      DMT_Project: { getCurrentProjectInfo: currentProject },
+    };
+  }
+
+  it('returns list data only when the native project UUID and focused PCB match', async () => {
+    const { operations } = makeOperations(runtime());
+    const read = vi.fn(async () => ({ total: 4, items: [{ primitiveId: 'e107' }] }));
+    await expect(operations.readProjectScoped(projectUuid, read)).resolves.toEqual({
+      total: 4,
+      items: [{ primitiveId: 'e107' }],
+    });
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('allows project-scoped sheet metadata without requiring a focused document', async () => {
+    const getCurrentProjectInfo = vi.fn(async () => project);
+    const { operations } = makeOperations({ DMT_Project: { getCurrentProjectInfo } });
+    const read = vi.fn(async () => ({ pages: [{ uuid: 'page-2' }] }));
+
+    await expect(operations.readProjectScoped(projectUuid, read, null)).resolves.toEqual({
+      pages: [{ uuid: 'page-2' }],
+    });
+    expect(read).toHaveBeenCalledOnce();
+    expect(getCurrentProjectInfo).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects an unrelated project before reading sheet metadata', async () => {
+    const { operations } = makeOperations(runtime());
+    const read = vi.fn(async () => ({ pages: [] }));
+
+    await expect(
+      operations.readProjectScoped('different-project', read, null),
+    ).rejects.toMatchObject({
+      code: 'PROJECT_INACTIVE',
+    });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('discards project-scoped metadata when the native project changes during the read', async () => {
+    const currentProject = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(project)
+      .mockResolvedValueOnce({ uuid: 'different-project' });
+    const { operations } = makeOperations({
+      DMT_Project: { getCurrentProjectInfo: currentProject },
+    });
+    const read = vi.fn(async () => ({ pages: [{ uuid: 'page-2' }] }));
+
+    await expect(operations.readProjectScoped(projectUuid, read, null)).rejects.toMatchObject({
+      code: 'PROJECT_INACTIVE',
+    });
+    expect(read).toHaveBeenCalledOnce();
+    expect(currentProject).toHaveBeenCalledTimes(2);
+  });
+
+  it('can validate a focused schematic document against the exact native project', async () => {
+    const schematic = { documentType: 1, uuid: 'sch-doc', parentProjectUuid: projectUuid };
+    const { operations } = makeOperations(runtime(vi.fn(async () => schematic)));
+    const read = vi.fn(async () => [{ netName: 'VCC' }]);
+    await expect(operations.readProjectScoped(projectUuid, read, 1)).resolves.toEqual([
+      { netName: 'VCC' },
+    ]);
+    expect(read).toHaveBeenCalledOnce();
+    await expect(operations.readProjectScoped('wrong-project', read, 1)).rejects.toThrow(
+      'project identity mismatch',
+    );
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      'wrong document type',
+      { documentType: 3, uuid: 'doc', parentProjectUuid: projectUuid },
+      project,
+      'wrong-focused-document-type',
+    ],
+    [
+      'document missing UUID',
+      { documentType: 1, parentProjectUuid: projectUuid },
+      project,
+      'focused-document-uuid-unavailable',
+    ],
+    [
+      'current project mismatch',
+      { documentType: 1, uuid: 'doc', parentProjectUuid: projectUuid },
+      { uuid: 'different-project' },
+      'current-project-uuid-mismatch',
+    ],
+    [
+      'document parent mismatch',
+      { documentType: 1, uuid: 'doc', parentProjectUuid: 'different-project' },
+      project,
+      'document-parent-project-mismatch',
+    ],
+  ])(
+    'explains %s without leaking the underlying project or document identity',
+    async (_label, document, currentProject, reason) => {
+      const { operations } = makeOperations(
+        runtime(
+          vi.fn(async () => document),
+          vi.fn(async () => currentProject),
+        ),
+      );
+      const read = vi.fn(async () => 'sensitive-data');
+      await expect(operations.readProjectScoped(projectUuid, read, 1)).rejects.toThrow(
+        `Schematic project identity mismatch: ${reason}`,
+      );
+      await expect(operations.readProjectScoped(projectUuid, read, 1)).rejects.not.toThrow(
+        /verified-project-uuid|different-project|sensitive-data/,
+      );
+      expect(read).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects focus switching during scoped schematic reads', async () => {
+    const document = vi
+      .fn()
+      .mockResolvedValueOnce({ documentType: 1, uuid: 'sch-1', parentProjectUuid: projectUuid })
+      .mockResolvedValueOnce({ documentType: 1, uuid: 'sch-2', parentProjectUuid: projectUuid });
+    const { operations } = makeOperations(runtime(document));
+    const read = vi.fn(async () => [{ netName: 'VCC' }]);
+    await expect(operations.readProjectScoped(projectUuid, read, 1)).rejects.toThrow(
+      'Schematic document changed during list read',
+    );
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a fabricated requested project before reading any primitives', async () => {
+    const { operations } = makeOperations(runtime());
+    const read = vi.fn(async () => ({ total: 4, items: [{ primitiveId: 'e107' }] }));
+    await expect(operations.readProjectScoped('Z480_NONEXISTENT_PROJECT', read)).rejects.toThrow(
+      'PCB project identity mismatch',
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'no focused PCB',
+      { documentType: 1, uuid: documentUuid, parentProjectUuid: projectUuid },
+      project,
+    ],
+    ['focused document missing UUID', { documentType: 3, parentProjectUuid: projectUuid }, project],
+    [
+      'document belongs to another project',
+      { documentType: 3, uuid: documentUuid, parentProjectUuid: 'other-project' },
+      project,
+    ],
+    ['no current project', realDocument, undefined],
+  ])('fails closed for %s', async (_case, document, currentProject) => {
+    const { operations } = makeOperations(
+      runtime(
+        vi.fn(async () => document),
+        vi.fn(async () => currentProject),
+      ),
+    );
+    const read = vi.fn(async () => ({ total: 4, items: [{ primitiveId: 'e107' }] }));
+    await expect(operations.readProjectScoped(projectUuid, read)).rejects.toThrow(
+      'PCB project identity mismatch',
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing native getter before the read', async () => {
+    const { operations } = makeOperations({ DMT_SelectControl: {} });
+    const read = vi.fn(async () => 'should-never-be-exposed');
+    await expect(operations.readProjectScoped(projectUuid, read)).rejects.toThrow(
+      'PCB project identity unavailable',
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when a native identity getter throws', async () => {
+    const { operations } = makeOperations(
+      runtime(
+        vi.fn(async () => {
+          throw Error('disconnected');
+        }),
+      ),
+    );
+    const read = vi.fn(async () => 'should-never-be-exposed');
+    await expect(operations.readProjectScoped(projectUuid, read)).rejects.toThrow('disconnected');
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('discards the entire read when focus changes to another PCB document', async () => {
+    const document = vi
+      .fn()
+      .mockResolvedValueOnce(realDocument)
+      .mockResolvedValueOnce({ ...realDocument, uuid: 'other-pcb-doc' });
+    const { operations } = makeOperations(runtime(document));
+    const read = vi.fn(async () => ({ total: 4, items: [{ primitiveId: 'e107' }] }));
+    await expect(operations.readProjectScoped(projectUuid, read)).rejects.toThrow(
+      'PCB document changed during list read',
+    );
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it('discards the read if current project switches during the request', async () => {
+    const projectGetter = vi
+      .fn()
+      .mockResolvedValueOnce(project)
+      .mockResolvedValueOnce({ uuid: 'different-project' });
+    const { operations } = makeOperations(
+      runtime(
+        vi.fn(async () => realDocument),
+        projectGetter,
+      ),
+    );
+    const read = vi.fn(async () => ({ total: 4, items: [{ primitiveId: 'e107' }] }));
+    await expect(operations.readProjectScoped(projectUuid, read)).rejects.toThrow(
+      'PCB project identity mismatch',
+    );
+    expect(read).toHaveBeenCalledOnce();
   });
 });

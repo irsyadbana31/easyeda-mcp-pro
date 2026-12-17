@@ -1,5 +1,772 @@
 # Changelog
 
+## [1.30.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.1...easyeda-mcp-pro-v1.30.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** restore container builds and reconcile 1.30.1 readiness ([#1291](https://github.com/oaslananka/easyeda-mcp-pro/issues/1291)) ([a07acef](https://github.com/oaslananka/easyeda-mcp-pro/commit/a07acef9a99a0f9ce49c052bd84cc0f5d9f3a40e))
+
+## [1.30.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.0...easyeda-mcp-pro-v1.30.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **cloud:** implement OpenAI publisher domain challenge without weakening OAuth ([#1289](https://github.com/oaslananka/easyeda-mcp-pro/issues/1289)) ([e1bd892](https://github.com/oaslananka/easyeda-mcp-pro/commit/e1bd8923c8c080997a92874f2a95e3b775dbe333))
+
+## [1.30.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.1...easyeda-mcp-pro-v1.30.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** add verified self-service account deletion ([#1284](https://github.com/oaslananka/easyeda-mcp-pro/issues/1284)) ([c60b75a](https://github.com/oaslananka/easyeda-mcp-pro/commit/c60b75a5375a0476c3cad25137cc2cf796d56c91))
+
+## [1.29.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.0...easyeda-mcp-pro-v1.29.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* declare MCP tool effects and isolate artifact delivery ([#1280](https://github.com/oaslananka/easyeda-mcp-pro/issues/1280)) ([eaf5328](https://github.com/oaslananka/easyeda-mcp-pro/commit/eaf53282c5d81108acd4d97762df1fd0e270a32e))
+* **exports:** confine exclusive artifact creation ([#1282](https://github.com/oaslananka/easyeda-mcp-pro/issues/1282)) ([56589c2](https://github.com/oaslananka/easyeda-mcp-pro/commit/56589c2b6489223cee037a4caf957a976cacd2e1))
+
+## [1.29.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.28.0...easyeda-mcp-pro-v1.29.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** follow active editor with scoped native approvals ([#1277](https://github.com/oaslananka/easyeda-mcp-pro/issues/1277)) ([095d558](https://github.com/oaslananka/easyeda-mcp-pro/commit/095d5583b3bb153abcd2d2f053803a679e8d172b))
+
+## [1.28.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.27.0...easyeda-mcp-pro-v1.28.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** modern editor workspace, Hosted MCP usage and Marketplace readiness ([#1276](https://github.com/oaslananka/easyeda-mcp-pro/issues/1276)) ([d7d0817](https://github.com/oaslananka/easyeda-mcp-pro/commit/d7d08172ddde8e086bd25364ccff576f113fdceb))
+
+
+### Bug Fixes
+
+* **cloud:** conform public agent manifests and canonical content negotiation ([#1274](https://github.com/oaslananka/easyeda-mcp-pro/issues/1274)) ([8bd7d52](https://github.com/oaslananka/easyeda-mcp-pro/commit/8bd7d5227529d3ea4f90019623a2d495cdf969b4))
+
+## [1.27.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.4...easyeda-mcp-pro-v1.27.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** agent discovery and premium user-first dark workspace ([#1272](https://github.com/oaslananka/easyeda-mcp-pro/issues/1272)) ([693e1b7](https://github.com/oaslananka/easyeda-mcp-pro/commit/693e1b783516bdceb1a0ecd5e833a0f5817511b6))
+
+## [1.26.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.3...easyeda-mcp-pro-v1.26.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **cloud:** correct continuous consent language in signed-in workspace ([#1268](https://github.com/oaslananka/easyeda-mcp-pro/issues/1268)) ([3594087](https://github.com/oaslananka/easyeda-mcp-pro/commit/3594087b50dd31842654227b482fadf8fb32c744))
+
+## [1.26.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.2...easyeda-mcp-pro-v1.26.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **cloud:** portable authorization rollback guard ([#1267](https://github.com/oaslananka/easyeda-mcp-pro/issues/1267)) ([1484cba](https://github.com/oaslananka/easyeda-mcp-pro/commit/1484cba3acefc6082535b56e321875e1c99bc236))
+* **cloud:** preserve authorized workflow across reconnects ([#1264](https://github.com/oaslananka/easyeda-mcp-pro/issues/1264)) ([1d7ce78](https://github.com/oaslananka/easyeda-mcp-pro/commit/1d7ce787b237100a086b34996fff91d905abc32e))
+
+## [1.26.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.1...easyeda-mcp-pro-v1.26.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **cloud:** distinguish same-name editor connections ([#1259](https://github.com/oaslananka/easyeda-mcp-pro/issues/1259)) ([0eb644c](https://github.com/oaslananka/easyeda-mcp-pro/commit/0eb644c668e6cdcfdbd70119dd6d6f53ca5eda4e))
+
+## [1.26.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.0...easyeda-mcp-pro-v1.26.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **extension:** preserve partial title block updates ([#1255](https://github.com/oaslananka/easyeda-mcp-pro/issues/1255)) ([d10b116](https://github.com/oaslananka/easyeda-mcp-pro/commit/d10b1161fbe007f2669409d861c48172145ec984))
+
+## [1.26.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.25.0...easyeda-mcp-pro-v1.26.0) (2026-12-14)
+
+
+### Features
+
+* **export:** add one-folder fabrication package for JLCPCB ([#1243](https://github.com/oaslananka/easyeda-mcp-pro/issues/1243)) ([c825285](https://github.com/oaslananka/easyeda-mcp-pro/commit/c825285466e192c0d21c5041ffc9d6036b0bfc6c))
+* **pcb:** add board outline and cutouts from a DXF file ([#1245](https://github.com/oaslananka/easyeda-mcp-pro/issues/1245)) ([219775e](https://github.com/oaslananka/easyeda-mcp-pro/commit/219775e674de130ba9d416f9ffb09ed1357b5449))
+* **pcb:** add read-only placement context for the focused PCB ([#1246](https://github.com/oaslananka/easyeda-mcp-pro/issues/1246)) ([93d980f](https://github.com/oaslananka/easyeda-mcp-pro/commit/93d980f59d445dca45ee3ac1af92e0ce40570b2a))
+
+
+### Bug Fixes
+
+* verify native PCB fabrication BOM and circular outline bounds ([#1248](https://github.com/oaslananka/easyeda-mcp-pro/issues/1248)) ([d29f16a](https://github.com/oaslananka/easyeda-mcp-pro/commit/d29f16a7a7c571c098ca033f89fe259cb765c4c9))
+
+## [1.25.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.8...easyeda-mcp-pro-v1.25.0) (2026-12-06)
+
+
+### Features
+
+* **cloud:** streamline onboarding and workspace presentation ([#1228](https://github.com/oaslananka/easyeda-mcp-pro/issues/1228)) ([bc13bb7](https://github.com/oaslananka/easyeda-mcp-pro/commit/bc13bb7c202c9f54557d38f7cc395806b03f263f))
+
+## [1.24.8](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.7...easyeda-mcp-pro-v1.24.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* **bridge:** support EasyEDA Pro 4.1.126 ([#1237](https://github.com/oaslananka/easyeda-mcp-pro/issues/1237)) ([3709dab](https://github.com/oaslananka/easyeda-mcp-pro/commit/3709dabb29b512a193f7c28875295cf7a8e590f4))
+* **security:** pin patched Alpine BusyBox packages ([#1234](https://github.com/oaslananka/easyeda-mcp-pro/issues/1234)) ([64a47b0](https://github.com/oaslananka/easyeda-mcp-pro/commit/64a47b08547ac7dbdd6f9030d63fa77a296708b9))
+
+## [1.24.7](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.6...easyeda-mcp-pro-v1.24.7) (2026-12-02)
+
+
+### Bug Fixes
+
+* **pcb:** reject stale zone preview net and layer evidence ([#1225](https://github.com/oaslananka/easyeda-mcp-pro/issues/1225)) ([21ef53c](https://github.com/oaslananka/easyeda-mcp-pro/commit/21ef53cfd816e5325bed3ef9ef31d7115222e55b))
+* **schematic-model:** stabilize connectivity identities across reorder ([#1232](https://github.com/oaslananka/easyeda-mcp-pro/issues/1232)) ([f035336](https://github.com/oaslananka/easyeda-mcp-pro/commit/f03533669e58238fcce89dc299dec1d72dd0da92))
+* **schematic:** allow least-privilege autofix previews ([#1218](https://github.com/oaslananka/easyeda-mcp-pro/issues/1218)) ([42464c7](https://github.com/oaslananka/easyeda-mcp-pro/commit/42464c742e109f8d38a93d8b65235626b8d47a83)), closes [#1217](https://github.com/oaslananka/easyeda-mcp-pro/issues/1217)
+* **schematic:** refuse layout moves with incomplete occupancy ([#1222](https://github.com/oaslananka/easyeda-mcp-pro/issues/1222)) ([f0550a0](https://github.com/oaslananka/easyeda-mcp-pro/commit/f0550a0b38f3b672a6ee2ebda410e5b0897259c5))
+* **schematic:** reject ambiguous fingerprint pin endpoints ([#1215](https://github.com/oaslananka/easyeda-mcp-pro/issues/1215)) ([3001a08](https://github.com/oaslananka/easyeda-mcp-pro/commit/3001a08ea0e661f82e2c225f1481f4ec328aabe5))
+* **schematic:** validate native frame and projected autofix geometry ([#1220](https://github.com/oaslananka/easyeda-mcp-pro/issues/1220)) ([aaa1bfc](https://github.com/oaslananka/easyeda-mcp-pro/commit/aaa1bfc700b23f2a96fe4a7c3d92751e151c25c4)), closes [#1219](https://github.com/oaslananka/easyeda-mcp-pro/issues/1219)
+* **schematic:** verify autofix movement and preserve native attributes ([#1224](https://github.com/oaslananka/easyeda-mcp-pro/issues/1224)) ([89d844c](https://github.com/oaslananka/easyeda-mcp-pro/commit/89d844c5e03ea39a56a2f9927f4072d571110c9a))
+* **security:** update pinned Alpine OpenSSL to 3.5.10-r0 ([#1230](https://github.com/oaslananka/easyeda-mcp-pro/issues/1230)) ([ea08f8a](https://github.com/oaslananka/easyeda-mcp-pro/commit/ea08f8a0b2941fd078fa90b9faa60be1af71180f))
+
+## [1.24.6](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.5...easyeda-mcp-pro-v1.24.6) (2026-11-29)
+
+
+### Bug Fixes
+
+* allow read-only schematic connectivity fingerprints ([#1212](https://github.com/oaslananka/easyeda-mcp-pro/issues/1212)) ([d4a3f69](https://github.com/oaslananka/easyeda-mcp-pro/commit/d4a3f690590fb2326619d6d022467273ddf1fa30))
+* retain native no-connect pin evidence in live fingerprints ([#1209](https://github.com/oaslananka/easyeda-mcp-pro/issues/1209)) ([8bf2944](https://github.com/oaslananka/easyeda-mcp-pro/commit/8bf2944bfa2bf15208da3940a077289296a9b4f4))
+
+## [1.24.5](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.4...easyeda-mcp-pro-v1.24.5) (2026-11-28)
+
+
+### Bug Fixes
+
+* **schematic:** preserve standalone delete refusal guidance ([#1204](https://github.com/oaslananka/easyeda-mcp-pro/issues/1204)) ([161d76d](https://github.com/oaslananka/easyeda-mcp-pro/commit/161d76d64e73805699b3ab2d1cdc20a9e32f2317))
+* **schematic:** provide safe standalone delete recovery guidance ([#1206](https://github.com/oaslananka/easyeda-mcp-pro/issues/1206)) ([12953c2](https://github.com/oaslananka/easyeda-mcp-pro/commit/12953c23cdbb61aecb589eb9ecec885144bc3114))
+
+## [1.24.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.3...easyeda-mcp-pro-v1.24.4) (2026-11-28)
+
+
+### Bug Fixes
+
+* **cloud:** isolate hosted ingress client rate limits ([#1197](https://github.com/oaslananka/easyeda-mcp-pro/issues/1197)) ([54cad61](https://github.com/oaslananka/easyeda-mcp-pro/commit/54cad61c42a22fa8cdaba45f13f05c36fa5a511b))
+
+## [1.24.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.2...easyeda-mcp-pro-v1.24.3) (2026-11-28)
+
+
+### Bug Fixes
+
+* **ci:** track the pinned Node Alpine image in Renovate ([#1195](https://github.com/oaslananka/easyeda-mcp-pro/issues/1195)) ([6f4b5cb](https://github.com/oaslananka/easyeda-mcp-pro/commit/6f4b5cb9db99693e7b2bebc3834f99c71ce0489d))
+
+## [1.24.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.1...easyeda-mcp-pro-v1.24.2) (2026-11-27)
+
+
+### Bug Fixes
+
+* **deps:** update HTTP transport and brace expansion ([#1188](https://github.com/oaslananka/easyeda-mcp-pro/issues/1188)) ([2a08ee1](https://github.com/oaslananka/easyeda-mcp-pro/commit/2a08ee168bd0f15c8300339cd886a99ce5055919))
+
+## [1.24.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.0...easyeda-mcp-pro-v1.24.1) (2026-11-27)
+
+
+### Bug Fixes
+
+* **deps:** update stable security and transport dependencies ([#1182](https://github.com/oaslananka/easyeda-mcp-pro/issues/1182)) ([e60e897](https://github.com/oaslananka/easyeda-mcp-pro/commit/e60e897cc88292dba32fd838aa39a8f045784cc3))
+
+## [1.24.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.23.1...easyeda-mcp-pro-v1.24.0) (2026-11-27)
+
+
+### Features
+
+* **extension:** add opt-in public message-bus RPC with per-call confirmation and bounded payloads ([#1177](https://github.com/oaslananka/easyeda-mcp-pro/issues/1177)) ([a16069a](https://github.com/oaslananka/easyeda-mcp-pro/commit/a16069a1a9c8e652d2f884991431e9e6491f42c1))
+* **pcb:** create a rectangular board outline in the pro profile ([#1178](https://github.com/oaslananka/easyeda-mcp-pro/issues/1178)) ([cc25be7](https://github.com/oaslananka/easyeda-mcp-pro/commit/cc25be774071b19cad3751a3dbc7a447ed1860c6))
+
+
+### Bug Fixes
+
+* **bridge:** report the owning server version when following another local bridge ([#1179](https://github.com/oaslananka/easyeda-mcp-pro/issues/1179)) ([a85fde2](https://github.com/oaslananka/easyeda-mcp-pro/commit/a85fde2db2be11dd7df0473d4e10e424ab172702))
+
+## [1.23.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.23.0...easyeda-mcp-pro-v1.23.1) (2026-11-27)
+
+
+### Bug Fixes
+
+* **board:** measure native curved outline paths faithfully ([#1174](https://github.com/oaslananka/easyeda-mcp-pro/issues/1174)) ([345d8b3](https://github.com/oaslananka/easyeda-mcp-pro/commit/345d8b3732b2b1928f53d1f0df9b7773575b2796))
+
+## [1.23.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.22.0...easyeda-mcp-pro-v1.23.0) (2026-11-27)
+
+
+### Features
+
+* **pcb:** correlate declared ESD return via evidence ([#1170](https://github.com/oaslananka/easyeda-mcp-pro/issues/1170)) ([69e1657](https://github.com/oaslananka/easyeda-mcp-pro/commit/69e16577965f33bb4e54d73375259cd6e0eedbd5)), closes [#842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842)
+
+## [1.22.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.21.0...easyeda-mcp-pro-v1.22.0) (2026-11-27)
+
+
+### Features
+
+* **pcb:** review declared crystal support network ([#1167](https://github.com/oaslananka/easyeda-mcp-pro/issues/1167)) ([f8ad19d](https://github.com/oaslananka/easyeda-mcp-pro/commit/f8ad19df4af99fe39ca7a30e35e507d531aee313)), closes [#842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842)
+
+## [1.21.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.20.0...easyeda-mcp-pro-v1.21.0) (2026-11-27)
+
+
+### Features
+
+* **pcb:** correlate declared return pads with filled contour evidence ([#1164](https://github.com/oaslananka/easyeda-mcp-pro/issues/1164)) ([a09b2f9](https://github.com/oaslananka/easyeda-mcp-pro/commit/a09b2f972b7af7fffac0eb280014a74aaaa9b089)), closes [#842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842)
+* **pcb:** group declared switching loop path evidence ([#1162](https://github.com/oaslananka/easyeda-mcp-pro/issues/1162)) ([2889905](https://github.com/oaslananka/easyeda-mcp-pro/commit/28899057f0c4dff2dbd9966ddf9163a5ba3f453d)), closes [#842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842)
+
+## [1.20.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.19.1...easyeda-mcp-pro-v1.20.0) (2026-11-27)
+
+
+### Features
+
+* **export:** add design file export (IPC-2581C, IPC-D-356A, PCB info, test points, PADS, schematic SVG) ([#1145](https://github.com/oaslananka/easyeda-mcp-pro/issues/1145)) ([579ebfe](https://github.com/oaslananka/easyeda-mcp-pro/commit/579ebfeffacf9f136b5475a5778938d2a8d9f930))
+* **pcb:** correlate local Gerber and IPC export geometry ([#1149](https://github.com/oaslananka/easyeda-mcp-pro/issues/1149)) ([b98e38d](https://github.com/oaslananka/easyeda-mcp-pro/commit/b98e38de184da56469b4eedbc962d5d260655a24))
+* **pcb:** expose bounded native via adjacency evidence ([#1152](https://github.com/oaslananka/easyeda-mcp-pro/issues/1152)) ([c038362](https://github.com/oaslananka/easyeda-mcp-pro/commit/c038362ba27a0e60bdcd6b56c1a0c9d0aac69a65))
+* **pcb:** group centre-only decoupling line evidence ([#1153](https://github.com/oaslananka/easyeda-mcp-pro/issues/1153)) ([8381f16](https://github.com/oaslananka/easyeda-mcp-pro/commit/8381f16d25fbe276e9e0d4c64bf045009cc0d6e4))
+* **pcb:** observe native pad-associated route chains ([#1147](https://github.com/oaslananka/easyeda-mcp-pro/issues/1147)) ([4bfc2d6](https://github.com/oaslananka/easyeda-mcp-pro/commit/4bfc2d65375e06c8ddddab14b067672b314add29))
+* **pcb:** prioritize source-bound placement review actions ([#1151](https://github.com/oaslananka/easyeda-mcp-pro/issues/1151)) ([8975635](https://github.com/oaslananka/easyeda-mcp-pro/commit/897563558d4d60c9aea92ae0a9ca0a5bdaaefc55))
+* **pcb:** report native via type metadata on request ([#1158](https://github.com/oaslananka/easyeda-mcp-pro/issues/1158)) ([71606d5](https://github.com/oaslananka/easyeda-mcp-pro/commit/71606d54abd3b4d0fe9c2f61b9cee0c4a6cf072d))
+* **pcb:** review selected via and filled contour overlap ([#1159](https://github.com/oaslananka/easyeda-mcp-pro/issues/1159)) ([ddaef63](https://github.com/oaslananka/easyeda-mcp-pro/commit/ddaef63f3a87a30f907b5cae540d940e76a58c20)), closes [#842](https://github.com/oaslananka/easyeda-mcp-pro/issues/842)
+* **pcb:** review source-bound selected line width ([#1154](https://github.com/oaslananka/easyeda-mcp-pro/issues/1154)) ([edd2f19](https://github.com/oaslananka/easyeda-mcp-pro/commit/edd2f19f9b6b1fca3ddd6883ca12a73c1bed8388))
+* **pcb:** review source-declared sensitive line spacing ([#1157](https://github.com/oaslananka/easyeda-mcp-pro/issues/1157)) ([0acad45](https://github.com/oaslananka/easyeda-mcp-pro/commit/0acad4502d1b2b3bbf1a1f4f7b94a85efab1311b))
+* **pcb:** review source-linked filled copper pad annulus candidates ([#1155](https://github.com/oaslananka/easyeda-mcp-pro/issues/1155)) ([119463b](https://github.com/oaslananka/easyeda-mcp-pro/commit/119463be008358eaaf82217218d1899495c1872c))
+* **pcb:** summarize observed line paths in placement priorities ([#1156](https://github.com/oaslananka/easyeda-mcp-pro/issues/1156)) ([b3ba1f1](https://github.com/oaslananka/easyeda-mcp-pro/commit/b3ba1f1f82d0c6dcbaf9694a2df182f343f99969))
+
+
+### Bug Fixes
+
+* **export:** accept EasyEDA's native PADS archive in pads_layout validation ([#1148](https://github.com/oaslananka/easyeda-mcp-pro/issues/1148)) ([e77cd7e](https://github.com/oaslananka/easyeda-mcp-pro/commit/e77cd7e4bd94fa87b06fe561b5144617d0df734c))
+* **pcb:** preserve unique pins on multi-pad connectors ([#1150](https://github.com/oaslananka/easyeda-mcp-pro/issues/1150)) ([552d3e5](https://github.com/oaslananka/easyeda-mcp-pro/commit/552d3e51ecbb6baaf21120672c47deada941d975))
+
+## [1.19.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.19.0...easyeda-mcp-pro-v1.19.1) (2026-11-25)
+
+
+### Bug Fixes
+
+* **cloud:** confirm previous device trust is cleared before switching ([#1143](https://github.com/oaslananka/easyeda-mcp-pro/issues/1143)) ([baee57a](https://github.com/oaslananka/easyeda-mcp-pro/commit/baee57a2a79763ed3118700810eef584929c5784))
+
+## [1.19.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.18.3...easyeda-mcp-pro-v1.19.0) (2026-11-24)
+
+
+### Features
+
+* **pcb:** render scoped native 3D geometry previews ([#1138](https://github.com/oaslananka/easyeda-mcp-pro/issues/1138)) ([cbbda5e](https://github.com/oaslananka/easyeda-mcp-pro/commit/cbbda5e2418c1ac59b74be47cfbd0ae2201b0e9d))
+
+## [1.18.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.18.2...easyeda-mcp-pro-v1.18.3) (2026-11-24)
+
+
+### Bug Fixes
+
+* **cloud:** forget remembered trust on explicit Local selection after failed startup ([#1134](https://github.com/oaslananka/easyeda-mcp-pro/issues/1134)) ([ae310cb](https://github.com/oaslananka/easyeda-mcp-pro/commit/ae310cbd9536374bce2c60ea3b608ec42de52f02))
+
+## [1.18.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.18.1...easyeda-mcp-pro-v1.18.2) (2026-11-24)
+
+
+### Bug Fixes
+
+* **pcb:** expose unverified autoroute persistence and recovery guidance ([#1128](https://github.com/oaslananka/easyeda-mcp-pro/issues/1128)) ([9891faf](https://github.com/oaslananka/easyeda-mcp-pro/commit/9891faf01b27ddeb393a63d60e4cded1a677fcd6))
+
+## [1.18.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.18.0...easyeda-mcp-pro-v1.18.1) (2026-11-24)
+
+
+### Bug Fixes
+
+* **pcb:** bind autoroute to the verified native project and PCB ([#1122](https://github.com/oaslananka/easyeda-mcp-pro/issues/1122)) ([e48e909](https://github.com/oaslananka/easyeda-mcp-pro/commit/e48e909f2adbea2a4b31eadc25175cbeaaacb2ac))
+* **schematic:** verify batch drawing create ownership before rollback ([#1125](https://github.com/oaslananka/easyeda-mcp-pro/issues/1125)) ([06219bd](https://github.com/oaslananka/easyeda-mcp-pro/commit/06219bd993512eacf7c618ddafc74ab58d1f7f11))
+
+## [1.18.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.17.0...easyeda-mcp-pro-v1.18.0) (2026-11-24)
+
+
+### Features
+
+* **schematic:** deliver verified isolated Ground deletion and rollback ([#1102](https://github.com/oaslananka/easyeda-mcp-pro/issues/1102)) ([c94e551](https://github.com/oaslananka/easyeda-mcp-pro/commit/c94e5511e322a64ac2af9c088d253635105edbe1))
+* tools for an unattended design cycle (activate, create, import from schematic, 3D export) ([#1106](https://github.com/oaslananka/easyeda-mcp-pro/issues/1106)) ([6ccc2d7](https://github.com/oaslananka/easyeda-mcp-pro/commit/6ccc2d7c6bbb51fd157458f28e01e5e010c18147))
+* **ui:** modernize cloud portal, project review app, and docs design ([#1111](https://github.com/oaslananka/easyeda-mcp-pro/issues/1111)) ([3aac7dd](https://github.com/oaslananka/easyeda-mcp-pro/commit/3aac7dd4155780abe590894672354ccb340e1743))
+
+
+### Bug Fixes
+
+* **bridge:** preserve selected local editor ownership ([#1116](https://github.com/oaslananka/easyeda-mcp-pro/issues/1116)) ([db65d2e](https://github.com/oaslananka/easyeda-mcp-pro/commit/db65d2e2438caf12b7daa67d8afcf7929ac25773))
+* **cloud:** match first question to selected EasyEDA design ([#1114](https://github.com/oaslananka/easyeda-mcp-pro/issues/1114)) ([2348653](https://github.com/oaslananka/easyeda-mcp-pro/commit/2348653bd56d859a9ef216107504458428f4c8b6))
+* **cloud:** prevent stale-ready guidance when connection checks fail ([#1113](https://github.com/oaslananka/easyeda-mcp-pro/issues/1113)) ([01484df](https://github.com/oaslananka/easyeda-mcp-pro/commit/01484dffcfa58b792f935d40403e462aa0474bdb))
+* **cloud:** reverify focused design when owner returns to workspace ([#1115](https://github.com/oaslananka/easyeda-mcp-pro/issues/1115)) ([c1e72c8](https://github.com/oaslananka/easyeda-mcp-pro/commit/c1e72c87ec4bb99bdbdae752d9595f560d78fbb7))
+* **export:** bind netlist generation to native project identity ([#1117](https://github.com/oaslananka/easyeda-mcp-pro/issues/1117)) ([3728603](https://github.com/oaslananka/easyeda-mcp-pro/commit/3728603141761bf75e91f9010f06e35838feaf85))
+* **extension:** recognize EasyEDA Pro 4.x PCB tabs in project open/close ([#1105](https://github.com/oaslananka/easyeda-mcp-pro/issues/1105)) ([a687f08](https://github.com/oaslananka/easyeda-mcp-pro/commit/a687f086f1c32976c0cc50ccd88bb55b6fe11159))
+* **pcb:** let autoroute pre-flight route with unknown checks and wait for the router ([#1104](https://github.com/oaslananka/easyeda-mcp-pro/issues/1104)) ([d5e7ccc](https://github.com/oaslananka/easyeda-mcp-pro/commit/d5e7ccc0ab26480590cc5d2da6858b669ad2fc25))
+* **schematic:** classify native part IDs in transaction inventories ([#1119](https://github.com/oaslananka/easyeda-mcp-pro/issues/1119)) ([80d5886](https://github.com/oaslananka/easyeda-mcp-pro/commit/80d588649eef5e6e08f3441438fbf0b8b5a2cdc9))
+* **schematic:** reject unowned component creation and rollback ([#1112](https://github.com/oaslananka/easyeda-mcp-pro/issues/1112)) ([b8872f1](https://github.com/oaslananka/easyeda-mcp-pro/commit/b8872f15f3a8c97c9a3b012d2c108ffc2c2c48d9))
+* **schematic:** verify component absence before drawing deletion ([#1118](https://github.com/oaslananka/easyeda-mcp-pro/issues/1118)) ([e8a3204](https://github.com/oaslananka/easyeda-mcp-pro/commit/e8a32044a18aa9f1d5c779c196eb4906c687e2dc))
+* **security:** bound relay deadlines and avoid sensitive operational logs ([#1108](https://github.com/oaslananka/easyeda-mcp-pro/issues/1108)) ([494fb89](https://github.com/oaslananka/easyeda-mcp-pro/commit/494fb8963c1b902f11f5b0b97d9dcf8703ef1462))
+* **security:** close relay timer alert and stabilize bridge CI ([#1109](https://github.com/oaslananka/easyeda-mcp-pro/issues/1109)) ([0aebbc2](https://github.com/oaslananka/easyeda-mcp-pro/commit/0aebbc2c246d32be74abc4fb33accde7ab271665))
+
+## [1.17.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.16.1...easyeda-mcp-pro-v1.17.0) (2026-11-20)
+
+
+### Features
+
+* **cloud:** guide first-time MCP connection ([#1092](https://github.com/oaslananka/easyeda-mcp-pro/issues/1092)) ([fdd8007](https://github.com/oaslananka/easyeda-mcp-pro/commit/fdd8007caacd0daaa36870ec20d0ba2ab9a5cbd4))
+
+
+### Bug Fixes
+
+* **cloud:** clarify client authorization and offline reconnect ([#1093](https://github.com/oaslananka/easyeda-mcp-pro/issues/1093)) ([c0ee639](https://github.com/oaslananka/easyeda-mcp-pro/commit/c0ee63918921f1682a7e52e10856012f29704511))
+* **cloud:** guide owners when a selected editor session is replaced ([#1100](https://github.com/oaslananka/easyeda-mcp-pro/issues/1100)) ([547db00](https://github.com/oaslananka/easyeda-mcp-pro/commit/547db00a89349f8577b1ccf4eaac709ca2fafd42))
+* **cloud:** guide returning owners to the current connection step ([#1101](https://github.com/oaslananka/easyeda-mcp-pro/issues/1101)) ([d31a76c](https://github.com/oaslananka/easyeda-mcp-pro/commit/d31a76c2051c83171cd064eeb8af68070c7ac7d4))
+* **cloud:** improve pairing setup and README badge layout ([#1088](https://github.com/oaslananka/easyeda-mcp-pro/issues/1088)) ([5dfee84](https://github.com/oaslananka/easyeda-mcp-pro/commit/5dfee84483e2176de033b50f74e98e3853127f04))
+* **cloud:** refresh OAuth permissions when returning to workspace ([#1091](https://github.com/oaslananka/easyeda-mcp-pro/issues/1091)) ([38459ed](https://github.com/oaslananka/easyeda-mcp-pro/commit/38459ed5e7356784270305cd52f76491e67d9d63))
+* **cloud:** restore browser MCP OAuth access for trusted origins ([#1094](https://github.com/oaslananka/easyeda-mcp-pro/issues/1094)) ([f928c3e](https://github.com/oaslananka/easyeda-mcp-pro/commit/f928c3e05c0cdb5d4538d163c2aca413cd027a2d))
+* **extension:** compact packaged manifest without changing metadata ([#1095](https://github.com/oaslananka/easyeda-mcp-pro/issues/1095)) ([46ffdaa](https://github.com/oaslananka/easyeda-mcp-pro/commit/46ffdaaa9dde04fa70874d28f01547771851c525))
+* **mcp:** support export approval errors in strict clients ([#1090](https://github.com/oaslananka/easyeda-mcp-pro/issues/1090)) ([beacdbc](https://github.com/oaslananka/easyeda-mcp-pro/commit/beacdbc1693da0e38b66d3ef575edae8e5523ec1))
+* **schematic:** recognize verified multi-unit BOM identity ([#1096](https://github.com/oaslananka/easyeda-mcp-pro/issues/1096)) ([f407309](https://github.com/oaslananka/easyeda-mcp-pro/commit/f407309f94a62c535fa3df00d53ad7384837e8d9))
+* **security:** require write authorization for transaction locks ([#1098](https://github.com/oaslananka/easyeda-mcp-pro/issues/1098)) ([ffeb7c5](https://github.com/oaslananka/easyeda-mcp-pro/commit/ffeb7c5e8c79e37b3febccacb3dcf97441a2defc))
+
+## [1.16.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.16.0...easyeda-mcp-pro-v1.16.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **cloud:** deliver BOM exports inline with scoped authorization ([#1085](https://github.com/oaslananka/easyeda-mcp-pro/issues/1085)) ([4d4a464](https://github.com/oaslananka/easyeda-mcp-pro/commit/4d4a4645d3bc851b6e2dcbad113546ef368ef8e4))
+* **cloud:** reject foreign project IDs before MCP dispatch ([#1086](https://github.com/oaslananka/easyeda-mcp-pro/issues/1086)) ([6067401](https://github.com/oaslananka/easyeda-mcp-pro/commit/60674016e48e570b3fff196f600fc94e14e80614))
+* **cloud:** renew expiring relay sessions and show accurate device readiness ([#1083](https://github.com/oaslananka/easyeda-mcp-pro/issues/1083)) ([d285e18](https://github.com/oaslananka/easyeda-mcp-pro/commit/d285e186b9f59c6c4c25ba2d75c3b974fd39f7c7))
+
+## [1.16.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.6...easyeda-mcp-pro-v1.16.0) (2026-11-19)
+
+
+### Features
+
+* **cloud:** implement opt-in hosted OAuth and native MCP relay ([#849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849)) ([#1057](https://github.com/oaslananka/easyeda-mcp-pro/issues/1057)) ([a2d635b](https://github.com/oaslananka/easyeda-mcp-pro/commit/a2d635b60fd3eed26a1091cd95adc1a785accfba))
+* **ui:** improve accessibility, feedback states, and toast notifications ([#1068](https://github.com/oaslananka/easyeda-mcp-pro/issues/1068)) ([d5d82e0](https://github.com/oaslananka/easyeda-mcp-pro/commit/d5d82e0fcd98f397ce5a86f775c21d519abe07a3))
+
+
+### Bug Fixes
+
+* **bridge:** fail closed on unverified source-text removal ([#1076](https://github.com/oaslananka/easyeda-mcp-pro/issues/1076)) ([bc7fe65](https://github.com/oaslananka/easyeda-mcp-pro/commit/bc7fe65db78d0e9622cebc9b818f2e16eca4c9c2))
+* **cloud:** avoid false relay timeout after Web editor suspension ([#1079](https://github.com/oaslananka/easyeda-mcp-pro/issues/1079)) ([9f5227b](https://github.com/oaslananka/easyeda-mcp-pro/commit/9f5227bce23d27bf6fe2c35e54be66c59ab8001e))
+* **cloud:** remember approved device pairing across editor restarts ([#1077](https://github.com/oaslananka/easyeda-mcp-pro/issues/1077)) ([2d1d801](https://github.com/oaslananka/easyeda-mcp-pro/commit/2d1d8017ffba197dc1f9e118fbc70dd1f927e80c))
+* **extension:** clarify native approval expiry window ([#1071](https://github.com/oaslananka/easyeda-mcp-pro/issues/1071)) ([ecf96c5](https://github.com/oaslananka/easyeda-mcp-pro/commit/ecf96c54b73f17c7246538d8532dd0dbe285f87a))
+* **onboarding:** make first connection clear and report setup failures ([#1075](https://github.com/oaslananka/easyeda-mcp-pro/issues/1075)) ([dccb5ac](https://github.com/oaslananka/easyeda-mcp-pro/commit/dccb5ac6750f42d224134c02e0b0afc5cdc90991))
+* **release:** align measured extension archive size with v1.16.0 ([#1080](https://github.com/oaslananka/easyeda-mcp-pro/issues/1080)) ([2cc540c](https://github.com/oaslananka/easyeda-mcp-pro/commit/2cc540c1cb1f40fc53f17c268509db0a137908d0))
+* **schematic:** enable verified single-text deletion on EasyEDA Pro 4.1.105 ([#1081](https://github.com/oaslananka/easyeda-mcp-pro/issues/1081)) ([82385a4](https://github.com/oaslananka/easyeda-mcp-pro/commit/82385a46fb60c63adb30402a9518928168dba3d6))
+* **security:** resolve audit vulnerabilities in remote gateway, bridge, and tool scopes ([#1070](https://github.com/oaslananka/easyeda-mcp-pro/issues/1070)) ([1d737dd](https://github.com/oaslananka/easyeda-mcp-pro/commit/1d737dd5c1d6155c6e524fec357507a896e0403a))
+* **windows,security:** restore native bridge and harden picomatch ([#1072](https://github.com/oaslananka/easyeda-mcp-pro/issues/1072)) ([b769d53](https://github.com/oaslananka/easyeda-mcp-pro/commit/b769d537e89c783bbed6f45061c444eb16d4df70))
+
+## [1.15.6](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.5...easyeda-mcp-pro-v1.15.6) (2026-11-15)
+
+
+### Bug Fixes
+
+* **bom:** verify multi-unit identity and physical quantities ([#1062](https://github.com/oaslananka/easyeda-mcp-pro/issues/1062)) ([047c74a](https://github.com/oaslananka/easyeda-mcp-pro/commit/047c74a69c74f15b779094c27c10ab57ce51a46b))
+* **bridge:** fail closed on unverified schematic saves ([#1061](https://github.com/oaslananka/easyeda-mcp-pro/issues/1061)) ([43fe487](https://github.com/oaslananka/easyeda-mcp-pro/commit/43fe4872daad0f515697d6558b7ad403422cf123))
+
+## [1.15.5](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.4...easyeda-mcp-pro-v1.15.5) (2026-11-13)
+
+
+### Bug Fixes
+
+* **cloud:** prepare persistent data and Doppler main deployment ([#850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)) ([f9a7286](https://github.com/oaslananka/easyeda-mcp-pro/commit/f9a728625c89a18e138867fba63add400e385076))
+
+## [1.15.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.3...easyeda-mcp-pro-v1.15.4) (2026-11-13)
+
+
+### Bug Fixes
+
+* **deps:** update Node 24 LTS runtime and compatible security patches ([#650](https://github.com/oaslananka/easyeda-mcp-pro/issues/650)) ([#1053](https://github.com/oaslananka/easyeda-mcp-pro/issues/1053)) ([5058b8f](https://github.com/oaslananka/easyeda-mcp-pro/commit/5058b8fb080fa5524003cae1840fdf845bfa63cc))
+
+## [1.15.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.2...easyeda-mcp-pro-v1.15.3) (2026-11-13)
+
+
+### Bug Fixes
+
+* **pcb:** prevent partial differential-pair samples from looking like full coverage ([#841](https://github.com/oaslananka/easyeda-mcp-pro/issues/841)) ([#1051](https://github.com/oaslananka/easyeda-mcp-pro/issues/1051)) ([3e0156b](https://github.com/oaslananka/easyeda-mcp-pro/commit/3e0156b08f92aade7aeca3fdb93efc3bbc60d2f8))
+
+## [1.15.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.1...easyeda-mcp-pro-v1.15.2) (2026-11-13)
+
+
+### Bug Fixes
+
+* **erc:** complete datasheet review acceptance without false green ([#844](https://github.com/oaslananka/easyeda-mcp-pro/issues/844)) ([#1049](https://github.com/oaslananka/easyeda-mcp-pro/issues/1049)) ([b14793b](https://github.com/oaslananka/easyeda-mcp-pro/commit/b14793b15a2cd848189b96fcd8b00d64579a951e))
+
+## [1.15.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.15.0...easyeda-mcp-pro-v1.15.1) (2026-11-13)
+
+
+### Bug Fixes
+
+* **manufacturing:** complete source-bound production QA review ([#846](https://github.com/oaslananka/easyeda-mcp-pro/issues/846)) ([#1047](https://github.com/oaslananka/easyeda-mcp-pro/issues/1047)) ([6dfb890](https://github.com/oaslananka/easyeda-mcp-pro/commit/6dfb890d0a96af6758535704e10df49e5d718fcb))
+
+## [1.15.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.14.0...easyeda-mcp-pro-v1.15.0) (2026-11-12)
+
+
+### Features
+
+* **project:** safe EasyEDA project lifecycle tools ([#1013](https://github.com/oaslananka/easyeda-mcp-pro/issues/1013)) ([9cf61e3](https://github.com/oaslananka/easyeda-mcp-pro/commit/9cf61e3cce0f1dbf73fc72569619ec4cdad0fe71))
+
+
+### Bug Fixes
+
+* **pcb:** bind native zone preview to owning project ([#1043](https://github.com/oaslananka/easyeda-mcp-pro/issues/1043)) ([c8081ac](https://github.com/oaslananka/easyeda-mcp-pro/commit/c8081ac49bed45ce87184118e389d4e4c10ab8de))
+* **pcb:** make native zone preview report measured capabilities ([#1040](https://github.com/oaslananka/easyeda-mcp-pro/issues/1040)) ([18d3c98](https://github.com/oaslananka/easyeda-mcp-pro/commit/18d3c9861dbf564b17f13a626e58b1506139886d))
+* **pcb:** recheck zone-preview focus after native reads ([f076920](https://github.com/oaslananka/easyeda-mcp-pro/commit/f0769200251ed8ae2b78301171c7e83d630b359f))
+* **pcb:** reject unverified native runtime in zone preview ([#1044](https://github.com/oaslananka/easyeda-mcp-pro/issues/1044)) ([f561f36](https://github.com/oaslananka/easyeda-mcp-pro/commit/f561f36eff42d014f30f7eea951c4590643cecc1))
+* **pcb:** validate focused board identity in native zone preview ([#1042](https://github.com/oaslananka/easyeda-mcp-pro/issues/1042)) ([015b7e7](https://github.com/oaslananka/easyeda-mcp-pro/commit/015b7e7b2a65f33746ca932d13b3dae5d754cba7))
+
+## [1.14.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.13.1...easyeda-mcp-pro-v1.14.0) (2026-11-12)
+
+
+### Features
+
+* **erc:** review declared datasheet rules on live schematic ([#987](https://github.com/oaslananka/easyeda-mcp-pro/issues/987)) ([6d2c726](https://github.com/oaslananka/easyeda-mcp-pro/commit/6d2c7265fd2918717b5ec74245b585ad0de052c8))
+* **pcb:** add fail-closed extension host reservation client ([#1026](https://github.com/oaslananka/easyeda-mcp-pro/issues/1026)) ([f7eaecc](https://github.com/oaslananka/easyeda-mcp-pro/commit/f7eaeccaa0beb8f5b97b0bcc2b38a85baa634398))
+* **pcb:** expose read-only native copper pour associations ([#1011](https://github.com/oaslananka/easyeda-mcp-pro/issues/1011)) ([8984f78](https://github.com/oaslananka/easyeda-mcp-pro/commit/8984f78e41b20c4d3c260c197fb79311f31ce68d))
+* **pcb:** guard internal Bridge host reservation handshake ([#1025](https://github.com/oaslananka/easyeda-mcp-pro/issues/1025)) ([6deab28](https://github.com/oaslananka/easyeda-mcp-pro/commit/6deab28e781e42c9ccd7e7d2da3e10c668a2c9fb))
+* **pcb:** inspect live prerequisites during native zone preview ([#1016](https://github.com/oaslananka/easyeda-mcp-pro/issues/1016)) ([274a663](https://github.com/oaslananka/easyeda-mcp-pro/commit/274a663b75e1762c82f7959137267cd8404c080d))
+* **pcb:** stage crash-retained host-wide native writer lease ([#1024](https://github.com/oaslananka/easyeda-mcp-pro/issues/1024)) ([f38fa66](https://github.com/oaslananka/easyeda-mcp-pro/commit/f38fa66158e3ee43eac08e8a3067fc6154308994))
+* **pcb:** stage guarded native zone creation candidate ([#1015](https://github.com/oaslananka/easyeda-mcp-pro/issues/1015)) ([a3e32da](https://github.com/oaslananka/easyeda-mcp-pro/commit/a3e32dafa230cfc818c489f8afda97d2f0de5b9a))
+* **schematic:** expose declared device subparts without design writes ([#998](https://github.com/oaslananka/easyeda-mcp-pro/issues/998)) ([f31a3b3](https://github.com/oaslananka/easyeda-mcp-pro/commit/f31a3b3b4dc315786cd1573f9ece3633bc15e528))
+
+
+### Bug Fixes
+
+* **bom:** avoid false LCSC validation without supplier evidence ([#1000](https://github.com/oaslananka/easyeda-mcp-pro/issues/1000)) ([a276d35](https://github.com/oaslananka/easyeda-mcp-pro/commit/a276d35e0d4173a5ede5bc1ba20835bdac81bdd5))
+* **bom:** prevent multi-unit parts from doubling purchase quantity ([#999](https://github.com/oaslananka/easyeda-mcp-pro/issues/999)) ([327dd18](https://github.com/oaslananka/easyeda-mcp-pro/commit/327dd1865d698f410e9c2024ee0d9d50c5d026d2))
+* **dfm:** do not infer drilled holes from zero native diameters ([#990](https://github.com/oaslananka/easyeda-mcp-pro/issues/990)) ([02d4653](https://github.com/oaslananka/easyeda-mcp-pro/commit/02d46539ba9b231a39ee8009c6febc5e8277440d))
+* **dfm:** do not treat zero board dimensions as within factory limits ([#989](https://github.com/oaslananka/easyeda-mcp-pro/issues/989)) ([1a2c449](https://github.com/oaslananka/easyeda-mcp-pro/commit/1a2c44911e03670a417826dcf88012dff8249798))
+* **dfm:** reject impossible zero-millimetre factory limits ([#994](https://github.com/oaslananka/easyeda-mcp-pro/issues/994)) ([406fd49](https://github.com/oaslananka/easyeda-mcp-pro/commit/406fd4971d35363d634ca311f51bd161c4fba6b4))
+* **erc:** scope duplicate native component identities ([#986](https://github.com/oaslananka/easyeda-mcp-pro/issues/986)) ([d502d70](https://github.com/oaslananka/easyeda-mcp-pro/commit/d502d708126fc616338f7dc519a3c1e7de4a81d7))
+* **extension:** identify contradictory pending zone markers before recovery ([#1038](https://github.com/oaslananka/easyeda-mcp-pro/issues/1038)) ([85ceb14](https://github.com/oaslananka/easyeda-mcp-pro/commit/85ceb14bdb98023c56f68a4a1c97010205b602c4))
+* **extension:** make packages reproducible across Windows and Linux ([#1010](https://github.com/oaslananka/easyeda-mcp-pro/issues/1010)) ([301fffa](https://github.com/oaslananka/easyeda-mcp-pro/commit/301fffa03b60403a961b6b1806dc2289febc6830))
+* **manufacturing:** flag signed copper-edge violations ([#1004](https://github.com/oaslananka/easyeda-mcp-pro/issues/1004)) ([7ca1607](https://github.com/oaslananka/easyeda-mcp-pro/commit/7ca160718bf169ed08c55a8f6e7e71baeb7edaa4))
+* **pcb:** confirm native mutators and flag stale zone telemetry ([#1023](https://github.com/oaslananka/easyeda-mcp-pro/issues/1023)) ([0dede3c](https://github.com/oaslananka/easyeda-mcp-pro/commit/0dede3c2a957082d260164906242dce6c1ea96db))
+* **pcb:** diagnose native zone readback without exposing project data ([#1032](https://github.com/oaslananka/easyeda-mcp-pro/issues/1032)) ([b533c10](https://github.com/oaslananka/easyeda-mcp-pro/commit/b533c1060093a4992b8cba9b73dc452bd0f89592))
+* **pcb:** explain recovery after uncertain copper rebuild ([#480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480)) ([d446633](https://github.com/oaslananka/easyeda-mcp-pro/commit/d446633506500d8a14d0c9fb75031060346944d5))
+* **pcb:** expose native zone safety gates in bridge status ([#1022](https://github.com/oaslananka/easyeda-mcp-pro/issues/1022)) ([a036111](https://github.com/oaslananka/easyeda-mcp-pro/commit/a0361119343a3df3aa97bd27f8d7b02d067449cf))
+* **pcb:** preserve copper baseline for safe zone recovery ([#1020](https://github.com/oaslananka/easyeda-mcp-pro/issues/1020)) ([524dc7b](https://github.com/oaslananka/easyeda-mcp-pro/commit/524dc7b219aea4f5f0d05881d5be4347a2a7150f))
+* **pcb:** preserve native zone write quarantine after reconnect ([#1018](https://github.com/oaslananka/easyeda-mcp-pro/issues/1018)) ([d394b8e](https://github.com/oaslananka/easyeda-mcp-pro/commit/d394b8e2b533bac4f3c14fd5380b4d8665adb062))
+* **pcb:** prevent zero board extents from passing validation ([#992](https://github.com/oaslananka/easyeda-mcp-pro/issues/992)) ([84e40ae](https://github.com/oaslananka/easyeda-mcp-pro/commit/84e40ae365d17609e6c08ff0ae439614419fe0a8))
+* **pcb:** reject case-colliding testpoint net inventories ([#993](https://github.com/oaslananka/easyeda-mcp-pro/issues/993)) ([8451248](https://github.com/oaslananka/easyeda-mcp-pro/commit/8451248423efa09e401c020cf4947da0f5a01865))
+* **pcb:** reject contour-only copper rebuild results ([#1012](https://github.com/oaslananka/easyeda-mcp-pro/issues/1012)) ([755adb6](https://github.com/oaslananka/easyeda-mcp-pro/commit/755adb679a0b6f56596cb4545038059ca1187430))
+* **pcb:** reject orphan Poured evidence during native recovery ([#1034](https://github.com/oaslananka/easyeda-mcp-pro/issues/1034)) ([197a561](https://github.com/oaslananka/easyeda-mcp-pro/commit/197a56150150ef677163bc491df038e3239f371d))
+* **pcb:** reject reused Poured IDs in post-write reconciliation ([#1036](https://github.com/oaslananka/easyeda-mcp-pro/issues/1036)) ([b8935a2](https://github.com/oaslananka/easyeda-mcp-pro/commit/b8935a2bb117a5677bfe932e1e745cb271658bd8))
+* **pcb:** reject shared native Poured identity in recovery evidence ([#1035](https://github.com/oaslananka/easyeda-mcp-pro/issues/1035)) ([0f6e4ce](https://github.com/oaslananka/easyeda-mcp-pro/commit/0f6e4cec4599ffcef418d6929f4b2a4c2b7f9df0))
+* **pcb:** reject shared Poured identity before copper rebuild ([#1037](https://github.com/oaslananka/easyeda-mcp-pro/issues/1037)) ([7dba5ad](https://github.com/oaslananka/easyeda-mcp-pro/commit/7dba5ad45dccee21bdad1f4aca805a82e949bc09))
+* **pcb:** report host writer lease and prevent redundant pending fence ([#1030](https://github.com/oaslananka/easyeda-mcp-pro/issues/1030)) ([864dbc4](https://github.com/oaslananka/easyeda-mcp-pro/commit/864dbc463fbaf839753257db665cbe45791d80a2))
+* **pcb:** report safe read-only pending zone recovery state ([#1029](https://github.com/oaslananka/easyeda-mcp-pro/issues/1029)) ([0f412ee](https://github.com/oaslananka/easyeda-mcp-pro/commit/0f412eed0d5a59185394452074ed9264b8e3e94a))
+* **pcb:** require explicit coordinator before native zone mutation ([#1021](https://github.com/oaslananka/easyeda-mcp-pro/issues/1021)) ([76b89d9](https://github.com/oaslananka/easyeda-mcp-pro/commit/76b89d99880814bfcdec509f15fa32ac177abd3e))
+* **pcb:** require verified host client for native zone candidate ([#1027](https://github.com/oaslananka/easyeda-mcp-pro/issues/1027)) ([ecba904](https://github.com/oaslananka/easyeda-mcp-pro/commit/ecba9046d4ac7700a24a8e5e989041bb86108359))
+* **pcb:** retain recovery quarantine after native zone reservation ([#1033](https://github.com/oaslananka/easyeda-mcp-pro/issues/1033)) ([f9b029e](https://github.com/oaslananka/easyeda-mcp-pro/commit/f9b029e9a518364f3c8405c252b29230ff2a6c15))
+* **pcb:** serialize native zone reservations with extension storage ([#1019](https://github.com/oaslananka/easyeda-mcp-pro/issues/1019)) ([86c4c78](https://github.com/oaslananka/easyeda-mcp-pro/commit/86c4c78c871a8e3e9c402b9b795905439321faab))
+* **pcb:** verify exact board focus and zone containment ([#1014](https://github.com/oaslananka/easyeda-mcp-pro/issues/1014)) ([8268032](https://github.com/oaslananka/easyeda-mcp-pro/commit/82680327ad028b193a1b8d06ad9af2c0944e4f7f))
+* **pcb:** verify native Pour-to-Poured associations before accepting copper ([#1028](https://github.com/oaslananka/easyeda-mcp-pro/issues/1028)) ([f6cea9d](https://github.com/oaslananka/easyeda-mcp-pro/commit/f6cea9dfb39b6f8e85cf835380597c83b3c806de))
+* **qa:** prevent production review pass when warnings remain ([#991](https://github.com/oaslananka/easyeda-mcp-pro/issues/991)) ([425c4d7](https://github.com/oaslananka/easyeda-mcp-pro/commit/425c4d701146175de36bd93341f65295c91911c9))
+* **schematic:** block unverified orientation in native fallback ([#996](https://github.com/oaslananka/easyeda-mcp-pro/issues/996)) ([8279f7d](https://github.com/oaslananka/easyeda-mcp-pro/commit/8279f7d7ee08c2831046c98ffb01a28f00626c9a))
+* **schematic:** enable verified native multi-unit placement ([#1001](https://github.com/oaslananka/easyeda-mcp-pro/issues/1001)) ([3f2d3c6](https://github.com/oaslananka/easyeda-mcp-pro/commit/3f2d3c611b8b4b181409e594a52ed0f2214e55ff))
+* **schematic:** fail closed on unverified multi-unit previews ([#997](https://github.com/oaslananka/easyeda-mcp-pro/issues/997)) ([80b4118](https://github.com/oaslananka/easyeda-mcp-pro/commit/80b4118d26f6e39262262aa5013a56e597acd645))
+* **schematic:** refuse unsafe net marker relocation ([#984](https://github.com/oaslananka/easyeda-mcp-pro/issues/984)) ([e98ac15](https://github.com/oaslananka/easyeda-mcp-pro/commit/e98ac159c75acd7e8a8fdb8aa8fb2f44dad34ea0))
+* **schematic:** reject moves with stale native wire inventory ([#945](https://github.com/oaslananka/easyeda-mcp-pro/issues/945)) ([b56e71b](https://github.com/oaslananka/easyeda-mcp-pro/commit/b56e71b06ee56be83abcb0a95902673da20ac396))
+* **schematic:** reject unconfirmed PCB import requests ([#1002](https://github.com/oaslananka/easyeda-mcp-pro/issues/1002)) ([82eb61b](https://github.com/oaslananka/easyeda-mcp-pro/commit/82eb61bcf0fba0512c0a52fa0562d8917290cd52))
+* **schematic:** verify native wire snapshots and precise pin contact ([#945](https://github.com/oaslananka/easyeda-mcp-pro/issues/945)) ([042c900](https://github.com/oaslananka/easyeda-mcp-pro/commit/042c90076fd864cef9ab2801c8a93e690210e9a2))
+* **schematic:** verify project before PCB sync request ([#1003](https://github.com/oaslananka/easyeda-mcp-pro/issues/1003)) ([41bb401](https://github.com/oaslananka/easyeda-mcp-pro/commit/41bb40100a011e97010e41134f60b74f9892ab2a))
+
+## [1.13.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.13.0...easyeda-mcp-pro-v1.13.1) (2026-11-09)
+
+
+### Bug Fixes
+
+* **pcb:** disclose unscreened native copper strokes ([#981](https://github.com/oaslananka/easyeda-mcp-pro/issues/981)) ([d3c827f](https://github.com/oaslananka/easyeda-mcp-pro/commit/d3c827f47ce419b2377ca388918ae2f4523ae8b3))
+* **pcb:** report native stroke-to-fill boundary candidates ([#983](https://github.com/oaslananka/easyeda-mcp-pro/issues/983)) ([502db49](https://github.com/oaslananka/easyeda-mcp-pro/commit/502db493b57dec772189528b6d06c913eb9fe9fd))
+
+## [1.13.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.12.0...easyeda-mcp-pro-v1.13.0) (2026-11-09)
+
+
+### Features
+
+* **pcb:** add bounded read-only native pad contact evidence ([#966](https://github.com/oaslananka/easyeda-mcp-pro/issues/966)) ([ac7cfbc](https://github.com/oaslananka/easyeda-mcp-pro/commit/ac7cfbca918bdae0a4ec2576347bc10da39ba827))
+* **pcb:** surface bounded native pad endpoint-chain candidates ([#963](https://github.com/oaslananka/easyeda-mcp-pro/issues/963)) ([52a5789](https://github.com/oaslananka/easyeda-mcp-pro/commit/52a5789b59b88b2d61fca05fd2b6b913adf65ac6))
+
+
+### Bug Fixes
+
+* **bridge:** reject invalid schematic component coordinates ([#971](https://github.com/oaslananka/easyeda-mcp-pro/issues/971)) ([a89d3a8](https://github.com/oaslananka/easyeda-mcp-pro/commit/a89d3a8e4320bcfba09aae433c0edad1e7e70bc6))
+* **bridge:** withhold unverified schematic rotation and mirror edits ([#973](https://github.com/oaslananka/easyeda-mcp-pro/issues/973)) ([c0bd1e3](https://github.com/oaslananka/easyeda-mcp-pro/commit/c0bd1e3cdadb7ac1d9b6d2c904039fd9c829a9cb))
+* **erc:** reject malformed datasheet expected-net identities ([#976](https://github.com/oaslananka/easyeda-mcp-pro/issues/976)) ([e2cfd79](https://github.com/oaslananka/easyeda-mcp-pro/commit/e2cfd791f922106a4041a6f80538105ede4240d6))
+* **pcb:** fail closed on wrong-net routed-pad evidence ([#967](https://github.com/oaslananka/easyeda-mcp-pro/issues/967)) ([fa08710](https://github.com/oaslananka/easyeda-mcp-pro/commit/fa0871081abb08c09155ea0eebb906dab9347c21))
+* **pcb:** reject ambiguous cross-component pad identities ([#968](https://github.com/oaslananka/easyeda-mcp-pro/issues/968)) ([cc608c0](https://github.com/oaslananka/easyeda-mcp-pro/commit/cc608c01794699b700428f3d92a23300f36ea6b1))
+* **pcb:** reject reused native pad association identities ([#975](https://github.com/oaslananka/easyeda-mcp-pro/issues/975)) ([563edb8](https://github.com/oaslananka/easyeda-mcp-pro/commit/563edb8e7bc04f3e1c749a9a9f99be8792ccec0a))
+
+## [1.12.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.11.2...easyeda-mcp-pro-v1.12.0) (2026-11-08)
+
+
+### Features
+
+* **pcb:** add source-bound native pad evidence to placement review ([#959](https://github.com/oaslananka/easyeda-mcp-pro/issues/959)) ([d52ba9a](https://github.com/oaslananka/easyeda-mcp-pro/commit/d52ba9acb80547396bd3ee9382e3697484203479))
+
+## [1.11.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.11.1...easyeda-mcp-pro-v1.11.2) (2026-11-08)
+
+
+### Bug Fixes
+
+* **bridge:** identify focused PCB on document mismatch ([#957](https://github.com/oaslananka/easyeda-mcp-pro/issues/957)) ([a2b03fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/a2b03fab0eca8e60faa4ee96005f685904ed7776))
+
+## [1.11.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.11.0...easyeda-mcp-pro-v1.11.1) (2026-11-08)
+
+
+### Bug Fixes
+
+* **api:** expand reviewed read-only getters with typed focus errors ([#951](https://github.com/oaslananka/easyeda-mcp-pro/issues/951)) ([c591e5b](https://github.com/oaslananka/easyeda-mcp-pro/commit/c591e5bc78b9216877029e437fe226ccdef59546))
+* **bridge:** guard writes by expected focused document UUID ([#947](https://github.com/oaslananka/easyeda-mcp-pro/issues/947)) ([6b31cf6](https://github.com/oaslananka/easyeda-mcp-pro/commit/6b31cf606114a63ee19e6e8bba1924c8eb1baa24))
+* **bridge:** verify focused document name and fail closed on stale identity ([#949](https://github.com/oaslananka/easyeda-mcp-pro/issues/949)) ([fa69d86](https://github.com/oaslananka/easyeda-mcp-pro/commit/fa69d86ee4ad89a40765bb014f682313dbd9dfd5))
+* **schematic:** block component moves touching wire segments ([#953](https://github.com/oaslananka/easyeda-mcp-pro/issues/953)) ([c81529d](https://github.com/oaslananka/easyeda-mcp-pro/commit/c81529d7eee9874b46d779f0a66bbac0cf915d29))
+* **schematic:** fail closed on unverified native coordinate fallbacks ([#955](https://github.com/oaslananka/easyeda-mcp-pro/issues/955)) ([a4576b9](https://github.com/oaslananka/easyeda-mcp-pro/commit/a4576b9765ceee890cfdcd0ca95d583dad855d97)), partially mitigates [#945](https://github.com/oaslananka/easyeda-mcp-pro/issues/945)
+* **schematic:** refuse unsafe connected-component moves before mutation ([#950](https://github.com/oaslananka/easyeda-mcp-pro/issues/950)) ([8a3d0eb](https://github.com/oaslananka/easyeda-mcp-pro/commit/8a3d0ebd7a1fc1d72208695bc54e5b4fb3d2e366))
+
+## [1.11.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.10.2...easyeda-mcp-pro-v1.11.0) (2026-11-07)
+
+
+### Features
+
+* **dfm:** compare source-bound trace width and copper gap limits ([#941](https://github.com/oaslananka/easyeda-mcp-pro/issues/941)) ([fc020ce](https://github.com/oaslananka/easyeda-mcp-pro/commit/fc020ce01ad1d3f12e083958e5bdcaf075ecc7b4))
+* **pcb:** screen native copper/pad center candidates without electrical sign-off ([#918](https://github.com/oaslananka/easyeda-mcp-pro/issues/918)) ([a7aa49b](https://github.com/oaslananka/easyeda-mcp-pro/commit/a7aa49bd3fe14ac837525e929e9dcfa10d00182b))
+
+
+### Bug Fixes
+
+* **api:** add audited read tool and compact native results ([#937](https://github.com/oaslananka/easyeda-mcp-pro/issues/937)) ([fcb69c8](https://github.com/oaslananka/easyeda-mcp-pro/commit/fcb69c8c0eb5dd3ed76d4c712bc3615de898412b))
+* **canvas:** reconcile zoom viewport units with requested center ([#938](https://github.com/oaslananka/easyeda-mcp-pro/issues/938)) ([45859c6](https://github.com/oaslananka/easyeda-mcp-pro/commit/45859c6236870b57e26e774f415b22c05bbfe6fc))
+* **drc:** avoid exposing opaque native netlist details ([#932](https://github.com/oaslananka/easyeda-mcp-pro/issues/932)) ([6fe6eff](https://github.com/oaslananka/easyeda-mcp-pro/commit/6fe6eff7f41aa35196b633efc275019dab954552))
+* **pcb:** classify missing stackup and real via drills correctly ([#934](https://github.com/oaslananka/easyeda-mcp-pro/issues/934)) ([57bd007](https://github.com/oaslananka/easyeda-mcp-pro/commit/57bd007dd3210bdbe7f08fa9872e2981ab769982))
+* **pcb:** distinguish native copper cutout from outside-boundary pad centers ([#921](https://github.com/oaslananka/easyeda-mcp-pro/issues/921)) ([db27612](https://github.com/oaslananka/easyeda-mcp-pro/commit/db2761252e289ea408a26cfac9c26bb829c3d032))
+* **pcb:** flag different-net contact in differential-pair review ([#939](https://github.com/oaslananka/easyeda-mcp-pro/issues/939)) ([81bca9b](https://github.com/oaslananka/easyeda-mcp-pro/commit/81bca9b5771d802b161c7079aa058386b5642f5f))
+* **pcb:** inspect closed nonrectangular outlines in zone preflight ([#936](https://github.com/oaslananka/easyeda-mcp-pro/issues/936)) ([b5a9df2](https://github.com/oaslananka/easyeda-mcp-pro/commit/b5a9df2b407dc8571b88c4d1f8d60afc79b43492))
+* **pcb:** keep declared inner contours UNKNOWN under native nonzero fill ([#923](https://github.com/oaslananka/easyeda-mcp-pro/issues/923)) ([31a2565](https://github.com/oaslananka/easyeda-mcp-pro/commit/31a2565fe1a88e6a58dfebaa4691a39f6d9ea071))
+* **pcb:** paginate bounded native component placement evidence ([#940](https://github.com/oaslananka/easyeda-mcp-pro/issues/940)) ([7b3e723](https://github.com/oaslananka/easyeda-mcp-pro/commit/7b3e7235ccbd7143f9dd4ab165f437cfdac05260))
+* **pcb:** paginate native route review beyond 200 primitives ([#933](https://github.com/oaslananka/easyeda-mcp-pro/issues/933)) ([0ca7d4a](https://github.com/oaslananka/easyeda-mcp-pro/commit/0ca7d4a8a1cccc687460e67efbe606554c9d4341))
+* **pcb:** prevent false copper candidates from overlapping native holes ([#922](https://github.com/oaslananka/easyeda-mcp-pro/issues/922)) ([1539c00](https://github.com/oaslananka/easyeda-mcp-pro/commit/1539c00ffe5d6be351aa94012d7db15d7a6c51fb))
+* **schematic:** make pin read context failures actionable ([#935](https://github.com/oaslananka/easyeda-mcp-pro/issues/935)) ([b9b1309](https://github.com/oaslananka/easyeda-mcp-pro/commit/b9b13094bee7247b43e8a1bc3072652fa3df4ab2))
+
+## [1.10.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.10.1...easyeda-mcp-pro-v1.10.2) (2026-11-06)
+
+
+### Bug Fixes
+
+* **pcb:** reject overlapping and self-intersecting differential routes ([#914](https://github.com/oaslananka/easyeda-mcp-pro/issues/914)) ([784e84f](https://github.com/oaslananka/easyeda-mcp-pro/commit/784e84f7191b2454409c8d422b35e3356c7ac73a))
+
+## [1.10.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.10.0...easyeda-mcp-pro-v1.10.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **pcb:** reject unsupported native component placement layers ([#912](https://github.com/oaslananka/easyeda-mcp-pro/issues/912)) ([84a71cc](https://github.com/oaslananka/easyeda-mcp-pro/commit/84a71cc79328a7b3a9add273307899ef3e3742ba))
+
+## [1.10.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.9.0...easyeda-mcp-pro-v1.10.0) (2026-11-06)
+
+
+### Features
+
+* **engineering:** strengthen source-bound PCB and schematic reviews ([#895](https://github.com/oaslananka/easyeda-mcp-pro/issues/895)) ([2c35a3d](https://github.com/oaslananka/easyeda-mcp-pro/commit/2c35a3d274bad5c7cf7cde79a207286103f9aaa5))
+* **pcb:** review native net widths against declared current reference ([#893](https://github.com/oaslananka/easyeda-mcp-pro/issues/893)) ([4220a0d](https://github.com/oaslananka/easyeda-mcp-pro/commit/4220a0dde3c2e6fba74cc287ae7b0aedaa15926d))
+
+
+### Bug Fixes
+
+* **dfm:** escape caller-controlled Markdown in production QA artifacts ([#898](https://github.com/oaslananka/easyeda-mcp-pro/issues/898)) ([936ebdb](https://github.com/oaslananka/easyeda-mcp-pro/commit/936ebdb000fd410ef06491a62ee970357027ef17))
+* **dfm:** preserve assembly reference identity in QA handoff ([#897](https://github.com/oaslananka/easyeda-mcp-pro/issues/897)) ([45dd50d](https://github.com/oaslananka/easyeda-mcp-pro/commit/45dd50d2bc9c90de30ce8c8e6672a50ec33ad976))
+* **drc:** fail closed on malformed native findings and unsafe PCB fallback ([#907](https://github.com/oaslananka/easyeda-mcp-pro/issues/907)) ([1a5fcb1](https://github.com/oaslananka/easyeda-mcp-pro/commit/1a5fcb19e3ce969ffc44e7289380d89ef9dc507e))
+* **drc:** reject unsupported native rule-check responses ([#906](https://github.com/oaslananka/easyeda-mcp-pro/issues/906)) ([3e159b4](https://github.com/oaslananka/easyeda-mcp-pro/commit/3e159b40e4adfb235613e22c2f91c1b4c5dcfea7))
+* **engineering:** reject untrustworthy native layer and datasheet identities ([#903](https://github.com/oaslananka/easyeda-mcp-pro/issues/903)) ([8f95f73](https://github.com/oaslananka/easyeda-mcp-pro/commit/8f95f73d4fb559e95e46369de8be39a3ef4c1439))
+* **erc:** reject reused regulator headroom pin ([#896](https://github.com/oaslananka/easyeda-mcp-pro/issues/896)) ([926c580](https://github.com/oaslananka/easyeda-mcp-pro/commit/926c580adeeba45999de89cdfa7c9c2fd71a8606))
+* **pcb:** check declared same-layer copper clearances ([#909](https://github.com/oaslananka/easyeda-mcp-pro/issues/909)) ([ee16c69](https://github.com/oaslananka/easyeda-mcp-pro/commit/ee16c692816896eabdcccba0af6ebed97a0e80c8))
+* **pcb:** flag observed differential-pair copper contact ([#899](https://github.com/oaslananka/easyeda-mcp-pro/issues/899)) ([4a5cc36](https://github.com/oaslananka/easyeda-mcp-pro/commit/4a5cc364e5a9e5c607af9ad0734a7b429d416c97))
+* **pcb:** reject implausible native VIA dimensions in evidence review ([#901](https://github.com/oaslananka/easyeda-mcp-pro/issues/901)) ([4ed8ff4](https://github.com/oaslananka/easyeda-mcp-pro/commit/4ed8ff4a08ecef803b2131f4a9acb8d58bcb68d0))
+* **pcb:** reject invalid native layer IDs in geometry evidence ([#905](https://github.com/oaslananka/easyeda-mcp-pro/issues/905)) ([cbf9f2b](https://github.com/oaslananka/easyeda-mcp-pro/commit/cbf9f2b0892139eb9178572e79111e4efeb9b6ef))
+* **pcb:** reject untrustworthy native via observations ([#904](https://github.com/oaslananka/easyeda-mcp-pro/issues/904)) ([d6b6b87](https://github.com/oaslananka/easyeda-mcp-pro/commit/d6b6b8760b1d6bd15fecc32e59ed49e6e2dc461f))
+* **pcb:** restrict route evidence to documented copper layers ([#908](https://github.com/oaslananka/easyeda-mcp-pro/issues/908)) ([39fad34](https://github.com/oaslananka/easyeda-mcp-pro/commit/39fad345f7db657781bce8c1c7009178c842a9ae))
+* **pcb:** withhold single-layer thermal verdict on mixed native layers ([#900](https://github.com/oaslananka/easyeda-mcp-pro/issues/900)) ([ba11619](https://github.com/oaslananka/easyeda-mcp-pro/commit/ba11619231b3e0dcf466ff71a6a3e8a48dd617f7))
+* **qa:** catch test-point collisions with optional critical nets ([#902](https://github.com/oaslananka/easyeda-mcp-pro/issues/902)) ([3a832f1](https://github.com/oaslananka/easyeda-mcp-pro/commit/3a832f1c16a3a2a7f8cf8ff890bc6fea0628a4e4))
+
+## [1.9.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.8.1...easyeda-mcp-pro-v1.9.0) (2026-11-04)
+
+
+### Features
+
+* **engineering:** introduce evidence-aware read-only design review ([#851](https://github.com/oaslananka/easyeda-mcp-pro/issues/851)) ([571e98c](https://github.com/oaslananka/easyeda-mcp-pro/commit/571e98c938204ecc78fdb6f6172730d118c6791d))
+* **pcb:** add evidence-aware native route geometry review ([#854](https://github.com/oaslananka/easyeda-mcp-pro/issues/854)) ([8b7fbf9](https://github.com/oaslananka/easyeda-mcp-pro/commit/8b7fbf99280a9a0889b0a8b3c8f3f024cec6ab9b))
+* **pcb:** add evidence-aware placement relationship review ([#856](https://github.com/oaslananka/easyeda-mcp-pro/issues/856)) ([17a2a98](https://github.com/oaslananka/easyeda-mcp-pro/commit/17a2a989e028d2158e4b2b0dd2f50f741ab93e6f))
+* **pcb:** add evidence-aware trace current review ([#853](https://github.com/oaslananka/easyeda-mcp-pro/issues/853)) ([fc4040f](https://github.com/oaslananka/easyeda-mcp-pro/commit/fc4040fa7bb4af38f26663a651e742e167eb7b14))
+* **pcb:** review declared differential pair evidence ([#855](https://github.com/oaslananka/easyeda-mcp-pro/issues/855)) ([037962f](https://github.com/oaslananka/easyeda-mcp-pro/commit/037962fa1903d4fd4f4131a5e73d5a48dc47ccf3))
+* **pcb:** review declared manufacturer process profiles ([#860](https://github.com/oaslananka/easyeda-mcp-pro/issues/860)) ([aa4e2a0](https://github.com/oaslananka/easyeda-mcp-pro/commit/aa4e2a0816e3b60518b7e295665583dd36ec9617))
+* **pcb:** review source-scoped isolation and EMC evidence ([#859](https://github.com/oaslananka/easyeda-mcp-pro/issues/859)) ([7cb8502](https://github.com/oaslananka/easyeda-mcp-pro/commit/7cb85023fb1b493b75052472396c1f794de0d1f5))
+* **schematic:** add source-aware electrical constraints review ([#857](https://github.com/oaslananka/easyeda-mcp-pro/issues/857)) ([df5623b](https://github.com/oaslananka/easyeda-mcp-pro/commit/df5623bbbb6753aa561b2188b38e3236ef7f4e8e))
+
+
+### Bug Fixes
+
+* **engineering:** reject stale bridge evidence in design reviews ([#852](https://github.com/oaslananka/easyeda-mcp-pro/issues/852)) ([ee78e5a](https://github.com/oaslananka/easyeda-mcp-pro/commit/ee78e5abc221c453b6592cc2031008a44368fcda))
+* **engineering:** reject unversioned native evidence ([#888](https://github.com/oaslananka/easyeda-mcp-pro/issues/888)) ([49d07b2](https://github.com/oaslananka/easyeda-mcp-pro/commit/49d07b2046540b1bff62f4ad797576e5269339e5))
+* **extension:** report documented native editor version ([#885](https://github.com/oaslananka/easyeda-mcp-pro/issues/885)) ([2bfb797](https://github.com/oaslananka/easyeda-mcp-pro/commit/2bfb797425ecbbb96617699aaa669f9e21932364))
+* **extension:** surface native editor version in bridge status ([#889](https://github.com/oaslananka/easyeda-mcp-pro/issues/889)) ([ff88d0c](https://github.com/oaslananka/easyeda-mcp-pro/commit/ff88d0c4ab3f27351e7b71a0d5d6a193309e654c))
+* **live:** reject non-structured smoke evidence ([#883](https://github.com/oaslananka/easyeda-mcp-pro/issues/883)) ([8dd8f60](https://github.com/oaslananka/easyeda-mcp-pro/commit/8dd8f608add445c30a83dfb199f0e7cda4db6918))
+* **live:** reject unavailable smoke evidence ([#882](https://github.com/oaslananka/easyeda-mcp-pro/issues/882)) ([7fb88a0](https://github.com/oaslananka/easyeda-mcp-pro/commit/7fb88a08758661d57bf4a98d31bdb98eb7706656))
+* **pcb:** distinguish unavailable native readers from empty collections ([#871](https://github.com/oaslananka/easyeda-mcp-pro/issues/871)) ([2a43b91](https://github.com/oaslananka/easyeda-mcp-pro/commit/2a43b914934f9fa1de88d8deedfd1962334dc2e8))
+* **pcb:** fail closed on unreadable outline inventories ([#877](https://github.com/oaslananka/easyeda-mcp-pro/issues/877)) ([705ee61](https://github.com/oaslananka/easyeda-mcp-pro/commit/705ee613d856ce1ae9ae051a91fb8c41868fcee9)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **pcb:** preserve unknown drill and rule evidence ([#836](https://github.com/oaslananka/easyeda-mcp-pro/issues/836)) ([9d80538](https://github.com/oaslananka/easyeda-mcp-pro/commit/9d8053836031a40130ea56a8ff8f5467c69b0aa2))
+* **pcb:** reject invalid physical stackup layers ([#878](https://github.com/oaslananka/easyeda-mcp-pro/issues/878)) ([5b58cb9](https://github.com/oaslananka/easyeda-mcp-pro/commit/5b58cb9456a355b12e2df1e36af81be62132ea3a)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **pcb:** reject malformed native collection evidence ([#872](https://github.com/oaslananka/easyeda-mcp-pro/issues/872)) ([6361389](https://github.com/oaslananka/easyeda-mcp-pro/commit/6361389aef52af474a219e41ecc26001570c6efa))
+* **pcb:** reject malformed native layer inventories ([#874](https://github.com/oaslananka/easyeda-mcp-pro/issues/874)) ([ef80d57](https://github.com/oaslananka/easyeda-mcp-pro/commit/ef80d574bd88b3fa432a47d4a9673dcbd4762ba9)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **pcb:** reject malformed native layer records ([#876](https://github.com/oaslananka/easyeda-mcp-pro/issues/876)) ([dc805fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/dc805fad0a189942915eb73ee57f28f9fca6a612)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **pcb:** verify focused project identity for board inspection evidence ([#866](https://github.com/oaslananka/easyeda-mcp-pro/issues/866)) ([5019340](https://github.com/oaslananka/easyeda-mcp-pro/commit/5019340d992c6e90d8be226c27bb85ebff99d1b2))
+* **review:** invalidate evidence on runtime version drift ([#880](https://github.com/oaslananka/easyeda-mcp-pro/issues/880)) ([c7d6e52](https://github.com/oaslananka/easyeda-mcp-pro/commit/c7d6e52551610f8a7138add2b1af7af160d6e6c8))
+* **review:** reject malformed native observation responses ([#879](https://github.com/oaslananka/easyeda-mcp-pro/issues/879)) ([4850b0a](https://github.com/oaslananka/easyeda-mcp-pro/commit/4850b0a86395605895bf362329bf7ff0c46e84dd)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **review:** reject stale native observations from rule verdicts ([#862](https://github.com/oaslananka/easyeda-mcp-pro/issues/862)) ([20b12ae](https://github.com/oaslananka/easyeda-mcp-pro/commit/20b12ae8767795d25e3f2a2cfe77eaa7d5f7a442))
+* **review:** reject unavailable native evidence sentinels ([#881](https://github.com/oaslananka/easyeda-mcp-pro/issues/881)) ([3e23f04](https://github.com/oaslananka/easyeda-mcp-pro/commit/3e23f04d67a468647c056791f05e416c4efaabfa))
+* **rules:** avoid false differential warnings at exact declared limits ([#867](https://github.com/oaslananka/easyeda-mcp-pro/issues/867)) ([7cb0ebc](https://github.com/oaslananka/easyeda-mcp-pro/commit/7cb0ebcacd054964081f7947ddbd947d1e64a1c1))
+* **rules:** fail closed on invalid datasheet and placement limits ([#869](https://github.com/oaslananka/easyeda-mcp-pro/issues/869)) ([ebceb05](https://github.com/oaslananka/easyeda-mcp-pro/commit/ebceb05a8c85071efef55dcdc940738365693e85))
+* **rules:** fail closed on invalid isolation and process limits ([#868](https://github.com/oaslananka/easyeda-mcp-pro/issues/868)) ([b222752](https://github.com/oaslananka/easyeda-mcp-pro/commit/b22275236e15a8bbe47044242ed297cf423d8a26))
+* **rules:** fail closed on invalid isolation context evidence ([#870](https://github.com/oaslananka/easyeda-mcp-pro/issues/870)) ([5d47e49](https://github.com/oaslananka/easyeda-mcp-pro/commit/5d47e498ccbc0c158df8092ae84b461ede83cd80))
+* **schematic:** read nets from the focused page only ([#865](https://github.com/oaslananka/easyeda-mcp-pro/issues/865)) ([815ab39](https://github.com/oaslananka/easyeda-mcp-pro/commit/815ab39c9477ea990f34042d63c41a73ad2e2693))
+* **schematic:** reject malformed native component inventories ([#875](https://github.com/oaslananka/easyeda-mcp-pro/issues/875)) ([5b99cfb](https://github.com/oaslananka/easyeda-mcp-pro/commit/5b99cfb0f53a665b5ae1a1411ddd476e16bd8925)), closes [#848](https://github.com/oaslananka/easyeda-mcp-pro/issues/848)
+* **schematic:** validate source project identity for reads ([#884](https://github.com/oaslananka/easyeda-mcp-pro/issues/884)) ([0e630fc](https://github.com/oaslananka/easyeda-mcp-pro/commit/0e630fc53ce97151f78e7c8a804949bfe2897e75))
+
+## [1.8.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.8.0...easyeda-mcp-pro-v1.8.1) (2026-11-02)
+
+
+### Bug Fixes
+
+* **export:** correct native netlists and pick-and-place CSV ([#831](https://github.com/oaslananka/easyeda-mcp-pro/issues/831)) ([9c88adf](https://github.com/oaslananka/easyeda-mcp-pro/commit/9c88adf0fa6e67b9f775af7af749189db5b1ab1a))
+* **pcb:** distinguish unknown evidence from verified constraints ([#834](https://github.com/oaslananka/easyeda-mcp-pro/issues/834)) ([0a49ff6](https://github.com/oaslananka/easyeda-mcp-pro/commit/0a49ff6a4e8a3e9d2f0651f4186be9e30e4e241b))
+* **pcb:** enforce exact keepout intersections and rotated placement ([#833](https://github.com/oaslananka/easyeda-mcp-pro/issues/833)) ([254144d](https://github.com/oaslananka/easyeda-mcp-pro/commit/254144dfd67e1a36c1066d4969cc1f6975acc2a0))
+
+## [1.8.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.7.0...easyeda-mcp-pro-v1.8.0) (2026-11-02)
+
+
+### Features
+
+* **extension:** add Local and Custom Remote Relay connection modes ([#827](https://github.com/oaslananka/easyeda-mcp-pro/issues/827)) ([00886f1](https://github.com/oaslananka/easyeda-mcp-pro/commit/00886f1d9940758c39076d5e8b19f336ef46fe67))
+
+
+### Bug Fixes
+
+* **extension:** use native PCB text defaults independent of editor URL ([#829](https://github.com/oaslananka/easyeda-mcp-pro/issues/829)) ([5e440fc](https://github.com/oaslananka/easyeda-mcp-pro/commit/5e440fc9d716312471163ce39f6177b61870e52f))
+
+## [1.7.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.6.0...easyeda-mcp-pro-v1.7.0) (2026-11-02)
+
+
+### Features
+
+* **api:** support configurable bounded EasyEDA result depth ([#812](https://github.com/oaslananka/easyeda-mcp-pro/issues/812)) ([b287863](https://github.com/oaslananka/easyeda-mcp-pro/commit/b287863171623c641aed00a5231aa1b76780a968))
+* **export:** add experimental ODB++ archive export with validation ([#815](https://github.com/oaslananka/easyeda-mcp-pro/issues/815)) ([fc33c4d](https://github.com/oaslananka/easyeda-mcp-pro/commit/fc33c4dd37815f65c8e8ac52bc353a4b61d952ba))
+* **pcb:** add verified batch component placement with compact results ([#816](https://github.com/oaslananka/easyeda-mcp-pro/issues/816)) ([9601584](https://github.com/oaslananka/easyeda-mcp-pro/commit/9601584fde2658a3452372d0faa9abcf42075180))
+
+
+### Bug Fixes
+
+* **deps:** retain immediate vulnerability fixes with pnpm 11 ([#823](https://github.com/oaslananka/easyeda-mcp-pro/issues/823)) ([0bdd9f4](https://github.com/oaslananka/easyeda-mcp-pro/commit/0bdd9f44eca6fdf4ef3b3b051a77c1ea8939be81))
+* **export:** avoid collisions from extensionless native file names ([#821](https://github.com/oaslananka/easyeda-mcp-pro/issues/821)) ([c010d94](https://github.com/oaslananka/easyeda-mcp-pro/commit/c010d94b72164d105319d78a894567c20122cf4f))
+* **export:** route schematic PDFs through the correct EasyEDA API ([#810](https://github.com/oaslananka/easyeda-mcp-pro/issues/810)) ([912b5d1](https://github.com/oaslananka/easyeda-mcp-pro/commit/912b5d1273c77bdf2d70580723a7d823d2758794))
+* integrate bridge timeout, CSV export and API create-result fixes ([#809](https://github.com/oaslananka/easyeda-mcp-pro/issues/809)) ([c02b7b0](https://github.com/oaslananka/easyeda-mcp-pro/commit/c02b7b075452db29a18a14681887965b20e57316))
+* **pcb:** reconcile a net's second fresh pour against copper rebuilt earlier in the batch ([#819](https://github.com/oaslananka/easyeda-mcp-pro/issues/819)) ([a870639](https://github.com/oaslananka/easyeda-mcp-pro/commit/a870639c4271bdc6f798173b63c3e5fcd5bf445f))
+* **pcb:** scope component transform reads to focused project ([#813](https://github.com/oaslananka/easyeda-mcp-pro/issues/813)) ([70ffc9b](https://github.com/oaslananka/easyeda-mcp-pro/commit/70ffc9ba58372b34f346e39dfe90252a20f8648d))
+* **schematic:** expose optional title-block fields to Gemini ([#807](https://github.com/oaslananka/easyeda-mcp-pro/issues/807)) ([83a30d6](https://github.com/oaslananka/easyeda-mcp-pro/commit/83a30d617389bbccc8e7d4d21741194284c66829))
+* **schematic:** preserve mirror and BOM/PCB flags after placement ([#814](https://github.com/oaslananka/easyeda-mcp-pro/issues/814)) ([306b96b](https://github.com/oaslananka/easyeda-mcp-pro/commit/306b96bb0db7f19b5ba492ec330517ceae030e00))
+
+## [1.6.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.5...easyeda-mcp-pro-v1.6.0) (2026-10-28)
+
+
+### Features
+
+* **mcp:** bounded durable read-only Tasks runner substrate ([#779](https://github.com/oaslananka/easyeda-mcp-pro/issues/779)) ([bc060ec](https://github.com/oaslananka/easyeda-mcp-pro/commit/bc060ec4f9184e81514efa5c64852b7e89490262))
+* **mcp:** durable owner-scoped Tasks state foundation (not enabled) ([#777](https://github.com/oaslananka/easyeda-mcp-pro/issues/777)) ([798d6f9](https://github.com/oaslananka/easyeda-mcp-pro/commit/798d6f9ef7ec52bebecaad896a840769f6712106))
+* **mcp:** experimental packaged Skills over MCP pilot ([#774](https://github.com/oaslananka/easyeda-mcp-pro/issues/774)) ([bbcbd67](https://github.com/oaslananka/easyeda-mcp-pro/commit/bbcbd67600c0e3970d64c57849d22a6afea539c5))
+* **mcp:** opt-in sandboxed read-only project review App ([#776](https://github.com/oaslananka/easyeda-mcp-pro/issues/776)) ([9397079](https://github.com/oaslananka/easyeda-mcp-pro/commit/93970794179981f097032491d1260de7dd3dedf0))
+* **mcp:** stage authenticated Tasks polling protocol (not enabled) ([#778](https://github.com/oaslananka/easyeda-mcp-pro/issues/778)) ([68f96de](https://github.com/oaslananka/easyeda-mcp-pro/commit/68f96de730c36d990908eed30c158636cae3359a))
+* **mcp:** stage durable Tasks worker lease fencing ([#780](https://github.com/oaslananka/easyeda-mcp-pro/issues/780)) ([3fde90e](https://github.com/oaslananka/easyeda-mcp-pro/commit/3fde90e1a3ec4b5a74257f8783cef2beab51fd9a))
+* **mcp:** stage OAuth-free local Tasks creation and polling ([#784](https://github.com/oaslananka/easyeda-mcp-pro/issues/784)) ([2f4c270](https://github.com/oaslananka/easyeda-mcp-pro/commit/2f4c270849661e58299a1edd2fe39110810ac9dd))
+* **mcp:** stage OAuth-free trusted local stdio Tasks identity ([#783](https://github.com/oaslananka/easyeda-mcp-pro/issues/783)) ([88a921c](https://github.com/oaslananka/easyeda-mcp-pro/commit/88a921c4d513136537cd230b206f86a22164d93f))
+* **mcp:** stage read-only Tasks dispatch via ToolRegistry ([#782](https://github.com/oaslananka/easyeda-mcp-pro/issues/782)) ([53e251f](https://github.com/oaslananka/easyeda-mcp-pro/commit/53e251f8fc731c7037f88e87fe501218370693bb))
+* **mcp:** stage verified OAuth and read-only Tasks scope policy ([#781](https://github.com/oaslananka/easyeda-mcp-pro/issues/781)) ([f1420cf](https://github.com/oaslananka/easyeda-mcp-pro/commit/f1420cfd91d36bafc747a8c96b9143b7cbcca604))
+
+
+### Bug Fixes
+
+* **release:** report compatibility source drift before old evidence expiry ([#789](https://github.com/oaslananka/easyeda-mcp-pro/issues/789)) ([b94ac3c](https://github.com/oaslananka/easyeda-mcp-pro/commit/b94ac3c655d4f462c10ee4ed51d4062c9119318e))
+
+## [1.5.5](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.4...easyeda-mcp-pro-v1.5.5) (2026-10-27)
+
+
+### Bug Fixes
+
+* **ci:** reconcile Renovate updates and remove CodSpeed ([#771](https://github.com/oaslananka/easyeda-mcp-pro/issues/771)) ([dc8aa2d](https://github.com/oaslananka/easyeda-mcp-pro/commit/dc8aa2d76744ccaedd8292ffd320461440c747f2))
+
+## [1.5.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.3...easyeda-mcp-pro-v1.5.4) (2026-10-24)
+
+
+### Bug Fixes
+
+* **deps:** apply reviewed production patch updates ([#757](https://github.com/oaslananka/easyeda-mcp-pro/issues/757)) ([1eab8e9](https://github.com/oaslananka/easyeda-mcp-pro/commit/1eab8e90cfcfad0eb0c7fc6ddfdfd3378bd8b62c))
+* **release:** compare registry metadata semantically ([#762](https://github.com/oaslananka/easyeda-mcp-pro/issues/762)) ([954b059](https://github.com/oaslananka/easyeda-mcp-pro/commit/954b059844f35b3c89de826fe81650ddc3bc7448))
+* **runtime:** update Node 24 LTS security release ([#767](https://github.com/oaslananka/easyeda-mcp-pro/issues/767)) ([09b6b02](https://github.com/oaslananka/easyeda-mcp-pro/commit/09b6b0228e731c09180bd20e6f0127376e60c223))
+
+## [1.5.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.2...easyeda-mcp-pro-v1.5.3) (2026-10-24)
+
+
+### Bug Fixes
+
+* **deps:** unblock security updates and enforce live evidence expiry ([#747](https://github.com/oaslananka/easyeda-mcp-pro/issues/747)) ([742e9ee](https://github.com/oaslananka/easyeda-mcp-pro/commit/742e9ee66d7264f8f74a832479aaa7399f63819d))
+
+## [1.5.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.1...easyeda-mcp-pro-v1.5.2) (2026-10-23)
+
+
+### Bug Fixes
+
+* **release:** make partial publication retries idempotent ([#743](https://github.com/oaslananka/easyeda-mcp-pro/issues/743)) ([71c406f](https://github.com/oaslananka/easyeda-mcp-pro/commit/71c406f9319c7c6d7d72c6be2175db53d9bb7cd2))
+
+## [1.5.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.5.0...easyeda-mcp-pro-v1.5.1) (2026-10-22)
+
+
+### Bug Fixes
+
+* **bridge:** fail closed on mixed extension/server version writes ([#740](https://github.com/oaslananka/easyeda-mcp-pro/issues/740)) ([9192d1e](https://github.com/oaslananka/easyeda-mcp-pro/commit/9192d1e52013f37eec8559d4a5b621a24858b44f))
+
+## [1.5.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.4.0...easyeda-mcp-pro-v1.5.0) (2026-10-22)
+
+
+### Features
+
+* **pcb:** add read-only live zone preflight with exact net validation ([#724](https://github.com/oaslananka/easyeda-mcp-pro/issues/724)) ([12db6db](https://github.com/oaslananka/easyeda-mcp-pro/commit/12db6dbd5a98f12c494e961ead28c6973e291f88))
+* **pcb:** add typed copper-zone preview while keeping apply fail-closed ([#723](https://github.com/oaslananka/easyeda-mcp-pro/issues/723)) ([77da3df](https://github.com/oaslananka/easyeda-mcp-pro/commit/77da3dff946909216d5599bf7a4122f26c35045d))
+
+
+### Bug Fixes
+
+* **bridge:** bound UTF-8 bytes and chunk replacement ([#722](https://github.com/oaslananka/easyeda-mcp-pro/issues/722)) ([#735](https://github.com/oaslananka/easyeda-mcp-pro/issues/735)) ([c20d442](https://github.com/oaslananka/easyeda-mcp-pro/commit/c20d4426208c3484d14a2b8a2cd514ddfd0eb365))
+* **bridge:** fail closed on dispatcher registry mismatch ([#727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727)) ([#739](https://github.com/oaslananka/easyeda-mcp-pro/issues/739)) ([654fb2a](https://github.com/oaslananka/easyeda-mcp-pro/commit/654fb2a419ce80fe30718e69c4f37e86e474c33e))
+* **catalog:** report failed SQLite writes accurately ([#720](https://github.com/oaslananka/easyeda-mcp-pro/issues/720)) ([#736](https://github.com/oaslananka/easyeda-mcp-pro/issues/736)) ([771b8e9](https://github.com/oaslananka/easyeda-mcp-pro/commit/771b8e940c4a248fd0c3e305e55cf92337f5c5b3))
+* **deps:** patch Vitest audit advisories in main ([#732](https://github.com/oaslananka/easyeda-mcp-pro/issues/732)) ([f567d7a](https://github.com/oaslananka/easyeda-mcp-pro/commit/f567d7a9c7ac4c37f05e110198518e8e2f472aa5))
+* **extension:** display active dispatcher build and restart requirement ([#727](https://github.com/oaslananka/easyeda-mcp-pro/issues/727)) ([#738](https://github.com/oaslananka/easyeda-mcp-pro/issues/738)) ([ff86793](https://github.com/oaslananka/easyeda-mcp-pro/commit/ff86793ce84b2eafea450d09d2f48c1df783d59b))
+* **pcb:** harden native copper rebuild verification and read-only zone preflight ([#729](https://github.com/oaslananka/easyeda-mcp-pro/issues/729)) ([5837b39](https://github.com/oaslananka/easyeda-mcp-pro/commit/5837b393f17b40a7af86a0d772f9764364630ab9))
+* **pcb:** reject copper rebuild results for other pours ([#718](https://github.com/oaslananka/easyeda-mcp-pro/issues/718)) ([1a0891b](https://github.com/oaslananka/easyeda-mcp-pro/commit/1a0891be50ffe7fc9011c53611d181a3790aac05))
+* **pcb:** reject mismatched native Pour IDs before rebuild ([#728](https://github.com/oaslananka/easyeda-mcp-pro/issues/728)) ([ef30141](https://github.com/oaslananka/easyeda-mcp-pro/commit/ef30141dc2b287346ef876ee75216bedb0802d9c))
+* **pcb:** verify active project UUID on every PCB list read ([#726](https://github.com/oaslananka/easyeda-mcp-pro/issues/726)) ([f5e5dfb](https://github.com/oaslananka/easyeda-mcp-pro/commit/f5e5dfb8d53159d694b5a76c44c81c4428f8ec58))
+* **remote:** validate WebSocket upgrades before admission ([#721](https://github.com/oaslananka/easyeda-mcp-pro/issues/721)) ([#737](https://github.com/oaslananka/easyeda-mcp-pro/issues/737)) ([23e6529](https://github.com/oaslananka/easyeda-mcp-pro/commit/23e652919950a324488aa4cf5a0d408e5c7fd05b))
+
+## [1.4.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.3.0...easyeda-mcp-pro-v1.4.0) (2026-10-16)
+
+
+### Features
+
+* **skills:** add datasheet, footprint and model review workflow ([#713](https://github.com/oaslananka/easyeda-mcp-pro/issues/713)) ([ffbe93d](https://github.com/oaslananka/easyeda-mcp-pro/commit/ffbe93d2e46ba01a277839fe437afad89855728c))
+
+## [1.3.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.2.1...easyeda-mcp-pro-v1.3.0) (2026-10-16)
+
+
+### Features
+
+* **library:** update Device metadata with thumbnail reinsertion ([#709](https://github.com/oaslananka/easyeda-mcp-pro/issues/709)) ([4520214](https://github.com/oaslananka/easyeda-mcp-pro/commit/45202147aeaf61b38816086ce7675d72cbef5d87))
+
+## [1.2.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.2.0...easyeda-mcp-pro-v1.2.1) (2026-10-16)
+
+
+### Bug Fixes
+
+* **bridge:** support EasyEDA 3.2.206 auto-connect without URL constructor ([#706](https://github.com/oaslananka/easyeda-mcp-pro/issues/706)) ([dc3d2d6](https://github.com/oaslananka/easyeda-mcp-pro/commit/dc3d2d69a49a8a606d6c3499b24506913bba217b))
+
 ## [1.2.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.1.0...easyeda-mcp-pro-v1.2.0) (2026-10-09)
 
 

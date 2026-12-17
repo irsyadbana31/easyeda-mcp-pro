@@ -58,6 +58,52 @@ describe('Diagnostics Tools', () => {
     expect(result?.extension_version_mismatch).toBe(false);
   });
 
+  it('easyeda_health_check is degraded while forwarding to an owner of another version', async () => {
+    const tool = registry.get('easyeda_health_check');
+    const followerContext: ToolContext = {
+      ...context,
+      bridge: {
+        ...context.bridge,
+        connected: true,
+        extensionVersionMismatch: false,
+        bridgeRole: 'follower',
+        ownerServerVersion: undefined,
+        ownerVersionMismatch: true,
+      },
+    };
+    const result = await tool?.handler(followerContext, {});
+    expect(result).toMatchObject({
+      status: 'degraded',
+      bridge_role: 'follower',
+      owner_version_mismatch: true,
+      extension_version_mismatch: false,
+    });
+    expect(result?.status_error).toContain('owns the bridge');
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('easyeda_health_check stays ok while following an owner of the same version', async () => {
+    const tool = registry.get('easyeda_health_check');
+    const result = await tool?.handler(
+      {
+        ...context,
+        bridge: {
+          ...context.bridge,
+          connected: true,
+          bridgeRole: 'follower',
+          ownerServerVersion: '9.9.9',
+          ownerVersionMismatch: false,
+        },
+      },
+      {},
+    );
+    expect(result).toMatchObject({
+      status: 'ok',
+      bridge_role: 'follower',
+      owner_server_version: '9.9.9',
+    });
+  });
+
   it('easyeda_health_check returns degraded when bridge not connected', async () => {
     const tool = registry.get('easyeda_health_check');
     expect(tool).toBeDefined();
@@ -74,6 +120,27 @@ describe('Diagnostics Tools', () => {
 
     expect(result?.status).toBe('degraded');
     expect(result?.bridge_connected).toBe(false);
+  });
+
+  it('explains how to recover an unavailable Remote Relay editor without claiming readiness', async () => {
+    const remoteRegistry = new ToolRegistry();
+    registerDiagnosticsCore(
+      remoteRegistry,
+      EnvSchema.parse({ NODE_ENV: 'test', MCP_BRIDGE_BACKEND: 'remote_relay' }),
+    );
+    const tool = remoteRegistry.get('easyeda_health_check');
+    const result = await tool?.handler(
+      { ...context, bridge: { connected: false, call: bridgeCall } },
+      {},
+    );
+
+    expect(result).toMatchObject({
+      status: 'degraded',
+      bridge_connected: false,
+      status_error: expect.stringContaining('Pair your extension'),
+    });
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+    expect(bridgeCall).not.toHaveBeenCalled();
   });
 
   it('easyeda_health_check surfaces EasyEDA version and extension version mismatch', async () => {
@@ -132,7 +199,131 @@ describe('Diagnostics Tools', () => {
     expect(result?.capabilities).toEqual(['bom', 'export']);
     expect(result?.dev_mode).toBe(false);
     expect(result?.last_heartbeat_ms).toBe(500);
+    expect(result?.native_zone_safety).toBeUndefined();
+    expect(result?.native_zone_safety_warning).toMatch(/does not report/);
     expect(result?.uptime_ms).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reports a host reservation independently of the editor connection and never discloses its owner', async () => {
+    const tool = registry.get('easyeda_bridge_status');
+    const inspector = vi.fn(async () => 'reserved' as const);
+    const disconnected: ToolContext = {
+      ...context,
+      bridge: {
+        connected: false,
+        call: bridgeCall,
+        inspectNativeZoneHostReservation: inspector,
+      },
+    };
+    const result = await tool?.handler(disconnected, {});
+    expect(result).toMatchObject({
+      connected: false,
+      native_zone_host_reservation: 'reserved',
+    });
+    expect(inspector).toHaveBeenCalledOnce();
+    expect(bridgeCall).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toMatch(/ownerToken|token|lockDirectory/);
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('treats a failed or missing host inspector as unknown, not an unreserved lease', async () => {
+    const tool = registry.get('easyeda_bridge_status');
+    bridgeCall.mockResolvedValue({ bridgeVersion: '1.13.1' });
+    const broken: ToolContext = {
+      ...context,
+      bridge: {
+        connected: true,
+        call: bridgeCall,
+        inspectNativeZoneHostReservation: async () => {
+          throw Error('inspector unavailable');
+        },
+      },
+    };
+    expect(await tool?.handler(broken, {})).toMatchObject({
+      native_zone_host_reservation: 'unknown',
+    });
+    expect(await tool?.handler(context, {})).toMatchObject({
+      native_zone_host_reservation: 'unknown',
+    });
+    const malformed = {
+      ...context,
+      bridge: {
+        ...context.bridge,
+        inspectNativeZoneHostReservation: async () => 'something-unsafe',
+      },
+    } as unknown as ToolContext;
+    expect(await tool?.handler(malformed, {})).toMatchObject({
+      native_zone_host_reservation: 'unknown',
+    });
+  });
+
+  it('exposes verified read-only native zone status without trusting extra bridge fields', async () => {
+    const tool = registry.get('easyeda_bridge_status');
+    bridgeCall.mockResolvedValue({
+      bridgeVersion: '1.13.1',
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'present',
+        coordinator: 'unavailable',
+        coldReopenVerified: false,
+        publicApplyEnabled: false,
+        storedMarker: 'private-marker-data-do-not-leak',
+      },
+    });
+    const result = await tool?.handler(context, {});
+    expect(result?.native_zone_safety).toEqual({
+      storage: 'readable',
+      pendingFence: 'present',
+      coordinator: 'unavailable',
+      coldReopenVerified: false,
+      publicApplyEnabled: false,
+    });
+    expect(result?.native_zone_safety_warning).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain('private-marker-data');
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('surfaces only privacy-safe tentative zone recovery classification and never grants release', async () => {
+    const tool = registry.get('easyeda_bridge_status');
+    bridgeCall.mockResolvedValue({
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'present',
+        coordinator: 'unavailable',
+        coldReopenVerified: false,
+        publicApplyEnabled: false,
+        recoveryState: 'requires-focused-pcb',
+        recoveryReleaseAuthorized: false,
+        storedMarker: 'private-internal-source-and-project-id',
+      },
+    });
+    const result = await tool?.handler(context, {});
+    expect(result?.native_zone_safety).toMatchObject({
+      pendingFence: 'present',
+      recoveryState: 'requires-focused-pcb',
+      recoveryReleaseAuthorized: false,
+      coldReopenVerified: false,
+      publicApplyEnabled: false,
+    });
+    expect(JSON.stringify(result)).not.toContain('private-internal-source-and-project-id');
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it('does not expose invalid or legacy native zone safety data as a validated result', async () => {
+    const tool = registry.get('easyeda_bridge_status');
+    bridgeCall.mockResolvedValue({
+      nativeZoneSafety: {
+        storage: 'readable',
+        pendingFence: 'absent',
+        coordinator: 'unavailable',
+        coldReopenVerified: true,
+        publicApplyEnabled: true,
+      },
+    });
+    const result = await tool?.handler(context, {});
+    expect(result?.native_zone_safety).toBeUndefined();
+    expect(result?.native_zone_safety_warning).toMatch(/matching extension build/);
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
   });
 
   it('easyeda_bridge_status returns disconnected when bridge not connected', async () => {
@@ -280,14 +471,14 @@ describe('Diagnostics Tools', () => {
     const flags = await configuredRegistry.get('easyeda_get_feature_flags')?.handler(context, {});
     expect(flags?.flags).toMatchObject({
       mcp_tasks_enabled: false,
-      mcp_apps_enabled: false,
+      mcp_apps_enabled: true,
       mcp_v2_experimental: true,
       ai_enabled: false,
       otel_enabled: false,
     });
     expect(flags?.maturity).toMatchObject({
       mcp_tasks: { maturity: 'reserved', configured: true, effective: false },
-      mcp_apps: { maturity: 'reserved', configured: true, effective: false },
+      mcp_apps: { maturity: 'experimental', configured: true, effective: true },
       mcp_v2: { maturity: 'experimental', configured: true, effective: true },
       ai_provider: { maturity: 'reserved', configured: true, effective: false },
       otel_export: { maturity: 'reserved', configured: true, effective: false },

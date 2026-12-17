@@ -6,13 +6,13 @@ Welcome! We appreciate your contributions to `easyeda-mcp-pro`. Please review th
 
 ## 1. Local Development Setup
 
-Use Node.js **24.x** (pinned development version **24.21.0**) and exactly **pnpm 11.28.0**. The repository fails before install/build/test when these runtimes drift.
+Use Node.js **24.x** (pinned development version **24.23.0**) and exactly **pnpm 11.29.0**. The repository fails before install/build/test when these runtimes drift.
 
 ```bash
-nvm install 24.21.0
-nvm use 24.21.0
+nvm install 24.23.0
+nvm use 24.23.0
 corepack enable
-corepack prepare pnpm@11.28.0 --activate
+corepack prepare pnpm@11.29.0 --activate
 node scripts/check-runtime.mjs --require-pnpm
 ```
 
@@ -20,8 +20,10 @@ node scripts/check-runtime.mjs --require-pnpm
 
 Runtime upgrades must be submitted as one focused pull request. Do not change only `packageManager`,
 a workflow, or a local version file. Start with `config/runtime-policy.json`, select one exact Node.js
-patch, one exact pnpm version, and the matching digest-pinned official Node Alpine image, then update
-every surface reported by the parity checker:
+patch, one exact pnpm version, and the matching official Node Alpine image with both its exact tag
+and digest (`node:<version>-alpine@sha256:<digest>`). This keeps builds immutable and Renovate
+tracking the intended Alpine release instead of the untagged latest image. Then update every surface
+reported by the parity checker:
 
 ```bash
 corepack prepare pnpm@<selected-version> --activate
@@ -157,25 +159,13 @@ The authoritative channel, soak, live-validation, emergency, and rollback requir
 
 ---
 
-## 6. Developer Certificate of Origin (DCO)
+## 6. Contribution rights
 
-By contributing to this project, you certify that you have the right to submit the contribution under the project license and that you agree to the [Developer Certificate of Origin](https://developercertificate.org/).
-
-For non-trivial external code contributions, also review [CONTRIBUTOR-LICENSING.md](CONTRIBUTOR-LICENSING.md). A CLA must be reviewed and accepted before such code is merged so the project can preserve both community and commercial licensing options.
-
-Every non-trivial commit should include a `Signed-off-by` trailer:
-
-```text
-Signed-off-by: Your Name <you@example.com>
-```
-
-You can add this automatically with:
-
-```bash
-git commit -s
-```
-
-Pull requests with substantial code, documentation, CI, or release-process changes may be asked to add missing sign-off trailers before merge.
+Contributions are welcome through GitHub issues and pull requests without a
+contributor license agreement (CLA), special permission comment, external
+registration, or per-commit DCO sign-off. Current contributions are under AGPL-3.0-only.
+Contributors retain their copyright and should submit only material they have
+the right to contribute, identifying third-party material and its license.
 
 ---
 

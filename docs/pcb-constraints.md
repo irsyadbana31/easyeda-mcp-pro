@@ -245,8 +245,26 @@ Default recommendation: at least `0.25mm` copper-to-edge clearance.
 | `PCB_POLARITY_MARK_MISSING`             | warning  | 19     |
 | `PCB_COMPONENT_SPACING_VIOLATION`       | warning  | 20     |
 | `PCB_TESTPOINT_COVERAGE_LOW`            | warning  | 21     |
-| `PCB_PROGRAMMING_HEADER_MISSING`        | error    | 22     |
-| `PCB_FAB_NOTES_MISSING`                 | warning  | 23     |
+
+Polarity-mark inventory counts must be internally consistent: when
+`polarityMarkCount` exceeds `polarizedComponentCount`, even if the
+latter is zero, the polarity check is `UNKNOWN` rather than an invented
+coverage pass. A lower mark count continues to raise
+`PCB_POLARITY_MARK_MISSING`. Equal counts are only a _caller-reported
+count comparison_; individual components, pin-1 markings, actual
+silkscreen visibility and assembly readability remain unverified.
+
+The critical-net testpoint check compares exact declared net identities:
+`IO` and `io` are **not** assumed to share electrical connectivity.
+Blank or whitespace-padded names and duplicated/case-colliding critical
+net inventories produce `UNKNOWN` in `unknownChecks` instead of a
+fabricated coverage pass or a guessed missing-net warning. Repeated
+testpoint observations on a single exact net count only once. The
+result remains a declared-name comparison, not proof of probe
+accessibility or fabrication readiness.
+
+| `PCB_PROGRAMMING_HEADER_MISSING` | error | 22 |
+| `PCB_FAB_NOTES_MISSING` | warning | 23 |
 
 ## Usage
 
@@ -313,7 +331,7 @@ const result = validatePcbConstraints({
 });
 ```
 
-The MCP tool `easyeda_pcb_production_review` exposes the same review model to agents.
+The MCP tool `easyeda_pcb_production_review` exposes the same review model to agents. Its native evidence is bound to the requested project and focused PCB before and after measurement. A `wrong_project`, `changed`, or `unavailable` `native_focus_status` means no native measurements were accepted and the user should refocus the correct PCB; `verified` proves source identity only, not fabrication approval.
 `easyeda_export_gerbers` can also run the same review as an optional gate:
 
 - `mode: 'warn'` returns production findings but still exports.

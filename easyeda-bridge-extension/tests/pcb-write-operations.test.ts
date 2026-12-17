@@ -85,7 +85,7 @@ describe('PCB write operations', () => {
     expect(extractPrimitiveId).toHaveBeenCalledTimes(2);
   });
 
-  it('applies the exact PCB text defaults when optional fields are absent', async () => {
+  it('uses the native validated text defaults when optional fields are absent', async () => {
     const { callFirst, operations } = makeOperations();
 
     await operations.addText({ layer: 3, x: 10, y: 20, text: 'REF' });
@@ -96,16 +96,42 @@ describe('PCB write operations', () => {
       10,
       20,
       'REF',
-      'NotoSansMonoCJKsc-Regular',
-      1,
-      0.15,
-      0,
+      'default',
+      45,
+      6,
+      3,
       0,
       false,
       0,
       false,
       false,
     );
+  });
+
+  it('uses native defaults without depending on an exposed page location', async () => {
+    vi.stubGlobal('location', undefined);
+    try {
+      const { callFirst, operations } = makeOperations();
+      await operations.addText({ layer: 3, x: 2000, y: 2000, text: 'WEB' });
+      expect(callFirst).toHaveBeenCalledWith(
+        ['PCB_PrimitiveString.create', 'pcb_PrimitiveString.create'],
+        3,
+        2000,
+        2000,
+        'WEB',
+        'default',
+        45,
+        6,
+        3,
+        0,
+        false,
+        0,
+        false,
+        false,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('preserves explicit PCB text values including zero and false', async () => {
@@ -189,6 +215,33 @@ describe('PCB write operations', () => {
       0,
       false,
     );
+  });
+
+  it('does not claim a Web-compatible decorative line width without native evidence', async () => {
+    vi.stubGlobal('location', { hostname: 'pro.easyeda.com' });
+    try {
+      const { callFirst, operations } = makeOperations();
+      await operations.addSilkscreenLine({
+        layer: 3,
+        startX: 2000,
+        startY: 2100,
+        endX: 2600,
+        endY: 2100,
+      });
+      expect(callFirst).toHaveBeenCalledWith(
+        ['PCB_PrimitiveLine.create', 'pcb_PrimitiveLine.create'],
+        '',
+        3,
+        2000,
+        2100,
+        2600,
+        2100,
+        0.2,
+        false,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('creates vias with the live-verified native argument order', async () => {

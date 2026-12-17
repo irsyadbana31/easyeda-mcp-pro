@@ -1,3 +1,4 @@
+import { NATIVE_A4 } from '../../fixtures/native-a4-sheet.js';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
@@ -6,12 +7,17 @@ import {
   ToolRegistry,
   ErrorCodes,
   remoteRiskForTool,
+  projectSessionConsentEligible,
   sideEffectForTool,
+  getRequiredToolScopes,
+  handleRegisteredToolCall,
 } from '../../../src/tools/registry.js';
 import { type ToolDefinition, type ToolContext } from '../../../src/tools/types.js';
 import { registerBuiltinTools } from '../../../src/tools/register.js';
 import { EnvSchema } from '../../../src/config/env.js';
 import { checkRemoteScope, requiredScopeForRisk } from '../../../src/remote/scope.js';
+import { RemoteGateway } from '../../../src/remote/gateway.js';
+import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 import { registeredOutputSchema, writePlanOutputSchema } from '../../../src/tools/transaction.js';
 import {
   getGlobalMetricsCollector,
@@ -74,6 +80,27 @@ function mockContext(overrides?: Partial<ToolContext>): ToolContext {
     },
     ...overrides,
   };
+}
+
+function fingerprintReadFixture() {
+  return vi.fn(async (method: string, input: unknown) => {
+    switch (method) {
+      case 'schematic.listComponents':
+        return { total: 1, items: [{ primitiveId: 'comp-R1', reference: 'R1' }] };
+      case 'api.call':
+        expect(input).toEqual({
+          path: 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId',
+          args: ['comp-R1'],
+        });
+        return { result: [{ primitiveId: 'pin-1', pinNumber: '1', x: 0, y: 0 }] };
+      case 'schematic.listNets':
+        return [{ netName: 'GND', nodes: [{ component: 'R1', pin: '1' }] }];
+      case 'system.inspectWires':
+        return { total: 0, samples: [] };
+      default:
+        throw new Error('Unexpected bridge method: ' + method);
+    }
+  });
 }
 
 // ── Required-field keys (every tool definition must have these) ────────────
@@ -502,6 +529,238 @@ describe('ToolRegistry', () => {
   });
 
   describe('capability scope gate', () => {
+    it.each(['schematic:read', 'easyeda:read', 'schematic:write', 'easyeda:write'])(
+      'allows a real autofix preview with %s and only read bridge calls',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn(async (method: string) => {
+          switch (method) {
+            case 'schematic.getSheetInfo':
+              return NATIVE_A4;
+            case 'schematic.listComponents':
+              return {
+                total: 1,
+                items: [{ primitiveId: 'comp-R1', reference: 'R1', x: 600, y: 100 }],
+              };
+            case 'schematic.primitiveBounds':
+              return {
+                items: [
+                  {
+                    primitiveId: 'comp-R1',
+                    bounds: { minX: 600, maxX: 640, minY: 80, maxY: 100 },
+                  },
+                ],
+              };
+            default:
+              throw new Error('Unexpected bridge method: ' + method);
+          }
+        });
+        const tool = registry.get('easyeda_schematic_layout_autofix')!;
+        expect(remoteRiskForTool(tool)).toBe('read');
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const result = await handlers.get(tool.name)!({ projectId: 'proj-1' });
+        expect(result.isError, JSON.stringify(result.structuredContent)).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({
+          mode: 'preview',
+          requiresConfirmWrite: true,
+          primitiveCount: 1,
+          moves: [expect.objectContaining({ primitiveId: 'comp-R1', property: 'position' })],
+        });
+        expect(call.mock.calls.map(([method]) => method)).toEqual([
+          'schematic.getSheetInfo',
+          'schematic.listComponents',
+          'schematic.primitiveBounds',
+        ]);
+      },
+    );
+
+    it.each(['pcb:read', 'project:write', 'api:read', 'workflows:read'])(
+      'denies autofix preview for unrelated scope %s before RPCs',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const result = await handleRegisteredToolCall(
+          registry.get('easyeda_schematic_layout_autofix')!,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+          { projectId: 'proj-1' },
+          undefined,
+        );
+        expect(result.structuredContent).toMatchObject({ errorCode: ErrorCodes.FORBIDDEN_SCOPE });
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not widen the read-only preview exception to changed metadata or other workflows', () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const tool = registry.get('easyeda_schematic_layout_autofix')!;
+      expect(getRequiredToolScopes(tool)).toEqual([
+        'schematic:read',
+        'easyeda:read',
+        'schematic:write',
+      ]);
+      for (const override of [
+        { risk: 'medium' as const },
+        { confirmWrite: true },
+        { annotations: { readOnlyHint: false } },
+        { sideEffect: 'design-mutation' as const },
+        { name: 'unreviewed_workflow' },
+      ]) {
+        expect(getRequiredToolScopes({ ...tool, ...override })).toEqual(['schematic:write']);
+      }
+    });
+
+    it.each(['schematic:read', 'easyeda:read', 'schematic:write', 'easyeda:write'])(
+      'computes the real connectivity fingerprint using only read RPCs with %s',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = fingerprintReadFixture();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const name = 'easyeda_schematic_connectivity_fingerprint';
+        const response = await handlers.get(name)!({ projectId: 'proj-1' });
+        expect(response.isError, JSON.stringify(response.structuredContent)).toBeFalsy();
+        expect(response.structuredContent).toMatchObject({
+          componentCount: 1,
+          netCount: 1,
+          hash: expect.any(String),
+          normalized: { pinNetMembership: expect.arrayContaining([expect.any(Object)]) },
+        });
+        expect(call.mock.calls.map(([method]) => method)).toEqual([
+          'schematic.listComponents',
+          'api.call',
+          'schematic.listNets',
+          'system.inspectWires',
+        ]);
+      },
+    );
+
+    it('discovers and invokes the read-only fingerprint through the MCP client', async () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const server = new McpServer({ name: 'fingerprint-scope-test', version: '1.0.0' });
+      const client = new Client({ name: 'fingerprint-scope-client', version: '1.0.0' });
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      const call = fingerprintReadFixture();
+      registry.registerAllOnServer(
+        server,
+        mockContext({
+          profile: 'pro',
+          bridge: { connected: true, call },
+          config: { ...mockContext().config, TOOL_SCOPES: 'schematic:read' },
+        }),
+      );
+      try {
+        await server.connect(serverTransport);
+        await client.connect(clientTransport);
+        const name = 'easyeda_schematic_connectivity_fingerprint';
+        const listed = await client.listTools();
+        expect(listed.tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+          readOnlyHint: true,
+          idempotentHint: true,
+        });
+        const result = await client.callTool({ name, arguments: { projectId: 'proj-1' } });
+        expect(result.isError).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({ hash: expect.any(String) });
+        expect(call).toHaveBeenCalledTimes(4);
+      } finally {
+        await Promise.allSettled([client.close(), server.close()]);
+      }
+    });
+
+    it('still requires explicit confirmation for autofix apply with write scope', async () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const call = vi.fn();
+      const result = await handleRegisteredToolCall(
+        registry.get('easyeda_schematic_layout_autofix_apply')!,
+        mockContext({
+          profile: 'pro',
+          bridge: { connected: true, call },
+          config: { ...mockContext().config, TOOL_SCOPES: 'schematic:write' },
+        }),
+        { projectId: 'proj-1' },
+        undefined,
+      );
+      expect(result.structuredContent).toMatchObject({
+        errorCode: ErrorCodes.CONFIRM_WRITE_REQUIRED,
+      });
+      expect(call).not.toHaveBeenCalled();
+    });
+
+    it.each(['pcb:read', 'project:write', 'api:read', 'workflows:read'])(
+      'denies unrelated scope %s before any fingerprint RPC',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const response = await handlers.get('easyeda_schematic_connectivity_fingerprint')!({
+          projectId: 'proj-1',
+        });
+        expect(response.structuredContent).toMatchObject({ errorCode: ErrorCodes.FORBIDDEN_SCOPE });
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['schematic:read', 'easyeda:read'])(
+      'does not grant autofix apply or transaction reservation to %s',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        for (const name of [
+          'easyeda_schematic_layout_autofix_apply',
+          'easyeda_project_begin_transaction',
+        ]) {
+          const result = await handlers.get(name)!({ projectId: 'proj-1', confirmWrite: true });
+          expect(result.structuredContent, name).toMatchObject({
+            errorCode: ErrorCodes.FORBIDDEN_SCOPE,
+          });
+        }
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
     it('should allow all tools when TOOL_SCOPES is empty', async () => {
       const tool = createMockTool('scope_default_allow', 'core');
       registry.register(tool);
@@ -555,6 +814,65 @@ describe('ToolRegistry', () => {
       expect(response.isError).toBeFalsy();
       expect(response.structuredContent).toMatchObject({ ok: true });
     });
+  });
+
+  it('delivers an artifact-export approval error to a strict MCP client', async () => {
+    const server = new McpServer({ name: 'artifact-export-test', version: '1.0.0' });
+    const registered = new ToolRegistry();
+    registered.register(
+      createMockTool('approval_gated_export', 'core', {
+        sideEffect: 'artifact-write',
+        outputSchema: z.object({
+          project_id: z.string(),
+          format: z.string(),
+          exported: z.boolean(),
+        }),
+        handler: async () => {
+          throw new Error('Native export approval required');
+        },
+      }),
+    );
+    registered.registerAllOnServer(server, mockContext());
+    const client = new Client({ name: 'strict-artifact-client', version: '1.0.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+      const result = await client.callTool({ name: 'approval_gated_export', arguments: {} });
+      expect(result.isError).toBe(true);
+      expect(result.structuredContent).toMatchObject({
+        errorCode: ErrorCodes.TOOL_EXECUTION,
+        message: expect.stringContaining('Native export approval required'),
+      });
+    } finally {
+      await client.close();
+      await server.close();
+    }
+  });
+
+  it('advertises artifact-export approval errors without weakening successful result validation', () => {
+    const exportTool = createMockTool('artifact_export_contract', 'core', {
+      sideEffect: 'artifact-write',
+      outputSchema: z.object({
+        project_id: z.string(),
+        format: z.string(),
+        exported: z.boolean(),
+      }),
+    });
+    const advertised = registeredOutputSchema(exportTool);
+    const approvalError = {
+      errorCode: ErrorCodes.REMOTE_RELAY,
+      message: 'Remote approval required',
+      details: { remoteCode: 'APPROVAL_REQUIRED', approvalId: 'appr_test' },
+    };
+    expect(advertised.safeParse(approvalError).success).toBe(true);
+    expect(advertised.safeParse({ project_id: 'qa', format: 'csv', exported: true }).success).toBe(
+      true,
+    );
+    expect(exportTool.outputSchema.safeParse(approvalError).success).toBe(false);
+    expect(
+      registeredOutputSchema(createMockTool('strict_read_contract')).safeParse(approvalError)
+        .success,
+    ).toBe(false);
   });
 
   describe('structured error codes', () => {
@@ -681,6 +999,7 @@ describe('ToolRegistry', () => {
           'pcb-write',
           'visual',
           'catalog',
+          'library',
           'design-rules',
           'workflows',
           'simulation',
@@ -704,6 +1023,203 @@ describe('ToolRegistry', () => {
           expect(['medium', 'high']).toContain(tool.risk);
         }
       }
+    });
+  });
+
+  describe('directory annotation contract', () => {
+    it('explicitly declares bounded versus external access for the full default catalog', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      for (const tool of registry.getAllTools()) {
+        expect(typeof tool.annotations.readOnlyHint, tool.name).toBe('boolean');
+        expect(typeof tool.annotations.openWorldHint, tool.name).toBe('boolean');
+        expect(typeof tool.annotations.destructiveHint, tool.name).toBe('boolean');
+      }
+      for (const name of [
+        'easyeda_bom_validate',
+        'easyeda_bom_sourcing',
+        'easyeda_bom_quality_report',
+        'easyeda_schematic_search_device',
+        'easyeda_catalog_verify_device',
+        'easyeda_extension_call',
+      ]) {
+        expect(registry.get(name)?.annotations.openWorldHint, name).toBe(true);
+      }
+      for (const name of [
+        'easyeda_health_check',
+        'easyeda_api_read',
+        'easyeda_bom_generate',
+        'easyeda_schematic_components',
+        'easyeda_pcb_components',
+        'easyeda_project_list',
+        'easyeda_simulate_transient',
+      ]) {
+        expect(registry.get(name)?.annotations.openWorldHint, name).toBe(false);
+      }
+    });
+
+    it('requires explicit hints even for opt-in development tools and Cloud configuration', () => {
+      const optionalConfig = EnvSchema.parse({
+        NODE_ENV: 'test',
+        MCP_BRIDGE_BACKEND: 'remote_relay',
+        BRIDGE_RAW_EXEC_ENABLED: true,
+        MCP_RAW_EXEC_EXPERIMENTAL: true,
+        BRIDGE_HOT_SWAP_ENABLED: true,
+      });
+      registerBuiltinTools(registry, optionalConfig);
+      expect(registry.get('easyeda_execute')).toBeDefined();
+      expect(registry.get('easyeda_dev_hot_swap')).toBeDefined();
+      for (const tool of registry.getAllTools()) {
+        expect(typeof tool.annotations.readOnlyHint, tool.name).toBe('boolean');
+        expect(typeof tool.annotations.destructiveHint, tool.name).toBe('boolean');
+        expect(typeof tool.annotations.openWorldHint, tool.name).toBe('boolean');
+      }
+      expect(registry.get('easyeda_bom_export')?.annotations.destructiveHint).toBe(false);
+    });
+
+    it('publishes actual UI, destructive and external effects on the MCP wire', async () => {
+      registry.setProfile('experimental');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const server = new McpServer({ name: 'directory-annotation-test', version: '1.0.0' });
+      const client = new Client({ name: 'directory-annotation-client', version: '1.0.0' });
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      registry.registerAllOnServer(server, mockContext({ profile: 'experimental' }));
+      try {
+        await server.connect(serverTransport);
+        await client.connect(clientTransport);
+        const listed = await client.listTools();
+        expect(listed.tools).toHaveLength(registry.getAllTools().length);
+        for (const tool of listed.tools) {
+          expect(typeof tool.annotations?.readOnlyHint, tool.name).toBe('boolean');
+          expect(typeof tool.annotations?.destructiveHint, tool.name).toBe('boolean');
+          expect(typeof tool.annotations?.openWorldHint, tool.name).toBe('boolean');
+        }
+        const expected = {
+          easyeda_run_self_test: [true, false, false],
+          easyeda_canvas_capture: [true, false, false],
+          easyeda_canvas_capture_region: [false, false, false],
+          easyeda_canvas_locate: [false, false, false],
+          easyeda_schematic_capture_full_page: [false, false, false],
+          easyeda_schematic_validate_netlist: [false, false, false],
+          easyeda_rule_check_summary: [false, false, false],
+          easyeda_bom_sourcing: [true, false, true],
+          easyeda_schematic_delete_primitive: [false, true, false],
+          easyeda_schematic_modify_primitive: [false, true, false],
+          easyeda_project_save: [false, true, false],
+          easyeda_schematic_set_title_block: [false, true, false],
+          easyeda_pcb_modify_component: [false, true, false],
+          easyeda_pcb_export_route_context: [false, false, false],
+          easyeda_extension_call: [false, true, true],
+        };
+        for (const [name, [readOnlyHint, destructiveHint, openWorldHint]] of Object.entries(
+          expected,
+        )) {
+          expect(listed.tools.find((tool) => tool.name === name)?.annotations, name).toMatchObject({
+            readOnlyHint,
+            destructiveHint,
+            openWorldHint,
+          });
+        }
+      } finally {
+        await Promise.allSettled([client.close(), server.close()]);
+      }
+    });
+
+    it('keeps only previously reviewed native routine overwrites eligible while telling the host they overwrite', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      for (const name of [
+        'easyeda_schematic_modify_primitive',
+        'easyeda_schematic_set_pin_no_connect',
+        'easyeda_schematic_set_title_block',
+        'easyeda_project_save',
+        'easyeda_pcb_modify_component',
+      ]) {
+        const tool = registry.get(name)!;
+        expect(tool.annotations.destructiveHint, name).toBe(true);
+        expect(projectSessionConsentEligible(tool), name).toBe(true);
+        expect(projectSessionConsentEligible({ ...tool, risk: 'high' }), name).toBe(false);
+        expect(
+          projectSessionConsentEligible({ ...tool, sideEffect: 'external-action' }),
+          name,
+        ).toBe(false);
+      }
+      for (const name of [
+        'easyeda_schematic_delete_primitive',
+        'easyeda_pcb_delete_component',
+        'easyeda_pcb_rebuild_copper',
+        'easyeda_export_fabrication_package',
+        'easyeda_library_update_device_metadata',
+      ]) {
+        expect(projectSessionConsentEligible(registry.get(name)!), name).toBe(false);
+      }
+    });
+
+    it('requires the export boundary for additive DSN file creation', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const tool = registry.get('easyeda_pcb_export_route_context')!;
+      expect(sideEffectForTool(tool)).toBe('artifact-write');
+      expect(remoteRiskForTool(tool)).toBe('export');
+      expect(projectSessionConsentEligible(tool)).toBe(true);
+    });
+  });
+
+  describe('project-scoped native consent eligibility', () => {
+    it('uses an explicit allowlist for routine design writes and local exports', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const eligible = (name: string) => {
+        const tool = registry.get(name);
+        if (!tool) throw new Error(`Unknown tool: ${name}`);
+        return projectSessionConsentEligible(tool);
+      };
+      for (const name of [
+        'easyeda_schematic_add_text',
+        'easyeda_schematic_add_wire',
+        'easyeda_schematic_place_component',
+        'easyeda_schematic_modify_primitive',
+        'easyeda_project_save',
+        'easyeda_pcb_add_text',
+        'easyeda_pcb_add_track',
+        'easyeda_pcb_modify_component',
+        'easyeda_export_pdf',
+        'easyeda_export_gerbers',
+      ])
+        expect(eligible(name), name).toBe(true);
+
+      for (const name of [
+        'easyeda_schematic_delete_primitive',
+        'easyeda_schematic_batch_write',
+        'easyeda_schematic_sync_to_pcb',
+        'easyeda_pcb_add_via',
+        'easyeda_pcb_delete_component',
+        'easyeda_api_call',
+      ])
+        expect(eligible(name), name).toBe(false);
+
+      expect(
+        projectSessionConsentEligible(
+          createMockTool('future_unknown_write', 'core', {
+            risk: 'medium',
+            confirmWrite: true,
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        projectSessionConsentEligible(
+          createMockTool('external-action', 'core', {
+            risk: 'medium',
+            sideEffect: 'external-action',
+            confirmWrite: true,
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        projectSessionConsentEligible(
+          createMockTool('destructive-export', 'core', {
+            risk: 'medium',
+            sideEffect: 'artifact-write',
+            annotations: { destructiveHint: true },
+          }),
+        ),
+      ).toBe(false);
     });
   });
 
@@ -763,6 +1279,16 @@ describe('ToolRegistry', () => {
       expect(remoteRiskForTool(tool)).toBe(expected);
     });
 
+    it('classifies ordinary PCB trace and reversible component moves as writes', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      for (const name of ['easyeda_pcb_add_track', 'easyeda_pcb_modify_component']) {
+        const tool = registry.get(name);
+        expect(tool, name).toBeDefined();
+        expect(remoteRiskForTool(tool!), name).toBe('write');
+        expect(requiredScopeForRisk(remoteRiskForTool(tool!)), name).toBe('easyeda.write');
+      }
+    });
+
     it('enumerates every built-in high-risk tool and classifies non-export tools as destructive', () => {
       registerBuiltinTools(registry, TEST_CONFIG);
       const highRiskTools = registry
@@ -772,18 +1298,22 @@ describe('ToolRegistry', () => {
 
       expect(highRiskTools.map((tool) => tool.name)).toEqual([
         'easyeda_api_call',
+        'easyeda_extension_call',
         'easyeda_pcb_add_region',
-        'easyeda_pcb_add_track',
         'easyeda_pcb_add_via',
         'easyeda_pcb_add_zone',
         'easyeda_pcb_autoroute',
         'easyeda_pcb_delete_component',
         'easyeda_pcb_floorplan',
-        'easyeda_pcb_modify_component',
+        'easyeda_pcb_import_dxf_outline',
+        'easyeda_pcb_import_from_schematic',
+        'easyeda_pcb_place_batch',
         'easyeda_pcb_place_component',
         'easyeda_pcb_place_component_group',
         'easyeda_pcb_rebuild_copper',
         'easyeda_pcb_route_path_plan',
+        'easyeda_pcb_set_board_outline',
+        'easyeda_project_close',
         'easyeda_schematic_batch_write',
         'easyeda_schematic_layout_autofix_apply',
       ]);
@@ -827,6 +1357,300 @@ describe('ToolRegistry', () => {
     expect(registry.getEnabledTools().some((tool) => tool.name === 'easyeda_api_call')).toBe(true);
   });
 
+  it('exposes a lower-privilege API read tool without weakening the write tool', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const read = registry.get('easyeda_api_read');
+    const write = registry.get('easyeda_api_call');
+    expect(read).toMatchObject({
+      profile: 'full',
+      risk: 'low',
+      sideEffect: 'read-only',
+      confirmWrite: false,
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    });
+    expect(write).toMatchObject({
+      risk: 'high',
+      confirmWrite: true,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    });
+    expect(remoteRiskForTool(read!)).toBe('read');
+    expect(remoteRiskForTool(write!)).toBe('destructive');
+    expect(getRequiredToolScopes(read!)).toEqual(['api:read']);
+    expect(getRequiredToolScopes(write!)).toEqual(['api:write']);
+    const hotSwap = registry.get('easyeda_dev_hot_swap');
+    if (hotSwap) {
+      expect(getRequiredToolScopes(hotSwap)).toEqual(['bridge:execute']);
+    }
+    const regression = registry.get('easyeda_live_write_regression');
+    if (regression) {
+      expect(getRequiredToolScopes(regression)).toEqual(['diagnostics:write']);
+    }
+    const mockDiagnosticsWrite = createMockTool('custom_diag_tool', 'core', {
+      group: 'diagnostics',
+      confirmWrite: true,
+    });
+    expect(getRequiredToolScopes(mockDiagnosticsWrite)).toEqual(['diagnostics:write']);
+    const bridgeCall = vi.fn().mockResolvedValue({
+      path: 'PCB_PrimitiveVia.getAll',
+      result: [{ state: { PrimitiveId: 'via-a' } }],
+    });
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    await expect(
+      read?.handler(context, {
+        path: 'PCB_PrimitiveVia.getAll',
+        args: [],
+      }),
+    ).resolves.toMatchObject({ ok: true, result: [{ state: { PrimitiveId: 'via-a' } }] });
+    expect(bridgeCall).toHaveBeenCalledWith('api.read', {
+      path: 'PCB_PrimitiveVia.getAll',
+      args: [],
+    });
+    await expect(
+      read?.handler(context, {
+        path: 'PCB_PrimitiveVia.create',
+        args: [],
+      }),
+    ).resolves.toMatchObject({ ok: false, error: expect.stringMatching(/allowlist/) });
+    await expect(
+      read?.handler(context, {
+        path: 'PCB_PrimitiveVia.getAllAndDelete',
+        args: [],
+      }),
+    ).resolves.toMatchObject({ ok: false, error: expect.stringMatching(/allowlist/) });
+    // The MCP server rejects non-reviewed methods even when the bridge is mocked.
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+    expect(write?.confirmWrite).toBe(true);
+  });
+
+  it('allows the specific audited #944 paths and preserves typed wrong-focus errors', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const read = registry.get('easyeda_api_read');
+    const bridgeCall = vi.fn().mockResolvedValue({ result: [{ state: { PrimitiveId: 'pad' } }] });
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    const paths = [
+      'PCB_PrimitivePad.getAll',
+      'PCB_PrimitivePad.get',
+      'PCB_PrimitivePad.getAllPrimitiveId',
+      'PCB_PrimitiveVia.get',
+      'PCB_PrimitiveVia.getAllPrimitiveId',
+      'PCB_PrimitivePoured.getAllPrimitiveId',
+      'SCH_PrimitiveWire.getAllPrimitiveId',
+      'DMT_Board.getAllBoardsInfo',
+      'DMT_Schematic.getCurrentSchematicPageInfo',
+      'DMT_Schematic.getAllSchematicPagesInfo',
+    ];
+    for (const path of paths) {
+      await expect(read?.handler(context, { path })).resolves.toMatchObject({ ok: true });
+    }
+    expect(bridgeCall).toHaveBeenCalledTimes(paths.length);
+    for (const path of [
+      'PCB_Drc.check',
+      'PCB_PrimitivePad.modify',
+      'DMT_Schematic.createSchematic',
+      'PCB_PrimitivePad.getAllAndDelete',
+    ]) {
+      await expect(read?.handler(context, { path })).resolves.toMatchObject({ ok: false });
+    }
+    expect(bridgeCall).toHaveBeenCalledTimes(paths.length);
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error('Cannot read PCB: focused document is Sheet A (type 1).'), {
+        code: 'CONTEXT_UNAVAILABLE',
+        data: { focusedName: 'Sheet A', focusedDocumentType: 1 },
+      }),
+    );
+    await expect(
+      read?.handler(context, { path: 'PCB_PrimitivePad.getAll' }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error_code: 'CONTEXT_UNAVAILABLE',
+      details: { focusedName: 'Sheet A', focusedDocumentType: 1 },
+    });
+  });
+
+  it('preserves the context error code without inventing invalid native detail objects', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const read = registry.get('easyeda_api_read');
+    const bridgeCall = vi
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('document unloaded'), {
+          code: 'CONTEXT_UNAVAILABLE',
+          data: null,
+        }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error('document missing'), {
+          code: 'CONTEXT_UNAVAILABLE',
+          data: ['not an object'],
+        }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error('native runtime crashed'), {
+          code: 'NATIVE_ERROR',
+          data: { internal: 'not public' },
+        }),
+      );
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    for (const expected of ['document unloaded', 'document missing']) {
+      const result = await read?.handler(context, { path: 'PCB_PrimitivePad.getAll' });
+      expect(result).toMatchObject({
+        ok: false,
+        error: expected,
+        error_code: 'CONTEXT_UNAVAILABLE',
+      });
+      expect(result).not.toHaveProperty('details');
+    }
+    const unexpected = await read?.handler(context, { path: 'PCB_PrimitivePad.getAll' });
+    expect(unexpected).toMatchObject({ ok: false, error: 'native runtime crashed' });
+    expect(unexpected).not.toHaveProperty('error_code');
+    expect(unexpected).not.toHaveProperty('details');
+    expect(bridgeCall).toHaveBeenCalledTimes(3);
+  });
+
+  it('forwards reviewed aliases with compact defaults and explicit deep introspection', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_read');
+    const bridgeCall = vi
+      .fn()
+      .mockResolvedValueOnce({ result: [{ state: { PrimitiveId: 'via-2' } }] })
+      .mockResolvedValueOnce({
+        path: 'dmt_Pcb.getCurrentPcbInfo',
+        resolvedPath: 'eda.dmt_Pcb.getCurrentPcbInfo',
+        result: { pcb: true },
+      });
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    await expect(
+      tool?.handler(context, { path: 'pcb_PrimitiveVia.getAll' }),
+    ).resolves.toMatchObject({ ok: true, path: 'pcb_PrimitiveVia.getAll' });
+    await expect(
+      tool?.handler(context, {
+        path: 'dmt_Pcb.getCurrentPcbInfo',
+        args: [3, 'layer', true, null],
+        maxDepth: 9,
+        includeMethods: true,
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      path: 'dmt_Pcb.getCurrentPcbInfo',
+      resolvedPath: 'eda.dmt_Pcb.getCurrentPcbInfo',
+      result: { pcb: true },
+    });
+    expect(bridgeCall).toHaveBeenNthCalledWith(1, 'api.read', {
+      path: 'pcb_PrimitiveVia.getAll',
+      args: [],
+    });
+    expect(bridgeCall).toHaveBeenNthCalledWith(2, 'api.read', {
+      path: 'dmt_Pcb.getCurrentPcbInfo',
+      args: [3, 'layer', true, null],
+      maxDepth: 9,
+      includeMethods: true,
+    });
+  });
+
+  it('rejects non-reviewed native methods and malformed arguments before bridge invocation', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_read');
+    const bridgeCall = vi.fn();
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    for (const path of [
+      'DMT_Project.createProject',
+      'DMT_Project.save',
+      'PCB_PrimitiveVia.getState_Designator',
+      'PCB_PrimitiveVia.getAllAndDelete',
+      'SYS_Shell.exec',
+    ]) {
+      await expect(tool?.handler(context, { path, args: [] })).resolves.toMatchObject({
+        ok: false,
+      });
+    }
+    for (const args of [
+      [{ nested: 'not scalar' }],
+      [Number.NaN],
+      [Infinity],
+      Array.from({ length: 9 }, () => 'x'),
+    ]) {
+      await expect(
+        tool?.handler(context, {
+          path: 'PCB_PrimitiveVia.getAll',
+          args,
+        }),
+      ).rejects.toBeDefined();
+    }
+    expect(bridgeCall).not.toHaveBeenCalled();
+  });
+
+  it('returns explicit error for bridge failure without inventing a successful read', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_read');
+    const bridgeCall = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('native PCB focus unavailable'))
+      .mockRejectedValueOnce('non-Error rejection');
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    await expect(
+      tool?.handler(context, { path: 'PCB_PrimitiveVia.getAll' }),
+    ).resolves.toMatchObject({ ok: false, error: 'native PCB focus unavailable' });
+    await expect(
+      tool?.handler(context, { path: 'PCB_PrimitiveVia.getAll' }),
+    ).resolves.toMatchObject({ ok: false, error: 'non-Error rejection' });
+    expect(bridgeCall).toHaveBeenCalledTimes(2);
+  });
+
+  it('forwards includeMethods only on explicit opt-in for the high-risk API tool', async () => {
+    registry.setProfile('full');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_call');
+    const bridgeCall = vi.fn().mockResolvedValue({
+      path: 'SCH_PrimitiveWire.getAll',
+      result: [],
+    });
+    const context = mockContext({
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall } as ToolContext['bridge'],
+    });
+    await tool?.handler(context, { path: 'SCH_PrimitiveWire.getAll', confirmWrite: true });
+    await tool?.handler(context, {
+      path: 'SCH_PrimitiveWire.getAll',
+      confirmWrite: true,
+      maxDepth: 8,
+      includeMethods: true,
+    });
+    expect(bridgeCall).toHaveBeenNthCalledWith(1, 'api.call', {
+      path: 'SCH_PrimitiveWire.getAll',
+      args: [],
+    });
+    expect(bridgeCall).toHaveBeenNthCalledWith(2, 'api.call', {
+      path: 'SCH_PrimitiveWire.getAll',
+      args: [],
+      maxDepth: 8,
+      includeMethods: true,
+    });
+  });
+
   it('should not register easyeda_execute by default even for dev profile', () => {
     registry.setProfile('dev');
     registerBuiltinTools(registry, TEST_CONFIG);
@@ -847,6 +1671,55 @@ describe('ToolRegistry', () => {
 
     expect(registry.get('easyeda_execute')).toBeDefined();
     expect(registry.getEnabledTools().some((tool) => tool.name === 'easyeda_execute')).toBe(true);
+  });
+
+  it('reports a create call of easyeda_api_call that returns nothing as a failure', async () => {
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_call');
+    const bridgeCall = vi
+      .fn()
+      .mockResolvedValueOnce({ path: 'DMT_Project.createProject', result: null })
+      .mockResolvedValueOnce({ path: 'DMT_Project.createProject', result: undefined })
+      .mockResolvedValueOnce({ path: 'DMT_Project.getAllProjectsUuid', result: null })
+      .mockResolvedValueOnce({ path: 'DMT_Schematic.createSchematic', result: 'sch-uuid' });
+    const context = {
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall },
+      config: { bridgeTimeoutMs: 1000, artifactDir: '.easyeda-mcp-pro/artifacts' },
+    } as unknown as ToolContext;
+
+    await expect(
+      tool?.handler(context, {
+        path: 'DMT_Project.createProject',
+        args: ['x'],
+        confirmWrite: true,
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      path: 'DMT_Project.createProject',
+      error: expect.stringMatching(/nothing was created/),
+    });
+    await expect(
+      tool?.handler(context, {
+        path: 'DMT_Project.createProject',
+        args: ['x'],
+        confirmWrite: true,
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      path: 'DMT_Project.createProject',
+      error: expect.stringMatching(/undefined.*nothing was created/),
+    });
+    await expect(
+      tool?.handler(context, { path: 'DMT_Project.getAllProjectsUuid', args: [] }),
+    ).resolves.toMatchObject({ ok: true, result: null });
+    await expect(
+      tool?.handler(context, {
+        path: 'DMT_Schematic.createSchematic',
+        args: [],
+        confirmWrite: true,
+      }),
+    ).resolves.toMatchObject({ ok: true, result: 'sch-uuid' });
   });
 
   it('should require confirmation before generic API write calls reach the bridge', async () => {
@@ -877,6 +1750,46 @@ describe('ToolRegistry', () => {
       requires_confirmation: true,
     });
     expect(bridgeCall).not.toHaveBeenCalled();
+
+    const projectResult = await tool?.handler(context, {
+      path: 'DMT_Project.createProject',
+      args: ['folder'],
+      confirmWrite: false,
+    });
+    expect(projectResult).toMatchObject({
+      ok: false,
+      path: 'DMT_Project.createProject',
+      requires_confirmation: true,
+    });
+    expect(bridgeCall).not.toHaveBeenCalled();
+  });
+
+  it('forwards an optional maxDepth of easyeda_api_call to the bridge', async () => {
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_api_call');
+    const bridgeCall = vi.fn().mockResolvedValue({ path: 'PCB_Drc.check', result: [] });
+    const context = {
+      profile: 'full',
+      bridge: { connected: true, call: bridgeCall },
+      config: { bridgeTimeoutMs: 1000, artifactDir: '.easyeda-mcp-pro/artifacts' },
+    } as unknown as ToolContext;
+
+    await tool?.handler(context, { path: 'PCB_Drc.getCurrentRuleConfiguration', args: [] });
+    await tool?.handler(context, {
+      path: 'PCB_Drc.getCurrentRuleConfiguration',
+      args: [],
+      maxDepth: 10,
+    });
+
+    expect(bridgeCall).toHaveBeenNthCalledWith(1, 'api.call', {
+      path: 'PCB_Drc.getCurrentRuleConfiguration',
+      args: [],
+    });
+    expect(bridgeCall).toHaveBeenNthCalledWith(2, 'api.call', {
+      path: 'PCB_Drc.getCurrentRuleConfiguration',
+      args: [],
+      maxDepth: 10,
+    });
   });
 
   it('should intercept "Bridge not connected" errors and return friendly error content', async () => {
@@ -924,6 +1837,68 @@ describe('registered output schema compatibility', () => {
 });
 
 describe('ToolRegistry remote relay backend', () => {
+  it('uses the real paired gateway with read scope and no approval for the fingerprint', async () => {
+    const gateway = new RemoteGateway();
+    gateway.requireExplicitProjectSelection();
+    const identity = { userId: 'fingerprint-reader', scopes: ['easyeda.read'] as const };
+    const call = fingerprintReadFixture();
+    const session = gateway.registerExtension({
+      connectionId: 'fingerprint-fixture',
+      mode: 'hosted',
+      extensionVersion: '1.24.5',
+      activeProject: { projectId: 'proj-1', documentId: 'page-1', documentType: 'schematic' },
+      dispatch: async (request) => {
+        expect(request.riskLevel).toBe('read');
+        expect(request.requiresApproval).toBe(false);
+        return {
+          protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+          type: 'tool_response',
+          messageId: 'response-' + request.messageId,
+          sessionId: request.sessionId,
+          requestMessageId: request.messageId,
+          timestamp: new Date().toISOString(),
+          ok: true,
+          result: await call(request.toolName, request.input),
+          durationMs: 1,
+        };
+      },
+    });
+    const code = gateway.createPairingCode({ identity, sessionId: session.sessionId });
+    expect(gateway.completePairing({ identity, code, sessionId: session.sessionId })).toBe(true);
+    expect(gateway.selectPairedProject(identity, session.sessionId)).toBe(true);
+    const registry = new ToolRegistry();
+    registry.setProfile('pro');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_schematic_connectivity_fingerprint')!;
+    const ctx = mockContext({
+      profile: 'pro',
+      config: {
+        ...mockContext().config,
+        MCP_BRIDGE_BACKEND: 'remote_relay',
+        TOOL_SCOPES: 'schematic:read',
+      },
+      remote: { gateway },
+    });
+    const input = { projectId: 'proj-1', remoteSessionId: session.sessionId };
+    const authInfo = {
+      clientId: 'fixture-client',
+      scopes: ['easyeda:read'],
+      extra: { sub: identity.userId },
+    };
+    const result = await handleRegisteredToolCall(tool, ctx, input, { authInfo });
+    expect(result.structuredContent).toMatchObject({ hash: expect.any(String), componentCount: 1 });
+    expect(call).toHaveBeenCalledTimes(4);
+    const denied = await handleRegisteredToolCall(tool, ctx, input, {
+      authInfo: { ...authInfo, scopes: ['easyeda:write'] },
+    });
+    expect(denied.isError).toBe(true);
+    expect(denied.structuredContent).toMatchObject({
+      errorCode: ErrorCodes.REMOTE_RELAY,
+      details: { remoteCode: 'SCOPE_MISSING', status: 403 },
+    });
+    expect(call).toHaveBeenCalledTimes(4);
+  });
+
   it('advertises relay session and approval controls in remote MCP tool schemas', async () => {
     const routeToolRequest = vi.fn(async () => ({
       ok: true as const,
@@ -966,7 +1941,7 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1034,7 +2009,7 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: {} as any },
+        remote: { gateway: { captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1111,7 +2086,7 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1167,7 +2142,11 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
         remote: {
-          gateway: { authorizeToolInvocation, revokeInvocationGrant } as any,
+          gateway: {
+            authorizeToolInvocation,
+            revokeInvocationGrant,
+            captureFollowedSelection: () => undefined,
+          } as any,
         },
       }),
     );
@@ -1242,6 +2221,7 @@ describe('ToolRegistry remote relay backend', () => {
           gateway: {
             authorizeToolInvocation,
             routeToolRequest,
+            captureFollowedSelection: () => undefined,
             revokeInvocationGrant,
           } as any,
         },
@@ -1325,7 +2305,7 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_configured',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1362,7 +2342,7 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1433,7 +2413,7 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_client',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1476,7 +2456,7 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_headers',
         },
-        remote: { gateway: { routeToolRequest } as any },
+        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
       }),
     );
 
@@ -1488,5 +2468,102 @@ describe('ToolRegistry remote relay backend', () => {
     );
 
     expect(routeToolRequest.mock.calls[0]?.[0].identity).toBeUndefined();
+  });
+});
+
+describe('expected document guard input forwarding #946', () => {
+  it('forwards a typed expected PCB UUID from the MCP schema to the bridge and exposes the checked target', async () => {
+    const registry = new ToolRegistry();
+    const bridgeCall = vi.fn(async (method: string) =>
+      method === 'system.getStatus'
+        ? { documentTargetGuard: true }
+        : {
+            primitiveIds: ['segment-1'],
+            targetDocument: { uuid: 'pcb-copy', name: 'Copy', documentType: 'pcb' },
+          },
+    );
+    registry.register(
+      createMockTool('easyeda_pcb_add_track', 'core', {
+        group: 'pcb-write',
+        risk: 'high',
+        confirmWrite: true,
+        inputSchema: z.object({ confirmWrite: z.literal(true) }),
+        outputSchema: z.object({ ok: z.boolean() }),
+        handler: async (ctx) => {
+          await ctx.bridge.call('schematic.listNets', { projectId: 'project-1' });
+          await ctx.bridge.call('pcb.addTrack', { netName: 'GND', points: [] });
+          return { ok: true };
+        },
+      }),
+    );
+    const tool = registry.get('easyeda_pcb_add_track')!;
+    expect(
+      tool.inputSchema.safeParse({ confirmWrite: true, expectedPcbUuid: 'pcb-copy' }).success,
+    ).toBe(true);
+    expect(tool.inputSchema.safeParse({ confirmWrite: true, expectedPcbUuid: '' }).success).toBe(
+      false,
+    );
+
+    const { server, handlers } = mockMcpServer();
+    registry.registerAllOnServer(
+      server as never,
+      mockContext({ bridge: { connected: true, call: bridgeCall } }),
+    );
+    const result = await handlers.get('easyeda_pcb_add_track')!({
+      confirmWrite: true,
+      expectedPcbUuid: 'pcb-copy',
+    });
+    expect(result.isError).not.toBe(true);
+    expect(bridgeCall).toHaveBeenCalledWith(
+      'pcb.addTrack',
+      {
+        netName: 'GND',
+        points: [],
+        expectedPcbUuid: 'pcb-copy',
+      },
+      undefined,
+    );
+    expect(bridgeCall).toHaveBeenCalledWith('system.getStatus', {});
+    expect(bridgeCall).toHaveBeenCalledWith(
+      'schematic.listNets',
+      { projectId: 'project-1' },
+      undefined,
+    );
+    expect(result.structuredContent.targetDocument).toEqual({
+      uuid: 'pcb-copy',
+      name: 'Copy',
+      documentType: 'pcb',
+    });
+  });
+});
+
+describe('stale extension guard compatibility #946', () => {
+  it('rejects guarded writes if the connected extension does not advertise the guard', async () => {
+    const registry = new ToolRegistry();
+    const bridgeCall = vi.fn(async () => ({ capabilities: ['pcb.addTrack'] }));
+    registry.register(
+      createMockTool('easyeda_pcb_add_track', 'core', {
+        confirmWrite: true,
+        group: 'pcb-write',
+        inputSchema: z.object({ confirmWrite: z.literal(true) }),
+        handler: async (ctx) => {
+          await ctx.bridge.call('pcb.addTrack', {});
+          return { ok: true };
+        },
+      }),
+    );
+    const { server, handlers } = mockMcpServer();
+    registry.registerAllOnServer(
+      server as never,
+      mockContext({ bridge: { connected: true, call: bridgeCall } }),
+    );
+    const result = await handlers.get('easyeda_pcb_add_track')!({
+      expectedPcbUuid: 'copied-board',
+      confirmWrite: true,
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('TARGET_DOCUMENT_GUARD_UNAVAILABLE');
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+    expect(bridgeCall).toHaveBeenCalledWith('system.getStatus', {});
   });
 });

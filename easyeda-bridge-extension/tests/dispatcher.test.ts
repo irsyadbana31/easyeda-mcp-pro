@@ -3,16 +3,51 @@ import { createDispatcher } from '../src/dispatcher.js';
 import type { DispatcherToolkit } from '../src/toolkit.js';
 
 function makeToolkit(edaGlobal: Record<string, unknown>): DispatcherToolkit {
+  const wire = edaGlobal.SCH_PrimitiveWire as
+    { getAll?: () => Promise<unknown[]>; getAllPrimitiveId?: () => Promise<string[]> } | undefined;
+  // Test fixtures supply the second supported native read API automatically;
+  // live source still fails closed if that production API is missing.
+  const runtime =
+    wire?.getAll && !wire.getAllPrimitiveId
+      ? {
+          ...edaGlobal,
+          SCH_PrimitiveWire: {
+            ...wire,
+            getAllPrimitiveId: async () =>
+              ((await wire.getAll?.()) ?? []).map(
+                (v: any) => v.getState_PrimitiveId?.() ?? v.primitiveId ?? v.state?.PrimitiveId,
+              ),
+          },
+        }
+      : edaGlobal;
   return {
-    getEda: () => edaGlobal,
+    getEda: () => runtime,
     getEDA: () => undefined,
     getApi: () => undefined,
-    getGlobal: () => edaGlobal,
+    getGlobal: () => runtime,
     log: () => {},
     showToast: () => {},
     getBridgeMaxPayloadSize: () => 1_048_576,
     getBridgeVersion: () => '1.0.0',
   };
+}
+
+// PCB list routes must bind the requested native project UUID to the focused PCB.
+const scopedPcbParams = { projectId: 'verified-project-uuid' };
+function makeVerifiedPcbToolkit(native: Record<string, unknown> = {}): DispatcherToolkit {
+  return makeToolkit({
+    ...native,
+    DMT_SelectControl: {
+      getCurrentDocumentInfo: async () => ({
+        documentType: 3,
+        uuid: 'verified-pcb-uuid',
+        parentProjectUuid: scopedPcbParams.projectId,
+      }),
+    },
+    DMT_Project: {
+      getCurrentProjectInfo: async () => ({ uuid: scopedPcbParams.projectId }),
+    },
+  });
 }
 
 /** Minimal wire primitive exposing the getState_* getters the dispatcher reads. */
@@ -99,8 +134,8 @@ function fakeSchematicPart(
 }
 
 describe('createDispatcher', () => {
-  it('delegates project open, save, and export through the extracted domain', async () => {
-    const openProject = vi.fn(async () => 'opened');
+  it('keeps legacy project.open safe when current project cannot be verified', async () => {
+    const openProject = vi.fn(async () => true);
     const saveAll = vi.fn(async () => 'saved');
     const getManufactureData = vi.fn(async (params: unknown) => ({ exported: params }));
     const dispatcher = createDispatcher(
@@ -112,18 +147,21 @@ describe('createDispatcher', () => {
     );
     const exportParams = { projectId: 'project-1', format: 'zip' };
 
-    await expect(dispatcher.dispatch('project.open', { projectId: 'project-1' })).resolves.toBe(
-      'opened',
-    );
-    await expect(dispatcher.dispatch('project.save', { projectId: 'project-1' })).resolves.toBe(
-      'saved',
-    );
+    await expect(
+      dispatcher.dispatch('project.open', { projectId: 'project-1', confirmWrite: true }),
+    ).rejects.toThrow('No EasyEDA API implementation found for dmt_Project.getCurrentProjectInfo');
+    await expect(
+      dispatcher.dispatch('project.save', { projectId: 'project-1' }),
+    ).resolves.toMatchObject({
+      success: false,
+      status: 'confirm_write_required',
+    });
     await expect(dispatcher.dispatch('project.export', exportParams)).resolves.toEqual({
       exported: exportParams,
     });
 
-    expect(openProject).toHaveBeenCalledWith('project-1');
-    expect(saveAll).toHaveBeenCalledWith();
+    expect(openProject).not.toHaveBeenCalled();
+    expect(saveAll).not.toHaveBeenCalled();
     expect(getManufactureData).toHaveBeenCalledWith(exportParams);
   });
 
@@ -132,16 +170,28 @@ describe('createDispatcher', () => {
     const getDsnFile = vi.fn(async (fileName: unknown) => ({ kind: 'dsn', fileName }));
     const getPickAndPlaceFile = vi.fn(async (params: unknown) => ({ kind: 'pick-place', params }));
     const getPdfFile = vi.fn(async (params: unknown) => ({ kind: 'pdf', params }));
-    const getNetlist = vi.fn(async (params: unknown) => ({ kind: 'netlist', params }));
+    const getNetlist = vi.fn(async (fileName: unknown, format: unknown) => ({
+      kind: 'netlist',
+      fileName,
+      format,
+    }));
     const dispatcher = createDispatcher(
       makeToolkit({
+        DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'project-1' }) },
+        DMT_SelectControl: {
+          getCurrentDocumentInfo: async () => ({
+            documentType: 3,
+            uuid: 'pcb-1',
+            parentProjectUuid: 'project-1',
+          }),
+        },
         PCB_ManufactureData: {
+          getNetlistFile: getNetlist,
           getGerberFile,
           getDsnFile,
           getPickAndPlaceFile,
           getPdfFile,
         },
-        SCH_Netlist: { getNetlist },
       }),
     );
 
@@ -162,18 +212,97 @@ describe('createDispatcher', () => {
     });
     await expect(dispatcher.dispatch('export.pdf', { what: 'board' })).resolves.toEqual({
       kind: 'pdf',
-      params: { what: 'board' },
+      params: undefined,
     });
-    await expect(dispatcher.dispatch('export.netlist', { format: 'spice' })).resolves.toEqual({
+    await expect(
+      dispatcher.dispatch('export.netlist', { projectId: 'project-1', format: 'pads' }),
+    ).resolves.toEqual({
       kind: 'netlist',
-      params: { format: 'spice' },
+      fileName: 'project-1-netlist',
+      format: 'PADS',
     });
 
     expect(getGerberFile).toHaveBeenCalledWith('project-1');
     expect(getDsnFile).toHaveBeenCalledWith('board.dsn');
-    expect(getPickAndPlaceFile).toHaveBeenCalledWith('project-1');
-    expect(getPdfFile).toHaveBeenCalledWith({ what: 'board' });
-    expect(getNetlist).toHaveBeenCalledWith({ format: 'spice' });
+    expect(getPickAndPlaceFile).toHaveBeenCalledWith('project-1', 'csv');
+    expect(getPdfFile).toHaveBeenCalledWith(undefined, undefined);
+    expect(getNetlist).toHaveBeenCalledWith('project-1-netlist', 'PADS');
+  });
+
+  describe('native netlist export project identity', () => {
+    it.each([1, 3])(
+      'refuses an unrelated project before native netlist generation (type %i)',
+      async (documentType) => {
+        const getNetlistFile = vi.fn(async () => 'foreign-file');
+        const dispatcher = createDispatcher(
+          makeToolkit({
+            DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'active-project' }) },
+            DMT_SelectControl: {
+              getCurrentDocumentInfo: async () => ({
+                documentType,
+                uuid: 'active-document',
+                parentProjectUuid: 'active-project',
+              }),
+            },
+            SCH_ManufactureData: { getNetlistFile },
+            PCB_ManufactureData: { getNetlistFile },
+          }),
+        );
+        await expect(
+          dispatcher.dispatch('export.netlist', { projectId: 'wrong-project', format: 'pads' }),
+        ).rejects.toMatchObject({ code: 'PROJECT_INACTIVE' });
+        expect(getNetlistFile).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      { uuid: 'active-document', parentProjectUuid: 'different-project' },
+      { parentProjectUuid: 'active-project' },
+    ])('refuses missing or foreign native document identity: %j', async (identity) => {
+      const getNetlistFile = vi.fn(async () => 'foreign-file');
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'active-project' }) },
+          DMT_SelectControl: {
+            getCurrentDocumentInfo: async () => ({ documentType: 1, ...identity }),
+          },
+          SCH_ManufactureData: { getNetlistFile },
+        }),
+      );
+      await expect(
+        dispatcher.dispatch('export.netlist', { projectId: 'active-project', format: 'pads' }),
+      ).rejects.toMatchObject({ code: 'CONTEXT_UNAVAILABLE' });
+      expect(getNetlistFile).not.toHaveBeenCalled();
+    });
+
+    it.each([1, 3])(
+      'discards the netlist if native document identity changes during export (type %i)',
+      async (documentType) => {
+        let uuid = 'initial-document';
+        const getNetlistFile = vi.fn(async () => {
+          uuid = 'different-document';
+          return 'stale-file';
+        });
+        const dispatcher = createDispatcher(
+          makeToolkit({
+            DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'active-project' }) },
+            DMT_SelectControl: {
+              getCurrentDocumentInfo: async () => ({
+                documentType,
+                uuid,
+                parentProjectUuid: 'active-project',
+              }),
+            },
+            SCH_ManufactureData: { getNetlistFile },
+            PCB_ManufactureData: { getNetlistFile },
+          }),
+        );
+        await expect(
+          dispatcher.dispatch('export.netlist', { projectId: 'active-project', format: 'pads' }),
+        ).rejects.toMatchObject({ code: 'CONTEXT_UNAVAILABLE' });
+        expect(getNetlistFile).toHaveBeenCalledOnce();
+      },
+    );
   });
 
   it('returns a dispatcher with a sorted, non-empty method list and a build id', () => {
@@ -374,6 +503,54 @@ describe('createDispatcher', () => {
     expect(getAll).toHaveBeenCalled();
     expect(result.total).toBe(1);
     expect(result.samples[0].net).toBe('NET_A');
+  });
+
+  it.each([
+    'system.inspectWires',
+    'schematic.listNets',
+    'schematic.listComponents',
+    'schematic.getSheetInfo',
+  ])(
+    'rejects %s for a requested project when the active native context is missing',
+    async (method) => {
+      const getAll = vi.fn(async () => []);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          DMT_Project: { getCurrentProjectInfo: async () => undefined },
+          DMT_SelectControl: { getCurrentDocumentInfo: async () => undefined },
+          SCH_PrimitiveWire: { getAll },
+          SCH_PrimitiveComponent: { getAll },
+        }),
+      );
+      await expect(
+        dispatcher.dispatch(method, { projectId: 'intended', scope: 'focused' }),
+      ).rejects.toMatchObject({ code: 'PROJECT_INACTIVE' });
+      expect(getAll).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a focused wire read if the selected schematic changes during enumeration', async () => {
+    let page = 'first';
+    const getAll = vi.fn(async () => {
+      page = 'second';
+      return [];
+    });
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Project: { getCurrentProjectInfo: async () => ({ uuid: 'intended' }) },
+        DMT_SelectControl: {
+          getCurrentDocumentInfo: async () => ({
+            uuid: page,
+            parentProjectUuid: 'intended',
+            documentType: 1,
+          }),
+        },
+        SCH_PrimitiveWire: { getAll },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('system.inspectWires', { projectId: 'intended', scope: 'focused' }),
+    ).rejects.toMatchObject({ code: 'CONTEXT_UNAVAILABLE' });
   });
 
   it('refuses addWire when a point collides with a wire on a different net', async () => {
@@ -648,17 +825,26 @@ describe('createDispatcher', () => {
     };
   }
 
-  it('schematic.listNets treats a null component inventory as empty physical inventory', async () => {
-    const dispatcher = createDispatcher(
-      makeToolkit({
-        SCH_PrimitiveComponent: { getAll: async () => null },
-        SCH_PrimitiveWire: { getAll: async () => [] },
-        SCH_Net: { getAllNets: async () => [{ netName: 'STALE_NET' }] },
-      }),
-    );
+  it.each([null, undefined, { items: [] }])(
+    'schematic.listNets rejects malformed focused-page component inventory %s',
+    async (value) => {
+      const getAllWires = vi.fn(async () => []);
+      const getAllNets = vi.fn(async () => [{ netName: 'STALE_NET' }]);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          SCH_PrimitiveComponent: { getAll: async () => value },
+          SCH_PrimitiveWire: { getAll: getAllWires },
+          SCH_Net: { getAllNets },
+        }),
+      );
 
-    await expect(dispatcher.dispatch('schematic.listNets', {})).resolves.toEqual([]);
-  });
+      await expect(dispatcher.dispatch('schematic.listNets', {})).rejects.toThrow(
+        'SCH_PrimitiveComponent.getAll returned a non-array collection',
+      );
+      expect(getAllWires).not.toHaveBeenCalled();
+      expect(getAllNets).not.toHaveBeenCalled();
+    },
+  );
 
   it('schematic.listNets drops a zero-node name seen only in the native net catalog', async () => {
     const dispatcher = createDispatcher(
@@ -714,6 +900,32 @@ describe('createDispatcher', () => {
 
     await expect(dispatcher.dispatch('schematic.listNets', {})).resolves.toEqual([
       { netName: 'UNVERIFIED_NET', nodes: [] },
+    ]);
+  });
+
+  // Live (EasyEDA Pro 3.2.209, 2026-11-02): with a second schematic of the
+  // project open, getAll(undefined, true) returns its net flags too; one of
+  // them sitting on a wire end of the focused page put that pin on its net.
+  it('schematic.listNets reads only the focused page, not net flags of other loaded schematics', async () => {
+    const u4 = fakeSchematicPart('U4', [fakeSchematicPin('11', 595, 1155)]);
+    const foreignFlag = fakeNetFlag('V_LED', 605, 1155);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveComponent: {
+          getAll: async (_type?: string, allSchematicPages?: boolean) =>
+            allSchematicPages ? [u4, foreignFlag] : [u4],
+        },
+        SCH_PrimitiveWire: {
+          getAll: async () => [fakeWire('w1', 'U4_OUT6', [605, 1155, 595, 1155])],
+        },
+      }),
+    );
+
+    await expect(dispatcher.dispatch('schematic.listNets', {})).resolves.toEqual([
+      {
+        netName: 'U4_OUT6',
+        nodes: [{ component: 'U4', pin: '11', x: 595, y: 1155, source: 'coordinate-fallback' }],
+      },
     ]);
   });
 
@@ -917,8 +1129,8 @@ describe('createDispatcher', () => {
   // all "@"-prefixed fields, ID) are read-only through this RPC — writing
   // them individually either no-ops silently (Symbol) or throws a native
   // TypeError (Border) — and including them in a full round-trip corrupts
-  // the record server-side. Fix: never read/merge the snapshot at all, send
-  // ONLY the caller's explicit patch, and reject any field outside a
+  // the record server-side. Fix: never round-trip the snapshot; complete
+  // ONLY requested safe fields, and reject any field outside a
   // confirmed-safe allowlist before it ever reaches the native call.
   it('schematic.setTitleBlock sends only the caller-supplied fields, never a snapshot round-trip', async () => {
     const modifySchematicPageTitleBlock = vi.fn(async () => true);
@@ -941,9 +1153,132 @@ describe('createDispatcher', () => {
       fields: { Company: { value: 'ACME', showValue: true } },
     });
     expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(true, {
-      Company: { value: 'ACME', showValue: true },
+      Company: { value: 'ACME', showTitle: false, showValue: true },
     });
     expect(result).toEqual({ success: true });
+  });
+
+  it('schematic.setTitleBlock preserves omitted native flags and whole-block visibility', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: false,
+            titleBlockData: {
+              Reviewed: { showTitle: false, showValue: true, value: '' },
+              Symbol: { showTitle: false, showValue: false, value: 'Drawing-Symbol_A4' },
+            },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await dispatcher.dispatch('schematic.setTitleBlock', {
+      fields: { Reviewed: { value: 'QA' } },
+    });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(false, {
+      Reviewed: { value: 'QA', showTitle: false, showValue: true },
+    });
+  });
+
+  it('schematic.setTitleBlock preserves the current value for a visibility-only patch', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: false, showValue: true, value: 'Original' } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await dispatcher.dispatch('schematic.setTitleBlock', {
+      fields: { Reviewed: { showValue: false } },
+    });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(true, {
+      Reviewed: { value: 'Original', showTitle: false, showValue: false },
+    });
+  });
+
+  it('schematic.setTitleBlock refuses missing native field evidence before any write', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: null, showValue: true, value: '' } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields: { Reviewed: { value: 'QA' } } }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
+  });
+
+  it('schematic.setTitleBlock refuses unknown whole-block visibility before writing', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({ titleBlockData: {} }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields: {} }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
+  });
+
+  it('schematic.setTitleBlock accepts explicit complete fields without inferring missing state', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({ showTitleBlock: true }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    const fields = { Version: { showTitle: true, showValue: false, value: 2 } };
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields, showTitleBlock: false }),
+    ).resolves.toEqual({ success: true });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(false, fields);
+  });
+
+  it('schematic.setTitleBlock rejects missing current values and malformed visibility', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: false, showValue: true } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', {
+        fields: { Reviewed: { showValue: false } },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', {
+        fields: { Reviewed: { showValue: 'yes', value: 'QA' } },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
   });
 
   it('schematic.setTitleBlock rejects fields outside the confirmed-safe allowlist', async () => {
@@ -990,6 +1325,22 @@ describe('createDispatcher', () => {
     expect(result).toEqual({ synced: true });
   });
 
+  it.each([undefined, false, null])(
+    'schematic.syncToPcb does not report a request for native result %s',
+    async (nativeResult) => {
+      const importChanges = vi.fn(async () => nativeResult);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          DMT_Schematic: { getCurrentSchematicInfo: async () => ({ uuid: 'sch-1' }) },
+          SCH_Document: { importChanges },
+        }),
+      );
+      const result = await dispatcher.dispatch('schematic.syncToPcb', {});
+      expect(importChanges).toHaveBeenCalledOnce();
+      expect(result).toEqual({ synced: false });
+    },
+  );
+
   it('schematic.syncToPcb refuses when the schematic tab is not focused', async () => {
     const importChanges = vi.fn(async () => true);
     const dispatcher = createDispatcher(
@@ -1021,7 +1372,7 @@ describe('createDispatcher', () => {
         {
           className: 'SCH_PrimitiveWire',
           runtimePaths: ['eda.SCH_PrimitiveWire'],
-          methods: ['getAll'],
+          methods: ['getAll', 'getAllPrimitiveId'],
         },
       ],
       total: 1,
@@ -1072,7 +1423,34 @@ describe('createDispatcher', () => {
     expect(result.resolvedPath).toBe('eda.SCH_PrimitiveWire.getAll');
   });
 
-  it('api.call normalization preserves complete arrays, objects, state, and method metadata', async () => {
+  it('routes only allowed read-only getters through api.read', async () => {
+    const getAll = vi.fn(async () => [{ getState_PrimitiveId: () => 'via-01' }]);
+    const create = vi.fn();
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        PCB_PrimitiveVia: { getAll, create },
+        DMT_SelectControl: {
+          getCurrentDocumentInfo: async () => ({ documentType: 3, uuid: 'pcb-a' }),
+        },
+      }),
+    );
+    const result = (await dispatcher.dispatch('api.read', {
+      path: 'PCB_PrimitiveVia.getAll',
+      args: [],
+    })) as { result: Array<Record<string, unknown>> };
+    expect(result.result[0]).toMatchObject({ state: { PrimitiveId: 'via-01' } });
+    expect(result.result[0]).not.toHaveProperty('__methods');
+    await expect(
+      dispatcher.dispatch('api.read', {
+        path: 'PCB_PrimitiveVia.create',
+        args: [],
+      }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(create).not.toHaveBeenCalled();
+    expect(getAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('api.call defaults to compact state results but allows explicit method inspection', async () => {
     const shared = { marker: 'shared' };
     const introspected: Record<string, unknown> = Object.fromEntries(
       Array.from({ length: 90 }, (_, index) => [`key${index}`, index]),
@@ -1114,7 +1492,15 @@ describe('createDispatcher', () => {
     expect(response.result.items.at(-1)).toBe(150);
     expect(response.result.introspected.key89).toBe(89);
     expect(response.result.introspected.state.Field89).toBe(89);
-    expect(response.result.introspected.__methods).toContain('method129');
+    expect(response.result.introspected.__methods).toBeUndefined();
+    const verbose = (await dispatcher.dispatch('api.call', {
+      path: 'SCH_PrimitiveWire.getAll',
+      args: [],
+      includeMethods: true,
+    })) as {
+      result: { introspected: { __methods: string[] } };
+    };
+    expect(verbose.result.introspected.__methods).toContain('method129');
     expect(response.result.repeatedReferences).toEqual([
       { marker: 'shared' },
       { marker: 'shared' },
@@ -1562,6 +1948,39 @@ describe('createDispatcher', () => {
     });
   });
 
+  it('board.getDesignRules reads the selected stable configuration without beta net-class APIs', async () => {
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Pcb: { getCurrentPcbInfo: async () => ({ uuid: 'pcb-rules' }) },
+        pcb_Drc: {
+          getCurrentRuleConfigurationName: async () => 'JLCPCB Capability(Two Layers Board)',
+          getRuleConfiguration: async () => ({
+            config: {
+              Spacing: {
+                'Safe Spacing': {
+                  copperThickness1oz: {
+                    isSetDefault: true,
+                    table: [[0.254, 0.152], [0.3]],
+                  },
+                },
+              },
+            },
+          }),
+        },
+      }),
+    );
+
+    await expect(dispatcher.dispatch('board.getDesignRules', {})).resolves.toEqual({
+      available: true,
+      activeRuleConfigurationName: 'JLCPCB Capability(Two Layers Board)',
+      hasClearanceRules: true,
+      minimumClearanceMm: 0.152,
+      clearanceRuleCount: 3,
+      activeSpacingMatrices: ['copperThickness1oz'],
+      source: 'active_rule_configuration',
+    });
+  });
+
   it('delegates board dimensions and feature summaries through the extracted domain', async () => {
     const lineGetAll = vi
       .fn()
@@ -1578,7 +1997,11 @@ describe('createDispatcher', () => {
     const padGetAll = vi
       .fn()
       .mockResolvedValueOnce([
-        { getState_HoleType: () => 'MountingHole', getState_HoleSize: () => 1 },
+        {
+          getState_Layer: () => 12,
+          getState_Hole: () => ['ROUND', 1],
+          getState_Metallization: () => true,
+        },
       ])
       .mockResolvedValueOnce([1, 2]);
     const dispatcher = createDispatcher(
@@ -1587,7 +2010,12 @@ describe('createDispatcher', () => {
         pcb_PrimitiveLine: { getAll: lineGetAll },
         pcb_PrimitiveArc: { getAll: async () => [] },
         pcb_PrimitivePad: { getAll: padGetAll },
-        pcb_PrimitiveVia: { getAll: async () => [1] },
+        pcb_PrimitiveVia: {
+          getAll: vi
+            .fn()
+            .mockResolvedValueOnce([{ getState_HoleDiameter: () => 20 }])
+            .mockResolvedValueOnce([1]),
+        },
         pcb_PrimitivePour: { getAll: async () => [1, 2, 3, 4] },
         pcb_PrimitiveFill: { getAll: async () => [1, 2] },
         pcb_PrimitiveRegion: { getAll: async () => [1, 2, 3] },
@@ -1599,7 +2027,12 @@ describe('createDispatcher', () => {
       widthMm: 10,
       heightMm: 5,
       shape: 'custom',
-      mountingHoleCount: 1,
+      mountingHoleCount: undefined,
+      drilledPadCount: 1,
+      platedDrillPadCount: 1,
+      unplatedDrillPadCount: 0,
+      minDrillMm: 0.0254,
+      unknownFields: [],
       areaMm2: 50,
       hasOutline: true,
     });
@@ -1611,6 +2044,7 @@ describe('createDispatcher', () => {
       regions: 3,
       pads: 2,
       components: 5,
+      unknownFeatures: [],
     });
   });
 
@@ -1634,10 +2068,9 @@ describe('createDispatcher', () => {
       'pcb.listTracks',
       'pcb.listVias',
     ]) {
-      await expect(dispatcher.dispatch(method, {})).rejects.toMatchObject({
-        code: 'CONTEXT_UNAVAILABLE',
-        message: 'No active PCB document is focused.',
-      });
+      await expect(dispatcher.dispatch(method, scopedPcbParams)).rejects.toThrow(
+        'PCB project identity unavailable',
+      );
     }
     expect(getAll).not.toHaveBeenCalled();
   });
@@ -1916,10 +2349,10 @@ describe('createDispatcher', () => {
       100,
       5000,
       'TEST',
-      'NotoSansMonoCJKsc-Regular',
-      1,
-      0.15,
-      0,
+      'default',
+      45,
+      6,
+      3,
       0,
       false,
       0,
@@ -2079,6 +2512,7 @@ describe('createDispatcher', () => {
         lcsc: 'C17513',
         quantity: 2,
         manufacturer: 'Example',
+        mpn: 'RES-1K',
       },
     ]);
     await expect(dispatcher.dispatch('bom.validate', {})).resolves.toEqual({
@@ -2131,7 +2565,8 @@ describe('createDispatcher', () => {
     await expect(dispatcher.dispatch('bom.generate', { groupBy: 'footprint' })).resolves.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ reference: 'R1', footprint: 'R0603' }),
-        expect.objectContaining({ reference: 'R2, R3', footprint: '' }),
+        expect.objectContaining({ reference: 'R2', footprint: '', value: '1k' }),
+        expect.objectContaining({ reference: 'R3', footprint: '', value: '' }),
       ]),
     );
     await expect(dispatcher.dispatch('bom.generate', { groupBy: 'value' })).resolves.toEqual(
@@ -2141,6 +2576,64 @@ describe('createDispatcher', () => {
         expect.objectContaining({ reference: 'R3', value: '' }),
       ]),
     );
+  });
+
+  it('preserves BOM manufacturer part identity and separates same-value distinct packages', async () => {
+    const makePart = (id: string, footprint: string, mpn: string) => ({
+      getState_PrimitiveId: () => id,
+      getState_ComponentType: () => 'part',
+      getState_Component: () => ({ uuid: id + '-device', libraryUuid: 'lib', name: 'RES' }),
+      getState_Designator: () => id,
+      getState_Name: () => '10k',
+      getState_Footprint: () => ({ name: footprint }),
+      getState_SupplierId: () => 'C12345',
+      getState_Manufacturer: () => 'Vishay',
+      getState_ManufacturerId: () => mpn,
+      getState_OtherProperty: () => ({}),
+    });
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveComponent: {
+          getAll: async () => [
+            makePart('R1', '0603', 'MPN-0603'),
+            makePart('R2', '0805', 'MPN-0805'),
+            makePart('R3', '0603', 'MPN-0603'),
+            makePart('R4', '0603', 'MPN-OTHER'),
+          ],
+        },
+      }),
+    );
+    for (const groupBy of ['value', 'lcsc', 'footprint']) {
+      const result = (await dispatcher.dispatch('bom.generate', { groupBy })) as Array<{
+        reference: string;
+        footprint: string;
+        mpn?: string;
+        quantity: number;
+      }>;
+      expect(result).toHaveLength(3);
+      expect(result).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            reference: 'R1, R3',
+            quantity: 2,
+            footprint: '0603',
+            mpn: 'MPN-0603',
+          }),
+          expect.objectContaining({
+            reference: 'R2',
+            quantity: 1,
+            footprint: '0805',
+            mpn: 'MPN-0805',
+          }),
+          expect.objectContaining({
+            reference: 'R4',
+            quantity: 1,
+            footprint: '0603',
+            mpn: 'MPN-OTHER',
+          }),
+        ]),
+      );
+    }
   });
 
   // PCB readback: field names below are the getState_* getters observed live
@@ -2157,9 +2650,9 @@ describe('createDispatcher', () => {
       getState_PrimitiveLock: () => false,
     };
     const dispatcher = createDispatcher(
-      makeToolkit({ PCB_PrimitiveVia: { getAll: async () => [via] } }),
+      makeVerifiedPcbToolkit({ PCB_PrimitiveVia: { getAll: async () => [via] } }),
     );
-    const result = (await dispatcher.dispatch('pcb.listVias', {})) as {
+    const result = (await dispatcher.dispatch('pcb.listVias', scopedPcbParams)) as {
       total: number;
       items: Array<Record<string, unknown>>;
     };
@@ -2192,9 +2685,9 @@ describe('createDispatcher', () => {
       getState_PrimitiveLock: () => false,
     };
     const dispatcher = createDispatcher(
-      makeToolkit({ PCB_PrimitiveLine: { getAll: async () => [line] } }),
+      makeVerifiedPcbToolkit({ PCB_PrimitiveLine: { getAll: async () => [line] } }),
     );
-    const result = (await dispatcher.dispatch('pcb.listTracks', {})) as {
+    const result = (await dispatcher.dispatch('pcb.listTracks', scopedPcbParams)) as {
       total: number;
       items: Array<Record<string, unknown>>;
     };
@@ -2233,9 +2726,9 @@ describe('createDispatcher', () => {
       getState_PrimitiveLock: () => false,
     };
     const dispatcher = createDispatcher(
-      makeToolkit({ PCB_PrimitiveComponent: { getAll: async () => [comp] } }),
+      makeVerifiedPcbToolkit({ PCB_PrimitiveComponent: { getAll: async () => [comp] } }),
     );
-    const result = (await dispatcher.dispatch('pcb.listComponents', {})) as {
+    const result = (await dispatcher.dispatch('pcb.listComponents', scopedPcbParams)) as {
       total: number;
       items: Array<Record<string, unknown>>;
     };
@@ -2259,22 +2752,440 @@ describe('createDispatcher', () => {
     });
   });
 
-  it('legacy PCB read methods return an empty list when their native class is unavailable', async () => {
-    const dispatcher = createDispatcher(makeToolkit({}));
-    for (const method of ['pcb.listVias', 'pcb.listTracks', 'pcb.listComponents']) {
-      await expect(dispatcher.dispatch(method, {})).resolves.toEqual({
-        total: 0,
-        items: [],
+  it('pcb.listComponentPadConnections reports only source-bound native associated primitives', async () => {
+    const getter = vi.fn(async (_centerOnly: boolean) => [
+      {
+        getState_PrimitiveId: () => 'trace-1',
+        getState_PrimitiveType: () => 3,
+        getState_Net: () => 'VCC',
+        getState_Layer: () => 1,
+      },
+    ]);
+    const pad = {
+      getState_PrimitiveId: () => 'pad-8',
+      getState_ParentComponentPrimitiveId: () => 'U3-id',
+      getState_PadNumber: () => '8',
+      getState_Net: () => 'VCC',
+      getConnectedPrimitives: getter,
+    };
+    const dispatcher = createDispatcher(
+      makeVerifiedPcbToolkit({
+        PCB_PrimitiveComponent: {
+          getAll: async () => [{ getState_PrimitiveId: () => 'U3-id' }],
+          getAllPinsByPrimitiveId: async () => [pad],
+        },
+      }),
+    );
+    const result = await dispatcher.dispatch('pcb.listComponentPadConnections', {
+      ...scopedPcbParams,
+      componentPrimitiveId: 'U3-id',
+      padNumber: '8',
+    });
+    expect(getter).toHaveBeenCalledOnce();
+    expect(getter).toHaveBeenCalledWith(false);
+    expect(result).toEqual({
+      evidence: 'native_reported',
+      componentPrimitiveId: 'U3-id',
+      padPrimitiveId: 'pad-8',
+      padNumber: '8',
+      net: 'VCC',
+      connected: [{ primitiveId: 'trace-1', nativeType: 3, net: 'VCC', layer: 1 }],
+      interpretation: 'native-api-association-only; electrical-continuity-UNKNOWN',
+    });
+    getter.mockClear();
+    const centre = await dispatcher.dispatch('pcb.listComponentPadConnections', {
+      ...scopedPcbParams,
+      componentPrimitiveId: 'U3-id',
+      padNumber: '8',
+      onlyCentreConnection: true,
+    });
+    expect(getter).toHaveBeenCalledExactlyOnceWith(true);
+    expect(centre).toMatchObject({
+      evidence: 'native_reported_centre',
+      connected: [{ primitiveId: 'trace-1', nativeType: 3, net: 'VCC', layer: 1 }],
+    });
+    getter.mockClear();
+    await expect(
+      dispatcher.dispatch('pcb.listComponentPadConnections', {
+        ...scopedPcbParams,
+        componentPrimitiveId: 'U3-id',
+        padNumber: '8',
+        onlyCentreConnection: 'true',
+      }),
+    ).rejects.toThrow();
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on invalid centre-only pad identities and incomplete inventory', async () => {
+    const getAllPinsByPrimitiveId = vi.fn(async () => []);
+    const dispatcher = createDispatcher(
+      makeVerifiedPcbToolkit({
+        PCB_PrimitiveComponent: {
+          getAll: async () => [{ getState_PrimitiveId: () => 'U3-id' }],
+          getAllPinsByPrimitiveId,
+        },
+      }),
+    );
+    const request = {
+      ...scopedPcbParams,
+      componentPrimitiveId: 'U3-id',
+      padNumber: '8',
+      onlyCentreConnection: true,
+    };
+    await expect(
+      dispatcher.dispatch('pcb.listComponentPadConnections', { ...request, padNumber: ' ' }),
+    ).rejects.toThrow('identity');
+    expect(getAllPinsByPrimitiveId).not.toHaveBeenCalled();
+    await expect(
+      dispatcher.dispatch('pcb.listComponentPadConnections', request),
+    ).resolves.toMatchObject({
+      evidence: 'unavailable',
+      reason: 'component-pad-inventory-unverified',
+    });
+  });
+
+  it('never interprets unavailable, wrong-parent or malformed connection evidence as empty', async () => {
+    const validPad = (overrides: Record<string, unknown> = {}) => ({
+      getState_PrimitiveId: () => 'pad-8',
+      getState_ParentComponentPrimitiveId: () => 'U3-id',
+      getState_PadNumber: () => '8',
+      getState_Net: () => 'VCC',
+      getConnectedPrimitives: async () => [],
+      ...overrides,
+    });
+    const cases = [
+      { pad: validPad({ getState_ParentComponentPrimitiveId: () => 'wrong' }) },
+      { pad: validPad({ getConnectedPrimitives: undefined }) },
+      { pad: validPad({ getConnectedPrimitives: async () => [null] }) },
+      {
+        pad: validPad({
+          getConnectedPrimitives: async () => [
+            {
+              getState_PrimitiveId: () => 'via',
+              getState_PrimitiveType: () => 4,
+              getState_Net: () => 'GND',
+            },
+          ],
+        }),
+      },
+      { pad: validPad({ getConnectedPrimitives: async () => Array(129).fill({}) }) },
+    ];
+    for (const { pad } of cases) {
+      const dispatcher = createDispatcher(
+        makeVerifiedPcbToolkit({
+          PCB_PrimitiveComponent: {
+            getAll: async () => [{ getState_PrimitiveId: () => 'U3-id' }],
+            getAllPinsByPrimitiveId: async () => [pad],
+          },
+        }),
+      );
+      const result = await dispatcher.dispatch('pcb.listComponentPadConnections', {
+        ...scopedPcbParams,
+        componentPrimitiveId: 'U3-id',
+        padNumber: '8',
+      });
+      expect(result).toMatchObject({ evidence: 'unavailable' });
+    }
+  });
+
+  it('pad connectivity refuses wrong project focus before touching native component APIs', async () => {
+    const native = vi.fn(async () => []);
+    const dispatcher = createDispatcher(
+      makeVerifiedPcbToolkit({
+        PCB_PrimitiveComponent: { getAll: native },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('pcb.listComponentPadConnections', {
+        projectId: 'not-this-project',
+        componentPrimitiveId: 'U3-id',
+        padNumber: '8',
+      }),
+    ).rejects.toThrow('project identity mismatch');
+    await expect(
+      dispatcher.dispatch('pcb.listComponentPadConnections', {
+        ...scopedPcbParams,
+        componentPrimitiveId: '__proto__',
+        padNumber: '8',
+      }),
+    ).resolves.toMatchObject({ evidence: 'unavailable' });
+    expect(native).not.toHaveBeenCalled();
+  });
+
+  it.each([2, 15, 44])(
+    'reports reciprocal native via/line associations on layer %s without electrical continuity',
+    async (otherLayer) => {
+      const via = {
+        getState_PrimitiveId: () => 'v1',
+        getState_Net: () => 'VCC',
+        getAdjacentPrimitives: async (): Promise<unknown[]> => [top, bottom],
+      };
+      const line = (id: string, layer: number) => ({
+        getState_PrimitiveId: () => id,
+        getState_Net: () => 'VCC',
+        getState_Layer: () => layer,
+        getAdjacentPrimitives: async () => [via],
+      });
+      const top = line('t1', 1);
+      const bottom = line('t2', otherLayer);
+      const dispatcher = createDispatcher(
+        makeVerifiedPcbToolkit({
+          PCB_PrimitiveVia: { getAll: async () => [via] },
+          PCB_PrimitiveLine: { getAll: async () => [top, bottom] },
+        }),
+      );
+      expect(
+        await dispatcher.dispatch('pcb.listViaLineAdjacency', {
+          ...scopedPcbParams,
+          viaPrimitiveId: 'v1',
+          expectedNet: 'VCC',
+        }),
+      ).toEqual({
+        evidence: 'native_reciprocal_line_associations',
+        viaPrimitiveId: 'v1',
+        net: 'VCC',
+        lines: [
+          { primitiveId: 't1', layer: 1 },
+          { primitiveId: 't2', layer: otherLayer },
+        ],
+        electricalContinuity: 'UNKNOWN',
+      });
+    },
+  );
+
+  it('reads explicitly requested via type metadata independently of reciprocal adjacency', async () => {
+    for (const [type, rule, intent] of [
+      [0, '', 'through_outer_layers'],
+      [0, null, 'through_outer_layers'],
+      [1, 'Blind rule A', 'blind_rule_unresolved'],
+      [2, '', 'stitching_span_unresolved'],
+      [1, '', 'unavailable'],
+      [0, 'Unexpected rule', 'unavailable'],
+      [2, 'Unexpected rule', 'unavailable'],
+      [9, '', 'unavailable'],
+      [0, undefined, 'unavailable'],
+    ] as const) {
+      const getType = vi.fn(() => type),
+        getRule = vi.fn(() => rule);
+      const via = {
+        getState_PrimitiveId: () => 'v1',
+        getState_Net: () => 'GND',
+        getState_ViaType: getType,
+        getState_DesignRuleBlindViaName: getRule,
+        getAdjacentPrimitives: async () => [],
+      };
+      const dispatcher = createDispatcher(
+        makeVerifiedPcbToolkit({
+          PCB_PrimitiveVia: { getAll: async () => [via] },
+          PCB_PrimitiveLine: { getAll: async () => [] },
+        }),
+      );
+      const args = { ...scopedPcbParams, viaPrimitiveId: 'v1', expectedNet: 'GND' };
+      const legacy = await dispatcher.dispatch('pcb.listViaLineAdjacency', args);
+      expect(legacy).not.toHaveProperty('viaTypeMetadata');
+      expect(getType).not.toHaveBeenCalled();
+      expect(getRule).not.toHaveBeenCalled();
+      const observed = await dispatcher.dispatch('pcb.listViaLineAdjacency', {
+        ...args,
+        includeViaTypeMetadata: true,
+      });
+      expect(observed).toMatchObject({
+        evidence: 'native_reciprocal_line_associations',
+        lines: [],
+        electricalContinuity: 'UNKNOWN',
+        viaTypeMetadata: {
+          evidence: intent === 'unavailable' ? 'unavailable' : 'native_reported_via_type',
+          spanIntent: intent,
+          physicalSpanStatus: 'UNKNOWN',
+          ...(intent === 'unavailable' ? {} : { viaType: type, designRuleBlindViaName: rule }),
+        },
+      });
+      expect(getType).toHaveBeenCalledTimes(1);
+      expect(getRule).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('rejects nonliteral via metadata flags without native enumeration', async () => {
+    const getAll = vi.fn(async () => []);
+    const dispatcher = createDispatcher(
+      makeVerifiedPcbToolkit({
+        PCB_PrimitiveVia: { getAll },
+        PCB_PrimitiveLine: { getAll },
+      }),
+    );
+    for (const includeViaTypeMetadata of [false, 'true', 1, null]) {
+      const result = await dispatcher.dispatch('pcb.listViaLineAdjacency', {
+        ...scopedPcbParams,
+        viaPrimitiveId: 'v1',
+        expectedNet: 'GND',
+        includeViaTypeMetadata,
+      });
+      expect(result).toMatchObject({
+        evidence: 'unavailable',
+        reason: 'invalid-via-type-metadata-request',
+        electricalContinuity: 'UNKNOWN',
+      });
+    }
+    expect(getAll).not.toHaveBeenCalled();
+  });
+
+  it('preserves valid adjacency when an opt-in metadata getter fails or is missing', async () => {
+    for (const getRule of [
+      undefined,
+      () => {
+        throw Error('getter unavailable');
+      },
+    ]) {
+      const via = {
+        getState_PrimitiveId: () => 'v1',
+        getState_Net: () => 'GND',
+        getState_ViaType: () => 0,
+        getState_DesignRuleBlindViaName: getRule,
+        getAdjacentPrimitives: async () => [],
+      };
+      const dispatcher = createDispatcher(
+        makeVerifiedPcbToolkit({
+          PCB_PrimitiveVia: { getAll: async () => [via] },
+          PCB_PrimitiveLine: { getAll: async () => [] },
+        }),
+      );
+      const observed = await dispatcher.dispatch('pcb.listViaLineAdjacency', {
+        ...scopedPcbParams,
+        viaPrimitiveId: 'v1',
+        expectedNet: 'GND',
+        includeViaTypeMetadata: true,
+      });
+      expect(observed).toMatchObject({
+        evidence: 'native_reciprocal_line_associations',
+        lines: [],
+        viaTypeMetadata: {
+          evidence: 'unavailable',
+          spanIntent: 'unavailable',
+          physicalSpanStatus: 'UNKNOWN',
+        },
       });
     }
   });
 
+  it('fails closed for unverified via or reciprocal line identity', async () => {
+    for (const kind of [
+      'wrong-net',
+      'duplicate',
+      'unresolved',
+      'nonreciprocal',
+      'oversized',
+      'missing-getter',
+      'getter-error',
+      'invalid-layer',
+      'cross-class-id',
+      'duplicate-lines',
+      'reverse-duplicate',
+    ]) {
+      const via = {
+        getState_PrimitiveId: () => 'v1',
+        getState_Net: () => (kind === 'wrong-net' ? 'GND' : 'VCC'),
+        getAdjacentPrimitives:
+          kind === 'missing-getter'
+            ? undefined
+            : async (): Promise<unknown[]> => {
+                if (kind === 'getter-error') throw new Error('native failure');
+                return kind === 'oversized' ? Array(17).fill(line) : [line];
+              },
+      };
+      const line = {
+        getState_PrimitiveId: () => 't1',
+        getState_Net: () => 'VCC',
+        getState_Layer: () => (kind === 'invalid-layer' ? 45 : 1),
+        getAdjacentPrimitives: async () =>
+          kind === 'reverse-duplicate' ? [via, via] : kind === 'nonreciprocal' ? [] : [via],
+      };
+      const dispatcher = createDispatcher(
+        makeVerifiedPcbToolkit({
+          PCB_PrimitiveVia: {
+            getAll: async () =>
+              kind === 'duplicate' ? [via, via] : kind === 'cross-class-id' ? [via, line] : [via],
+          },
+          PCB_PrimitiveLine: {
+            getAll: async () =>
+              kind === 'unresolved' ? [] : kind === 'duplicate-lines' ? [line, line] : [line],
+          },
+        }),
+      );
+      expect(
+        await dispatcher.dispatch('pcb.listViaLineAdjacency', {
+          ...scopedPcbParams,
+          viaPrimitiveId: 'v1',
+          expectedNet: 'VCC',
+        }),
+        kind,
+      ).toMatchObject({ evidence: 'unavailable', electricalContinuity: 'UNKNOWN' });
+    }
+  });
+
+  it('rejects invalid adjacency requests and unsupported native inventory before claiming observations', async () => {
+    const dispatcher = createDispatcher(makeVerifiedPcbToolkit({}));
+    for (const request of [
+      { viaPrimitiveId: ' v1', expectedNet: 'VCC' },
+      { viaPrimitiveId: 'v1', expectedNet: 'VCC' },
+    ]) {
+      await expect(
+        dispatcher.dispatch('pcb.listViaLineAdjacency', { ...scopedPcbParams, ...request }),
+      ).resolves.toMatchObject({
+        evidence: 'unavailable',
+        electricalContinuity: 'UNKNOWN',
+      });
+    }
+  });
+
+  it('distinguishes an observed empty adjacency result and rejects the wrong project', async () => {
+    const native = vi.fn(async () => [
+      {
+        getState_PrimitiveId: () => 'v1',
+        getState_Net: () => 'GND',
+        getAdjacentPrimitives: async () => [],
+      },
+    ]);
+    const dispatcher = createDispatcher(
+      makeVerifiedPcbToolkit({
+        PCB_PrimitiveVia: { getAll: native },
+        PCB_PrimitiveLine: { getAll: async () => [] },
+      }),
+    );
+    const request = { viaPrimitiveId: 'v1', expectedNet: 'GND' };
+    await expect(
+      dispatcher.dispatch('pcb.listViaLineAdjacency', { ...request, projectId: 'wrong' }),
+    ).rejects.toThrow('project identity mismatch');
+    expect(native).not.toHaveBeenCalled();
+    await expect(
+      dispatcher.dispatch('pcb.listViaLineAdjacency', { ...request, ...scopedPcbParams }),
+    ).resolves.toEqual({
+      evidence: 'native_reciprocal_line_associations',
+      viaPrimitiveId: 'v1',
+      net: 'GND',
+      lines: [],
+      electricalContinuity: 'UNKNOWN',
+    });
+  });
+
+  it('native PCB list methods reject missing enumeration APIs rather than reporting empty boards', async () => {
+    const dispatcher = createDispatcher(makeVerifiedPcbToolkit({}));
+    for (const [method, nativeClass] of [
+      ['pcb.listVias', 'PCB_PrimitiveVia'],
+      ['pcb.listTracks', 'PCB_PrimitiveLine'],
+      ['pcb.listComponents', 'PCB_PrimitiveComponent'],
+    ] as const) {
+      await expect(dispatcher.dispatch(method, scopedPcbParams)).rejects.toThrow(
+        nativeClass + '.getAll is unavailable',
+      );
+    }
+  });
+
   it('Fill/Region read methods fail cleanly when their native APIs are unavailable', async () => {
-    const dispatcher = createDispatcher(makeToolkit({}));
-    await expect(dispatcher.dispatch('pcb.listFills', {})).rejects.toThrow(
+    const dispatcher = createDispatcher(makeVerifiedPcbToolkit({}));
+    await expect(dispatcher.dispatch('pcb.listFills', scopedPcbParams)).rejects.toThrow(
       'PCB_PrimitiveFill.getAll is unavailable in this EasyEDA Pro runtime',
     );
-    await expect(dispatcher.dispatch('pcb.listRegions', {})).rejects.toThrow(
+    await expect(dispatcher.dispatch('pcb.listRegions', scopedPcbParams)).rejects.toThrow(
       'PCB_PrimitiveRegion.getAll is unavailable in this EasyEDA Pro runtime',
     );
   });
@@ -2393,7 +3304,7 @@ describe('createDispatcher', () => {
       });
     });
 
-    it('restores an exact snapshot through the normal safe modify path', async () => {
+    it('returns an already restored exact component snapshot without a redundant native write', async () => {
       const modify = vi.fn(async () => true);
       const component = fakeComponent({
         ComponentType: 'part',
@@ -2419,10 +3330,7 @@ describe('createDispatcher', () => {
         snapshot,
       })) as Record<string, any>;
 
-      expect(modify).toHaveBeenCalledWith(
-        'r1-id',
-        expect.objectContaining({ x: 100, y: 200, designator: 'R1', name: '1k' }),
-      );
+      expect(modify).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         restored: true,
         snapshot: {
@@ -2734,7 +3642,7 @@ describe('createDispatcher', () => {
       ).resolves.toEqual({ primitiveKind: 'text', primitiveIds: ['text1', 'text2'] });
     });
 
-    it('routes deletion to the primitive class that owns the ID', async () => {
+    it('rejects a mixed deletion batch containing beta text without deleting any primitive', async () => {
       const componentDelete = vi.fn();
       const textDelete = vi.fn(async () => true);
       const dispatcher = createDispatcher(
@@ -2748,17 +3656,14 @@ describe('createDispatcher', () => {
         }),
       );
 
-      const result = await dispatcher.dispatch('schematic.deletePrimitive', {
-        primitiveIds: ['text1', 'missing'],
-      });
+      await expect(
+        dispatcher.dispatch('schematic.deletePrimitive', {
+          primitiveIds: ['text1', 'missing'],
+        }),
+      ).rejects.toMatchObject({ code: 'UNSUPPORTED_RUNTIME' });
 
       expect(componentDelete).not.toHaveBeenCalled();
-      expect(textDelete).toHaveBeenCalledWith(['text1']);
-      expect(result).toEqual({
-        success: false,
-        deleted: ['text1'],
-        notFound: ['missing'],
-      });
+      expect(textDelete).not.toHaveBeenCalled();
     });
 
     it('recreates a wire snapshot and returns the new addressable snapshot', async () => {
@@ -2876,8 +3781,214 @@ describe('createDispatcher', () => {
     });
   });
 
+  it('tracks native wire writes from connectPinToNet and refuses an immediate unsafe move (#945)', async () => {
+    const componentModify = vi.fn(async () => true);
+    const createdWire = fakeWire('pin-wire', 'NET_CONNECTED', [100, 100, 120, 100]);
+    const create = vi.fn(async () => createdWire);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveWire: {
+          getAll: vi.fn(async () => []),
+          get: vi.fn(async () => createdWire),
+          create,
+        },
+        SCH_PrimitiveComponent: {
+          get: vi.fn(async () => fakeComponent({ X: 100, Y: 100 })),
+          getAll: vi.fn(async () => []),
+          getAllPinsByPrimitiveId: vi.fn(async () => [
+            { getState_PinNumber: () => '3', state: { X: 100, Y: 100, Rotation: 0 } },
+          ]),
+          modify: componentModify,
+        },
+      }),
+    );
+    const connected = await dispatcher.dispatch('schematic.connectPinToNet', {
+      primitiveId: 'cmp',
+      pinNumber: '3',
+      netName: 'NET_CONNECTED',
+      stubLength: 20,
+    });
+    expect(connected).toMatchObject({ connected: true, real: true, primitiveId: 'pin-wire' });
+    expect(create).toHaveBeenCalledOnce();
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'cmp',
+        property: { x: 200 },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MOVE_CONNECTIVITY_UNVERIFIED',
+      message: expect.stringContaining('newly created wire'),
+    });
+    expect(componentModify).not.toHaveBeenCalled();
+  });
+
+  it('blocks a move after addWire reports a new native ID that getAll still omits (#945)', async () => {
+    const componentModify = vi.fn(async () => true);
+    const newWire = fakeWire('new-wire', 'NET_NEW', [100, 100, 130, 100]);
+    const create = vi.fn(async () => newWire);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveWire: {
+          getAll: vi.fn(async () => []), // stale immediately after create
+          get: vi.fn(async () => newWire), // exact ID remains available
+          create,
+        },
+        SCH_PrimitiveComponent: {
+          get: vi.fn(async () => fakeComponent({ X: 100, Y: 100 })),
+          getAll: vi.fn(async () => []),
+          getAllPinsByPrimitiveId: vi.fn(async () => [
+            { pinNumber: '1', pinName: 'P1', x: 100, y: 100, rotation: 0 },
+          ]),
+          modify: componentModify,
+        },
+      }),
+    );
+    await dispatcher.dispatch('schematic.addWire', {
+      netName: 'NET_NEW',
+      points: [
+        { x: 100, y: 100 },
+        { x: 130, y: 100 },
+      ],
+    });
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'cmp',
+        property: { x: 200 },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MOVE_CONNECTIVITY_UNVERIFIED',
+      message: expect.stringContaining('newly created wire'),
+    });
+    expect(create).toHaveBeenCalledOnce();
+    expect(componentModify).not.toHaveBeenCalled();
+  });
+
+  it('refuses a move after a native wire create errors with ambiguous write state', async () => {
+    const componentModify = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveWire: {
+          getAll: vi.fn(async () => []),
+          create: vi.fn(async () => {
+            throw new Error('native timeout after write');
+          }),
+        },
+        SCH_PrimitiveComponent: {
+          get: vi.fn(async () => fakeComponent({ X: 100, Y: 100 })),
+          getAll: vi.fn(async () => []),
+          getAllPinsByPrimitiveId: vi.fn(async () => [
+            { pinNumber: '1', pinName: 'P1', x: 100, y: 100, rotation: 0 },
+          ]),
+          modify: componentModify,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.addWire', {
+        netName: 'NET_NEW',
+        points: [
+          { x: 100, y: 100 },
+          { x: 130, y: 100 },
+        ],
+      }),
+    ).rejects.toThrow('native timeout after write');
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'cmp',
+        property: { x: 200 },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MOVE_CONNECTIVITY_UNVERIFIED',
+      message: expect.stringContaining('uncertain outcome'),
+    });
+    expect(componentModify).not.toHaveBeenCalled();
+  });
+
+  it('does not trust stale native wire inventory immediately after a delete (#945)', async () => {
+    const componentModify = vi.fn(async () => true);
+    let stale = true;
+    const oldWire = fakeWire('wire-deleted', 'NET_OLD', [900, 900, 940, 900]);
+    const nativeDelete = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveWire: {
+          get: vi.fn(async () => (stale ? oldWire : undefined)),
+          getAll: vi.fn(async () => (stale ? [oldWire] : [])),
+          delete: nativeDelete,
+        },
+        SCH_PrimitiveComponent: {
+          get: vi.fn(async (id: string) =>
+            id === 'cmp'
+              ? fakeComponent({ PrimitiveId: id, ComponentType: 'component', X: 100, Y: 100 })
+              : undefined,
+          ),
+          getAllPinsByPrimitiveId: vi.fn(async () => [{ x: 100, y: 100 }]),
+          modify: componentModify,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.deletePrimitive', { primitiveIds: ['wire-deleted'] }),
+    ).resolves.toMatchObject({ success: true, deleted: ['wire-deleted'] });
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'cmp',
+        property: { x: 200 },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MOVE_CONNECTIVITY_UNVERIFIED',
+      message: expect.stringContaining('deleted wire'),
+    });
+    expect(componentModify).not.toHaveBeenCalled();
+    stale = false;
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'cmp',
+        property: { x: 200 },
+      }),
+    ).resolves.toMatchObject({ followedWireIds: [] });
+    expect(componentModify).toHaveBeenCalledOnce();
+    expect(nativeDelete).toHaveBeenCalledWith(['wire-deleted']);
+  });
+
+  it('does not hold an unrelated unwired move after deleting only a component', async () => {
+    const modify = vi.fn(async () => true);
+    const deleted = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        SCH_PrimitiveComponent: {
+          get: vi.fn(async (id: string) =>
+            ['to-delete', 'other'].includes(id)
+              ? fakeComponent({
+                  PrimitiveId: id,
+                  ComponentType: 'component',
+                  X: 100,
+                  Y: 100,
+                })
+              : undefined,
+          ),
+          delete: deleted,
+          modify,
+          getAllPinsByPrimitiveId: vi.fn(async () => [{ x: 100, y: 100 }]),
+        },
+        SCH_PrimitiveWire: { get: vi.fn(async () => undefined), getAll: vi.fn(async () => []) },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.deletePrimitive', { primitiveIds: ['to-delete'] }),
+    ).resolves.toMatchObject({ success: true, deleted: ['to-delete'] });
+    await expect(
+      dispatcher.dispatch('schematic.modifyPrimitive', {
+        primitiveId: 'other',
+        property: { x: 200 },
+      }),
+    ).resolves.toMatchObject({ followedWireIds: [] });
+    expect(deleted).toHaveBeenCalledWith(['to-delete']);
+    expect(modify).toHaveBeenCalledOnce();
+  });
+
   describe('schematic.modifyPrimitive wire-following', () => {
-    it("translates a wire endpoint that was touching the moved component's old pin coordinate", async () => {
+    it('rejects a connected component move before any component or wire mutation', async () => {
       const modify = vi.fn(async () => true);
       const get = vi.fn(async () => fakeComponent({ X: 100, Y: 100 }));
       const getAllPinsByPrimitiveId = vi.fn(async () => [
@@ -2892,20 +4003,14 @@ describe('createDispatcher', () => {
         }),
       );
 
-      const result = (await dispatcher.dispatch('schematic.modifyPrimitive', {
-        primitiveId: 'comp1',
-        property: { x: 300, y: 300 },
-      })) as { followedWireIds: string[]; wireFollowFailures: string[] };
-
-      expect(modify).toHaveBeenCalledWith('comp1', expect.objectContaining({ x: 300, y: 300 }));
-      // Only the endpoint that was at the pin's old coordinate (100,100) moves;
-      // the wire's other endpoint (150,100), which wasn't touching this pin, stays put.
-      expect(wireModify).toHaveBeenCalledWith(
-        'w1',
-        expect.objectContaining({ line: [300, 300, 150, 100], net: 'NET_A' }),
-      );
-      expect(result.followedWireIds).toEqual(['w1']);
-      expect(result.wireFollowFailures).toEqual([]);
+      await expect(
+        dispatcher.dispatch('schematic.modifyPrimitive', {
+          primitiveId: 'comp1',
+          property: { x: 300, y: 300 },
+        }),
+      ).rejects.toMatchObject({ code: 'CONNECTED_COMPONENT_MOVE_UNSAFE' });
+      expect(modify).not.toHaveBeenCalled();
+      expect(wireModify).not.toHaveBeenCalled();
     });
 
     it('does not touch wires when the modify does not change x/y', async () => {
@@ -3202,19 +4307,407 @@ describe('createDispatcher', () => {
   });
 
   describe('schematic.placeComponent subPartName', () => {
-    it('rejects a subPartName request with NOT_IMPLEMENTED instead of silently dropping it', async () => {
-      const create = vi.fn(async () => ({ primitiveId: 'comp1' }));
-      const dispatcher = createDispatcher(makeToolkit({ SCH_PrimitiveComponent: { create } }));
-
+    it('fails closed before mutation when the shared physical reference/uniqueId is missing', async () => {
+      const create = vi.fn();
+      const get = vi.fn(async () => ({
+        uuid: 'dev-1',
+        libraryUuid: 'lib-1',
+        subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+      }));
+      const dispatcher = createDispatcher(
+        makeToolkit({ LIB_Device: { get }, SCH_PrimitiveComponent: { create } }),
+      );
       await expect(
         dispatcher.dispatch('schematic.placeComponent', {
           deviceItem: { uuid: 'dev-1', libraryUuid: 'lib-1' },
           x: 0,
           y: 0,
-          subPartName: 'STM32F401CCU6.2',
+          subPartName: 'OPA2333AIDR.1',
         }),
-      ).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' });
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
       expect(create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a unit absent from exact native device metadata before mutation', async () => {
+      const create = vi.fn();
+      const get = vi.fn(async () => ({
+        uuid: 'dev-1',
+        libraryUuid: 'lib-1',
+        subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+      }));
+      const dispatcher = createDispatcher(
+        makeToolkit({ LIB_Device: { get }, SCH_PrimitiveComponent: { create } }),
+      );
+      await expect(
+        dispatcher.dispatch('schematic.placeComponent', {
+          deviceItem: { uuid: 'dev-1', libraryUuid: 'lib-1' },
+          x: 0,
+          y: 0,
+          subPartName: 'OPA2333AIDR.3',
+          designator: 'U995',
+          uniqueId: 'gge9950',
+        }),
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('uses native create(device, x, y, subPartName) and verifies grouped identity', async () => {
+      const state: Record<string, unknown> = {
+        SubPartName: 'OPA2333AIDR.1',
+        Designator: 'U?',
+        UniqueId: '',
+        Component: { uuid: 'physical-1', libraryUuid: 'lib-1' },
+      };
+      const component = {
+        primitiveId: 'placed-1',
+        getState_PrimitiveId: () => 'placed-1',
+        getState_SubPartName: () => state.SubPartName,
+        getState_Designator: () => state.Designator,
+        getState_UniqueId: () => state.UniqueId,
+        getState_Component: () => state.Component,
+      };
+      const getLibrary = vi.fn(async () => ({
+        uuid: 'dev-1',
+        libraryUuid: 'lib-1',
+        subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+      }));
+      const create = vi.fn(async () => component);
+      const modify = vi.fn(async (_id: string, change: Record<string, unknown>) => {
+        state.Designator = change.designator;
+        state.UniqueId = change.uniqueId;
+        return component;
+      });
+      const get = vi.fn(async () => component);
+      const getAll = vi.fn(async () => []);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: { get: getLibrary },
+          SCH_PrimitiveComponent: {
+            create,
+            modify,
+            get,
+            getAll,
+            delete: vi.fn(async () => true),
+          },
+        }),
+      );
+      const deviceItem = { uuid: 'dev-1', libraryUuid: 'lib-1' };
+      const result = await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 1400,
+        y: 500,
+        subPartName: 'OPA2333AIDR.1',
+        designator: 'U995',
+        uniqueId: 'gge9950',
+      });
+      expect(create).toHaveBeenCalledWith(deviceItem, 1400, 500, 'OPA2333AIDR.1');
+      expect(modify).toHaveBeenCalledWith(
+        'placed-1',
+        expect.objectContaining({
+          designator: 'U995',
+          uniqueId: 'gge9950',
+        }),
+      );
+      expect(result).toMatchObject({ primitiveId: 'placed-1' });
+      expect(state).toMatchObject({ Designator: 'U995', UniqueId: 'gge9950' });
+    });
+
+    it('refuses a duplicate physical subpart before calling native create', async () => {
+      const create = vi.fn();
+      const existing = fakeComponent({
+        Designator: 'U995',
+        UniqueId: 'gge9950',
+        SubPartName: 'OPA2333AIDR.1',
+        Component: { uuid: 'native-part', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+      });
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: {
+            get: vi.fn(async () => ({
+              uuid: 'dev-1',
+              libraryUuid: 'lib-1',
+              name: 'OPA2333AIDR',
+              subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+            })),
+          },
+          SCH_PrimitiveComponent: {
+            getAll: vi.fn(async () => [existing]),
+            get: vi.fn(),
+            modify: vi.fn(),
+            delete: vi.fn(),
+            create,
+          },
+        }),
+      );
+      await expect(
+        dispatcher.dispatch('schematic.placeComponent', {
+          deviceItem: { uuid: 'dev-1', libraryUuid: 'lib-1' },
+          x: 1400,
+          y: 500,
+          subPartName: 'OPA2333AIDR.1',
+          designator: 'U995',
+          uniqueId: 'gge9950',
+        }),
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('rolls back only the new primitive when native subpart readback mismatches', async () => {
+      const create = vi.fn(async () => ({
+        primitiveId: 'wrong-unit-1',
+        getState_PrimitiveId: () => 'wrong-unit-1',
+        getState_SubPartName: () => 'OPA2333AIDR.2',
+      }));
+      const remove = vi.fn(async () => true);
+      const get = vi.fn(async () => undefined);
+      const modify = vi.fn();
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: {
+            get: vi.fn(async () => ({
+              uuid: 'dev-1',
+              libraryUuid: 'lib-1',
+              name: 'OPA2333AIDR',
+              subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+            })),
+          },
+          SCH_PrimitiveComponent: {
+            getAll: vi.fn(async () => []),
+            get,
+            modify,
+            delete: remove,
+            create,
+          },
+        }),
+      );
+      await expect(
+        dispatcher.dispatch('schematic.placeComponent', {
+          deviceItem: { uuid: 'dev-1', libraryUuid: 'lib-1' },
+          x: 1400,
+          y: 500,
+          subPartName: 'OPA2333AIDR.1',
+          designator: 'U995',
+          uniqueId: 'gge9950',
+        }),
+      ).rejects.toMatchObject({
+        code: 'SUBPART_READBACK_FAILED',
+        data: { primitiveId: 'wrong-unit-1', rolledBack: true },
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(modify).not.toHaveBeenCalled();
+      expect(remove).toHaveBeenCalledWith('wrong-unit-1');
+    });
+
+    function groupedNativeFixture(
+      options: {
+        inventory?: unknown;
+        missingMethod?: boolean;
+        noCreatedId?: boolean;
+        nativeSource?: Record<string, unknown>;
+        modifyFails?: boolean;
+        readbackMismatch?: boolean;
+        deleteFails?: boolean;
+        deleteThrows?: boolean;
+      } = {},
+    ) {
+      const deviceItem = { uuid: 'dev-1', libraryUuid: 'lib-1' };
+      const request = {
+        deviceItem,
+        x: 100,
+        y: 200,
+        subPartName: 'OPA2333AIDR.2',
+        designator: 'U995',
+        uniqueId: 'gge9950',
+      };
+      const source = options.nativeSource ?? {
+        uuid: 'native-1',
+        name: 'OPA2333AIDR',
+        libraryUuid: 'lib-1',
+      };
+      const created = fakeComponent({
+        SubPartName: request.subPartName,
+        Component: source,
+      });
+      if (!options.noCreatedId) created.getState_PrimitiveId = () => 'placed-new';
+      const create = vi.fn(async () => created);
+      const modify = vi.fn(async () => (options.modifyFails ? false : true));
+      let deleted = false;
+      const remove = vi.fn(async () => {
+        if (options.deleteThrows) throw new Error('rollback unavailable');
+        deleted = options.deleteFails !== true;
+        return deleted;
+      });
+      const get = vi.fn(async () => {
+        if (deleted) return undefined;
+        return fakeComponent({
+          SubPartName: options.readbackMismatch ? 'OPA2333AIDR.1' : request.subPartName,
+          Designator: request.designator,
+          UniqueId: request.uniqueId,
+          Component: source,
+        });
+      });
+      const nativeClass: Record<string, unknown> = {
+        create,
+        getAll: vi.fn(async () => options.inventory ?? []),
+        get,
+        modify,
+        delete: remove,
+      };
+      if (options.missingMethod) delete nativeClass.delete;
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: {
+            get: vi.fn(async () => ({
+              ...deviceItem,
+              name: 'OPA2333AIDR',
+              subPartNames: ['OPA2333AIDR.1', 'OPA2333AIDR.2'],
+            })),
+          },
+          SCH_PrimitiveComponent: nativeClass,
+        }),
+      );
+      return { request, dispatcher, create, modify, remove };
+    }
+
+    it('links an existing first unit to the second unit when their native devices agree', async () => {
+      const existing = fakeComponent({
+        Designator: 'U995',
+        UniqueId: 'gge9950',
+        SubPartName: 'OPA2333AIDR.1',
+        Component: { uuid: 'native-1', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+      });
+      const fixture = groupedNativeFixture({ inventory: [existing] });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).resolves.toBeDefined();
+      expect(fixture.modify).toHaveBeenCalledWith('placed-new', {
+        designator: 'U995',
+        uniqueId: 'gge9950',
+      });
+      expect(fixture.remove).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'conflicting reference',
+        {
+          Designator: 'U996',
+          UniqueId: 'gge9950',
+          SubPartName: 'OPA2333AIDR.1',
+          Component: { uuid: 'native-1', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+        },
+      ],
+      [
+        'conflicting identity',
+        {
+          Designator: 'U995',
+          UniqueId: 'other-identity',
+          SubPartName: 'OPA2333AIDR.1',
+          Component: { uuid: 'native-1', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+        },
+      ],
+      [
+        'different library',
+        {
+          Designator: 'U995',
+          UniqueId: 'gge9950',
+          SubPartName: 'OPA2333AIDR.1',
+          Component: { uuid: 'native-1', name: 'OPA2333AIDR', libraryUuid: 'other-library' },
+        },
+      ],
+      [
+        'different device name',
+        {
+          Designator: 'U995',
+          UniqueId: 'gge9950',
+          SubPartName: 'OPA2333AIDR.1',
+          Component: { uuid: 'native-1', name: 'Different device', libraryUuid: 'lib-1' },
+        },
+      ],
+      [
+        'missing device source',
+        { Designator: 'U995', UniqueId: 'gge9950', SubPartName: 'OPA2333AIDR.1' },
+      ],
+    ])('rejects %s before creating a new physical unit', async (_name, state) => {
+      const fixture = groupedNativeFixture({ inventory: [fakeComponent(state)] });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+      expect(fixture.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when the native inventory is not an array', async () => {
+      const fixture = groupedNativeFixture({ inventory: { unavailable: true } });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({ code: 'CONTEXT_UNAVAILABLE' });
+      expect(fixture.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed when native rollback/readback capability is missing', async () => {
+      const fixture = groupedNativeFixture({ missingMethod: true });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' });
+      expect(fixture.create).not.toHaveBeenCalled();
+    });
+
+    it('reports an ambiguous write without retry when native create lacks an ID', async () => {
+      const fixture = groupedNativeFixture({ noCreatedId: true });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({ code: 'CONTEXT_UNAVAILABLE' });
+      expect(fixture.create).toHaveBeenCalledTimes(1);
+      expect(fixture.modify).not.toHaveBeenCalled();
+    });
+
+    it('rolls back a unit whose physical native device disagrees with the existing one', async () => {
+      const existing = fakeComponent({
+        Designator: 'U995',
+        UniqueId: 'gge9950',
+        SubPartName: 'OPA2333AIDR.1',
+        Component: { uuid: 'native-1', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+      });
+      const fixture = groupedNativeFixture({
+        inventory: [existing],
+        nativeSource: { uuid: 'different-physical-id', name: 'OPA2333AIDR', libraryUuid: 'lib-1' },
+      });
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({ code: 'SUBPART_READBACK_FAILED', data: { rolledBack: true } });
+      expect(fixture.remove).toHaveBeenCalledWith('placed-new');
+    });
+
+    it.each([
+      ['failed native modify', { modifyFails: true }],
+      ['wrong native identity readback', { readbackMismatch: true }],
+      ['rollback did not remove primitive', { modifyFails: true, deleteFails: true }],
+      ['rollback operation threw', { modifyFails: true, deleteThrows: true }],
+    ])('reports %s without false success', async (_case, options) => {
+      const fixture = groupedNativeFixture(options);
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', fixture.request),
+      ).rejects.toMatchObject({
+        code: 'SUBPART_READBACK_FAILED',
+        data: {
+          primitiveId: 'placed-new',
+          rolledBack: !options.deleteFails && !options.deleteThrows,
+        },
+      });
+      expect(fixture.remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects physical identity parameters without a requested subpart', async () => {
+      const fixture = groupedNativeFixture();
+      await expect(
+        fixture.dispatcher.dispatch('schematic.placeComponent', {
+          deviceItem: fixture.request.deviceItem,
+          x: 10,
+          y: 20,
+          designator: 'U995',
+        }),
+      ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+      expect(fixture.create).not.toHaveBeenCalled();
     });
 
     it('places normally when subPartName is omitted', async () => {
@@ -3232,6 +4725,162 @@ describe('createDispatcher', () => {
 
       expect(create).toHaveBeenCalledWith({ uuid: 'dev-1', libraryUuid: 'lib-1' }, 10, 20);
       expect(result).toMatchObject({ primitiveId: 'comp1' });
+    });
+  });
+
+  describe('schematic.placeComponent mirror and BOM/PCB flags', () => {
+    function placeToolkit() {
+      const create = vi.fn(async () => ({ primitiveId: 'comp1' }));
+      const modify = vi.fn(async () => true);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: { get: vi.fn(async () => ({ uuid: 'dev-1', libraryUuid: 'lib-1' })) },
+          SCH_PrimitiveComponent: { create, get: vi.fn(async () => fakeComponent()), modify },
+        }),
+      );
+      return { create, modify, dispatcher };
+    }
+    const deviceItem = { uuid: 'dev-1', libraryUuid: 'lib-1' };
+
+    it('applies mirror, addIntoBom and addIntoPcb after create instead of dropping them', async () => {
+      const { create, modify, dispatcher } = placeToolkit();
+
+      const result = await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 10,
+        y: 20,
+        mirror: true,
+        addIntoBom: false,
+        addIntoPcb: false,
+      });
+
+      expect(create).toHaveBeenCalledWith(deviceItem, 10, 20);
+      expect(modify).toHaveBeenCalledTimes(1);
+      expect(modify).toHaveBeenCalledWith(
+        'comp1',
+        expect.objectContaining({
+          rotation: 0,
+          mirror: true,
+          addIntoBom: false,
+          addIntoPcb: false,
+          designator: 'C1',
+          uniqueId: 'uid1',
+        }),
+      );
+      expect(result).toMatchObject({ mirror: true, addIntoBom: false, addIntoPcb: false });
+    });
+
+    it('applies rotation together with the flags in one modify', async () => {
+      const { modify, dispatcher } = placeToolkit();
+
+      await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 10,
+        y: 20,
+        rotation: 90,
+        addIntoBom: false,
+      });
+
+      expect(modify).toHaveBeenCalledTimes(1);
+      expect(modify).toHaveBeenCalledWith(
+        'comp1',
+        expect.objectContaining({
+          rotation: 90,
+          mirror: false,
+          addIntoBom: false,
+          addIntoPcb: true,
+        }),
+      );
+    });
+
+    it('preserves the automatic designator when applying placement flags', async () => {
+      const create = vi.fn(async () => ({ primitiveId: 'comp1' }));
+      const modify = vi.fn(async () => true);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: { get: vi.fn(async () => ({ uuid: 'dev-1', libraryUuid: 'lib-1' })) },
+          SCH_PrimitiveComponent: {
+            create,
+            get: vi.fn(async () => fakeComponent({ Designator: 'C?' })),
+            getAll: vi.fn(async () => [{ getState_Designator: () => 'C2' }]),
+            modify,
+          },
+        }),
+      );
+
+      const result = await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 10,
+        y: 20,
+        mirror: true,
+      });
+
+      expect(modify).toHaveBeenCalledTimes(2);
+      expect(modify).toHaveBeenNthCalledWith(
+        1,
+        'comp1',
+        expect.objectContaining({ designator: 'C3' }),
+      );
+      expect(modify).toHaveBeenNthCalledWith(2, 'comp1', expect.objectContaining({ mirror: true }));
+      expect(result).toMatchObject({ designator: 'C3', mirror: true });
+    });
+
+    it('does not report requested flags when the component state cannot be read', async () => {
+      const create = vi.fn(async () => ({ primitiveId: 'comp1' }));
+      const modify = vi.fn(async () => true);
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: { get: vi.fn(async () => ({ uuid: 'dev-1', libraryUuid: 'lib-1' })) },
+          SCH_PrimitiveComponent: {
+            create,
+            get: vi.fn(async () => {
+              throw new Error('get failed');
+            }),
+            modify,
+          },
+        }),
+      );
+
+      const result = await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 10,
+        y: 20,
+        addIntoPcb: false,
+      });
+
+      expect(modify).not.toHaveBeenCalled();
+      expect(result).not.toHaveProperty('addIntoPcb');
+    });
+
+    it('does not report requested flags when native modify throws', async () => {
+      const create = vi.fn(async () => ({ primitiveId: 'comp1' }));
+      const modify = vi.fn(async () => {
+        throw new Error('modify unavailable');
+      });
+      const dispatcher = createDispatcher(
+        makeToolkit({
+          LIB_Device: { get: vi.fn(async () => ({ uuid: 'dev-1', libraryUuid: 'lib-1' })) },
+          SCH_PrimitiveComponent: { create, get: vi.fn(async () => fakeComponent()), modify },
+        }),
+      );
+
+      const result = await dispatcher.dispatch('schematic.placeComponent', {
+        deviceItem,
+        x: 10,
+        y: 20,
+        addIntoBom: false,
+      });
+
+      expect(modify).toHaveBeenCalledOnce();
+      expect(result).not.toHaveProperty('addIntoBom');
+    });
+
+    it('does not modify a placement that asks for none of them', async () => {
+      const { modify, dispatcher } = placeToolkit();
+
+      await dispatcher.dispatch('schematic.placeComponent', { deviceItem, x: 10, y: 20 });
+
+      expect(modify).not.toHaveBeenCalled();
     });
   });
 });

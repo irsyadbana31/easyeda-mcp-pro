@@ -1,29 +1,38 @@
 # Licensing
 
-The current project-authored source code is licensed under the
-[PolyForm Noncommercial License 1.0.0](LICENSE).
+Project-authored source code in the current revision is licensed under the
+[GNU Affero General Public License v3.0 (AGPL-3.0-only)](LICENSE).
 
-This is a **source-available, noncommercial** license, not an OSI-approved
-open-source license. It permits the uses described by PolyForm for
-noncommercial purposes, subject to the license terms.
+Copyright © 2026 Osman Aslan (GitHub: [oaslananka](https://github.com/oaslananka)).
+This notice does not replace or remove copyright held by contributors or third parties.
 
-Commercial use requires a separate written commercial license from the
-copyright holder. See [COMMERCIAL-LICENSING.md](COMMERCIAL-LICENSING.md).
-
-## Earlier MIT releases
-
-Versions and source revisions that were already released under the MIT License
-remain available under the MIT terms that applied to those releases. This
-licensing change is prospective; it does not revoke rights already granted for
-previously published MIT-licensed versions.
-
-## Third-party material
-
-Third-party software, dependencies, trademarks, services, and other material
-remain governed by their own licenses and terms. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) where applicable.
+Commercial use is permitted under the GNU license, subject to its terms.
+Distributing covered software has source-sharing obligations. For software
+licensed under AGPL, modified versions used to serve users over a network
+also have source-offer obligations as described in the complete license text.
 
 ## Contributions
 
-See [CONTRIBUTOR-LICENSING.md](CONTRIBUTOR-LICENSING.md) before submitting a
-non-trivial contribution.
+Contributions can be proposed with ordinary GitHub pull requests. No separate
+contributor agreement (CLA), Developer Certificate of Origin (DCO) sign-off,
+or copyright assignment is required. Contributors keep copyright to their work
+and must have the rights needed to submit it under AGPL-3.0-only.
+
+## Previously released material
+
+Older revisions and previously distributed artifacts may have used MIT
+or other licenses. Their original notices and permissions remain applicable
+to those historical artifacts.
+
+## Third-party material
+
+Dependencies, vendored material, fixtures, and embedded third-party assets retain
+their own applicable notices and licenses. Refer to repository-specific third-party
+notices, attribution files, and dependency metadata.
+
+## Historical MIT notice
+
+Before the AGPL transition, project-authored source was distributed under MIT.
+Its complete prior notice is retained at [LICENSES/MIT.txt](LICENSES/MIT.txt).
+Previously granted MIT rights remain valid; the AGPL transition does not
+replace copyrights held by external contributors.

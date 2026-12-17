@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { getReproducibleDate } from './reproducible-time.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,35 @@ const distDir = process.env.MCP_BUILD_OUT_DIR
 const BUILD_ID_PLACEHOLDER = '__MCP_DISPATCHER_BUILD_ID_PLACEHOLDER__';
 const reproducibleDate = getReproducibleDate({ root });
 
+function compareCodeUnits(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+function readCompiledMethodList(bundle) {
+  const context = vm.createContext({});
+  vm.runInContext(bundle, context, { filename: 'dispatcher.js' });
+  const factory = context.__mcpDispatcherFactory;
+  if (typeof factory !== 'function') {
+    throw new Error('Compiled dispatcher did not register __mcpDispatcherFactory');
+  }
+  const dispatcher = factory({
+    getEda: () => undefined,
+    getEDA: () => undefined,
+    getApi: () => undefined,
+    getGlobal: () => null,
+    log: () => undefined,
+    showToast: () => undefined,
+    getBridgeMaxPayloadSize: () => 16 * 1024 * 1024,
+    getBridgeVersion: () => 'build',
+    getEasyedaVersion: () => undefined,
+  });
+  if (!dispatcher || !Array.isArray(dispatcher.methodList)) {
+    throw new Error('Compiled dispatcher factory did not return a method list');
+  }
+  return [...dispatcher.methodList].sort(compareCodeUnits);
+}
+
 // Hot-swap support is compiled in only for dev builds (MCP_DEV_HOTSWAP=true).
 // Marketplace builds keep the eval-swap path as dead code.
 const devHotSwap = process.env.MCP_DEV_HOTSWAP === 'true';
@@ -32,6 +62,8 @@ const commonOptions = {
   format: 'iife',
   platform: 'browser',
   target: 'es2020',
+  // Keep stable public/native identifiers; compact only whitespace and syntax.
+  minifyWhitespace: true,
   define: {
     __MCP_DISPATCHER_BUILD_ID__: JSON.stringify(BUILD_ID_PLACEHOLDER),
     __MCP_DEV_HOTSWAP__: JSON.stringify(devHotSwap),
@@ -44,15 +76,15 @@ await build({
   ...commonOptions,
   entryPoints: [join(root, 'src', 'dispatcher-entry.ts')],
   outfile: join(distDir, 'dispatcher.js'),
-  // Keep the developer hot-swap artifact within its byte budget without
-  // minifying identifiers or whitespace. The production index.js build below
-  // remains unchanged.
+  // Both outputs retain identifiers and use the same deterministic compression.
   minifySyntax: true,
 });
 
 // Content-addressed build id: hash the placeholder-built bundle, then stamp it.
 const dispatcherPath = join(distDir, 'dispatcher.js');
 const placeholderBundle = readFileSync(dispatcherPath, 'utf8');
+const methodList = readCompiledMethodList(placeholderBundle);
+const methodListHash = createHash('sha256').update(methodList.join(',')).digest('hex').slice(0, 16);
 // Interleave letters so the id can never look like a phone number to the
 // marketplace content check in verify-dist.mjs (which flags 7+ digit runs).
 const hash = createHash('sha256').update(placeholderBundle).digest('hex').slice(0, 12);
@@ -64,6 +96,8 @@ await build({
   ...commonOptions,
   entryPoints: [join(root, 'src', 'index.ts')],
   outfile: join(distDir, 'index.js'),
+  // Match the hot-swap bundle's syntax and whitespace compression.
+  minifySyntax: true,
   // EasyEDA's extension loader resolves exported lifecycle/menu functions from
   // this exact IIFE global (the official pro-api-sdk uses the same name), then
   // calls through it after loading (for example edaEsbuildExportName.activate('onStartupFinished')).
@@ -74,11 +108,13 @@ await build({
   define: {
     ...commonOptions.define,
     __MCP_DISPATCHER_BUILD_ID__: JSON.stringify(buildId),
+    __MCP_BAKED_METHOD_LIST_HASH__: JSON.stringify(methodListHash),
   },
 });
 
 const meta = {
   buildId,
+  methodListHash,
   sha256: createHash('sha256').update(stampedBundle).digest('hex'),
   byteLength: Buffer.byteLength(stampedBundle, 'utf8'),
   builtAt: reproducibleDate.toISOString(),

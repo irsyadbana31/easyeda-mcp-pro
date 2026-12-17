@@ -108,8 +108,32 @@ describe('release channel policy', () => {
     expect(publisher).toContain('--extension-asset-size');
     expect(publisher).toContain('Create commit-bound GitHub Release');
     expect(publisher).toContain('TARGET_COMMIT="$(git rev-parse "${TARGET_REF}^{commit}")"');
-    expect(publisher).toContain('gh release create "$RELEASE_TAG"');
-    expect(publisher).toContain('--target "$TARGET_COMMIT"');
+    expect(publisher).toContain(
+      'cp scripts/release-publication-retry.mjs "$RELEASE_VERIFIER_ROOT/scripts/"',
+    );
+    expect(publisher).toContain(
+      'node "$RELEASE_VERIFIER_ROOT/scripts/release-publication-retry.mjs" ensure-release',
+    );
+    expect(publisher.indexOf('cp scripts/release-publication-retry.mjs')).toBeLessThan(
+      publisher.indexOf('Checkout immutable publication source'),
+    );
+    const recoveryScript = readText('scripts/release-publication-retry.mjs');
+    expect(recoveryScript).toContain('decideReleaseCreation(');
+    expect(recoveryScript).toContain('existingTagSha: existingTagSha(tag)');
+    expect(recoveryScript).toMatch(/'release',\s*'create'/);
+    expect(publisher).toContain('name: Wait for npm package index visibility');
+    expect(publisher).toMatch(
+      /name: Wait for npm package index visibility\r?\n {8}timeout-minutes: 30(?:\r?\n)/,
+    );
+    expect(publisher).toContain(
+      'node "$RELEASE_VERIFIER_ROOT/scripts/release-publication-retry.mjs" wait-npm',
+    );
+    expect(publisher.indexOf('name: Publish to npm')).toBeLessThan(
+      publisher.indexOf('name: Wait for npm package index visibility'),
+    );
+    expect(publisher.indexOf('name: Wait for npm package index visibility')).toBeLessThan(
+      publisher.indexOf('name: Publish to MCP Registry'),
+    );
     expect(publisher).not.toContain('skip-github-pull-request: true');
     expect(publisher.indexOf('Verify Quality Gates')).toBeLessThan(
       publisher.indexOf('Verify release extension identity'),
@@ -174,6 +198,16 @@ describe('release channel policy', () => {
     expect(publisher).toContain('if-no-files-found: warn');
     expect(publisher).toContain('if: ${{ always() }}');
     expect(publisher).toContain('npm dist-tag add');
+    // A temporary 504 from GitHub's asset CDN must not weaken the pinned
+    // checksum manifest or trigger an unpinned publisher download.
+    expect(publisher).toContain('download_pinned_publisher_asset()');
+    expect(publisher).toContain('GH_TOKEN: ${{ github.token }}');
+    expect(publisher).toContain('gh release download "$MCP_PUBLISHER_VERSION"');
+    expect(publisher).toContain('--repo modelcontextprotocol/registry --pattern "$asset" --dir .');
+    expect(publisher).toContain(
+      'node "$RELEASE_VERIFIER_ROOT/scripts/install-mcp-publisher.mjs" install',
+    );
+    expect(publisher).toContain('--checksums "$MCP_PUBLISHER_CHECKSUMS_ASSET"');
     expect(publisher).toContain('./mcp-publisher publish');
     expect(publisher).toContain('invalid version: cannot publish duplicate version');
     expect(publisher).toContain(
@@ -190,7 +224,18 @@ describe('release channel policy', () => {
     expect(verifier).toContain('packages: read');
     expect(verifier).toContain('verify-published-release.mjs');
     expect(verifier).toContain('check-release-extension-identity.mjs');
-    expect(verifier).toContain('pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024');
+    expect(verifier).toMatch(/pnpm\/setup@[0-9a-f]{40}/);
+    expect(verifier).toContain('cp scripts/resolve-release-runtime.mjs');
+    expect(verifier).toContain('test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT_SHA"');
+    expect(verifier).toContain('id: release_runtime');
+    expect(verifier).toContain('version: ${{ steps.release_runtime.outputs.pnpm_version }}');
+    expect(verifier).toContain('node-version: ${{ steps.release_runtime.outputs.node_version }}');
+    expect(verifier.indexOf('Checkout immutable release source')).toBeLessThan(
+      verifier.indexOf('Resolve immutable release runtime'),
+    );
+    expect(verifier.indexOf('Resolve immutable release runtime')).toBeLessThan(
+      verifier.indexOf('name: Setup pnpm'),
+    );
     expect(verifier).toContain('pnpm install --frozen-lockfile --ignore-scripts');
     expect(verifier).toContain('pnpm package:prepare');
     expect(verifier).toContain('pnpm verify:extension');
@@ -257,9 +302,9 @@ describe('release channel policy', () => {
     expect(manager).toContain(
       'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7',
     );
-    expect(publisher).toContain('pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024');
-    expect(publisher).toContain('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020');
-    expect(publisher).toContain('docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7');
+    expect(publisher).toMatch(/pnpm\/setup@[0-9a-f]{40}/);
+    expect(publisher).toContain('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1');
+    expect(publisher).toMatch(/docker\/login-action@[0-9a-f]{40}/);
     expect(manager).not.toContain('contents: write');
     expect(manager).not.toContain('pull-requests: write');
     expect(manager).not.toContain('issues: write');

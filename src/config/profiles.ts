@@ -13,24 +13,24 @@ export const PROFILE_DEFINITIONS: Record<ToolProfile, ProfileDefinition> = {
     name: 'core',
     label: 'Core',
     description:
-      'High-confidence tools: diagnostics, EasyEDA API inventory, schematic, BOM, DRC/ERC, board layers/stackup, Gerber export',
-    approxToolCount: '73',
+      'High-confidence tools: diagnostics, EasyEDA API inventory, schematic, BOM, DRC/ERC, board layers/stackup, drilled-pad inspection, active DRC rules, Gerber export',
+    approxToolCount: '84',
     isDefault: true,
   },
   pro: {
     name: 'pro',
     label: 'Pro',
     description:
-      'Adds pick-and-place, PDF, netlist export, compound transactional workflow tools, autorouting, route-context export, and offline SPICE verification for manufacturing workflows',
-    approxToolCount: '100',
+      'Adds pick-and-place, PDF, netlist export, compound transactional workflow tools, autorouting, route-context export, exported PCB 3D previews, and offline SPICE verification for manufacturing workflows',
+    approxToolCount: '119',
     isDefault: false,
   },
   full: {
     name: 'full',
     label: 'Full',
     description:
-      'Adds controlled documented EasyEDA API method calls and CircuitIR-driven floorplanning for full runtime control without raw JavaScript execution',
-    approxToolCount: '114',
+      'Adds audited read-only EasyEDA API getters, controlled writable API calls, and CircuitIR-driven floorplanning without raw JavaScript execution',
+    approxToolCount: '136',
     isDefault: false,
   },
   dev: {
@@ -38,14 +38,14 @@ export const PROFILE_DEFINITIONS: Record<ToolProfile, ProfileDefinition> = {
     label: 'Dev',
     description:
       'Adds diagnostics probes for bridge methods and live component runtime shape inspection',
-    approxToolCount: '119',
+    approxToolCount: '141',
     isDefault: false,
   },
   experimental: {
     name: 'experimental',
     label: 'Experimental',
     description: 'MCP Apps, Tasks, AI action plans',
-    approxToolCount: '119',
+    approxToolCount: '144',
     isDefault: false,
   },
 };

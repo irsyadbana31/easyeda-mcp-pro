@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
+import { EasyedaApiMethodSchema } from '../../src/bridge/types.js';
 import vm from 'node:vm';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,6 +27,26 @@ function buildInto(outDir: string, env: Record<string, string>): string {
   return readFileSync(join(outDir, 'index.js'), 'utf8');
 }
 
+function compiledDispatcherMethodList(outDir: string): string[] {
+  const context = vm.createContext({});
+  vm.runInContext(readFileSync(join(outDir, 'dispatcher.js'), 'utf8'), context);
+  const factory = (context as any).__mcpDispatcherFactory as (toolkit: object) => {
+    methodList: string[];
+  };
+  const dispatcher = factory({
+    getEda: () => undefined,
+    getEDA: () => undefined,
+    getApi: () => undefined,
+    getGlobal: () => null,
+    log: () => undefined,
+    showToast: () => undefined,
+    getBridgeMaxPayloadSize: () => 16 * 1024 * 1024,
+    getBridgeVersion: () => 'test',
+    getEasyedaVersion: () => undefined,
+  });
+  return [...dispatcher.methodList].sort((a, b) => (a === b ? 0 : a < b ? -1 : 1));
+}
+
 describe('build.mjs hot-swap define', () => {
   const outDirs: string[] = [];
 
@@ -37,17 +58,98 @@ describe('build.mjs hot-swap define', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'ext-build-dev-'));
     outDirs.push(outDir);
     const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: 'true' });
-    expect(bundle).toMatch(/HOTSWAP_COMPILED\s*=\s*true;/);
+    expect(bundle).toMatch(/HOTSWAP_COMPILED\s*=\s*(?:true|!0)[,;]/);
     expect(bundle).not.toContain('__MCP_DEV_HOTSWAP__');
-  });
+  }, 20_000);
 
   it('compiles HOTSWAP_COMPILED to the literal false when MCP_DEV_HOTSWAP is unset', () => {
     const outDir = mkdtempSync(join(tmpdir(), 'ext-build-prod-'));
     outDirs.push(outDir);
     const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
-    expect(bundle).toMatch(/HOTSWAP_COMPILED\s*=\s*false;/);
+    expect(bundle).toMatch(/HOTSWAP_COMPILED\s*=\s*(?:false|!1)[,;]/);
     expect(bundle).not.toContain('__MCP_DEV_HOTSWAP__');
-  });
+  }, 20_000);
+
+  it('sends the baked dispatcher hash and full 4.1.126 build on the first handshake without browser crypto globals', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'ext-build-first-handshake-'));
+    outDirs.push(outDir);
+    const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
+    const methodList = compiledDispatcherMethodList(outDir);
+    const expectedHash = createHash('sha256')
+      .update(methodList.join(','))
+      .digest('hex')
+      .slice(0, 16);
+    const meta = JSON.parse(readFileSync(join(outDir, 'dispatcher.meta.json'), 'utf8')) as {
+      methodListHash?: string;
+    };
+    const handshakes: Array<Record<string, unknown>> = [];
+    const environment = {
+      version: '4.1.126.7f65b6ab',
+      getEditorCurrentVersion() {
+        if (this !== environment) throw new Error('lost native environment receiver');
+        return this.version;
+      },
+    };
+
+    class FirstHandshakeSocket {
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: string }) => void) | null = null;
+      onclose: (() => void) | null = null;
+      onerror: ((error: unknown) => void) | null = null;
+
+      constructor(_url: string) {
+        queueMicrotask(() => this.onopen?.());
+      }
+
+      send(payload: string): void {
+        const parsed = JSON.parse(payload) as Record<string, unknown>;
+        if (parsed.type !== 'handshake') return;
+        handshakes.push(parsed);
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: JSON.stringify({
+              type: 'hello',
+              contractVersion: 1,
+              supportedProtocolVersions: ['1.0.0'],
+            }),
+          });
+        });
+      }
+
+      close(): void {
+        this.onclose?.();
+      }
+    }
+
+    const context = vm.createContext({
+      console,
+      Promise,
+      queueMicrotask,
+      setTimeout,
+      clearTimeout,
+      setInterval: () => 0,
+      clearInterval: () => undefined,
+      WebSocket: FirstHandshakeSocket,
+      eda: {
+        sys_Environment: environment,
+        sys_Message: { showToastMessage: () => undefined },
+      },
+    });
+    expect(vm.runInContext('typeof crypto', context)).toBe('undefined');
+    expect(vm.runInContext('typeof TextEncoder', context)).toBe('undefined');
+
+    vm.runInContext(bundle, context);
+    await (context as any).edaEsbuildExportName.connect();
+
+    expect(expectedHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(meta.methodListHash).toBe(expectedHash);
+    expect(handshakes).toHaveLength(1);
+    expect(handshakes[0]).toMatchObject({
+      easyedaVersion: '4.1.126.7f65b6ab',
+      methodListHash: expectedHash,
+    });
+    (context as any).edaEsbuildExportName.disconnect();
+  }, 20_000);
 
   it('declares the startup activation event required by the EasyEDA loader', () => {
     const manifest = JSON.parse(readFileSync(join(root, 'extension.json'), 'utf8')) as {
@@ -57,7 +159,42 @@ describe('build.mjs hot-swap define', () => {
     expect(manifest.activationEvents?.onStartupFinished).toBe(true);
   });
 
-  it('reuses one persistent runtime across repeated EasyEDA menu evaluations', async () => {
+  it('keeps Cloud and Local connection controls visible in home, schematic, PCB and 3D PCB', () => {
+    const manifest = JSON.parse(readFileSync(join(root, 'extension.json'), 'utf8')) as {
+      headerMenus?: Record<
+        string,
+        Array<{
+          id: string;
+          title: string;
+          menuItems: Array<{ id: string; title: string; registerFn: string }>;
+        }>
+      >;
+    };
+    const allIds: string[] = [];
+    const required = [
+      'connect',
+      'disconnect',
+      'connectHostedCloud',
+      'connectCustomRemote',
+      'disconnectRemoteRelay',
+      'showRemoteRelayStatus',
+      'showStatus',
+    ];
+    for (const page of ['home', 'sch', 'pcb', 'pcbView']) {
+      const menus = manifest.headerMenus?.[page] ?? [];
+      expect(menus, `MCP Bridge should be available directly in the ${page} menu`).toHaveLength(1);
+      const [menu] = menus;
+      expect(menu.title).toBe('MCP Bridge');
+      const actions = menu.menuItems.map((item) => item.registerFn);
+      expect(actions).toEqual(expect.arrayContaining(required));
+      allIds.push(menu.id, ...menu.menuItems.map((item) => item.id));
+    }
+    // EasyEDA treats menu IDs as global, not page-local. Reused IDs cause
+    // only the first editor tab to show a plugin's menu.
+    expect(new Set(allIds).size).toBe(allIds.length);
+  });
+
+  it('reuses one persistent runtime and connects without the URL constructor', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'ext-build-persistent-runtime-'));
     outDirs.push(outDir);
     const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
@@ -71,7 +208,8 @@ describe('build.mjs hot-swap define', () => {
       crypto: webcrypto,
       TextEncoder,
       TextDecoder,
-      URL,
+      // EasyEDA Pro 3.2.206 may expose SYS_WebSocket.register without global URL.
+      URL: undefined,
       Promise,
       setTimeout,
       clearTimeout,
@@ -126,6 +264,7 @@ describe('build.mjs hot-swap define', () => {
     });
 
     vm.runInContext(bundle, context);
+    expect((context as any).URL).toBeUndefined();
     const firstRuntime = (context as any).__easyedaMcpProBridgeRuntime_v8__;
     await (context as any).edaEsbuildExportName.enableAutoConnect();
     await (context as any).edaEsbuildExportName.enableAutoConnect();
@@ -256,80 +395,90 @@ describe('build.mjs hot-swap define', () => {
     (context as any).edaEsbuildExportName.disconnect();
   });
 
-  it('uses globalThis.WebSocket when the bare identifier is shadowed', async () => {
-    const outDir = mkdtempSync(join(tmpdir(), 'ext-build-shadowed-websocket-'));
-    outDirs.push(outDir);
-    const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
+  it.each(['missing', 'pending'] as const)(
+    'advertises the baked registry on the first handshake with %s Web Crypto and a shadowed WebSocket',
+    async (mode) => {
+      const outDir = mkdtempSync(join(tmpdir(), 'ext-build-shadowed-websocket-'));
+      outDirs.push(outDir);
+      const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
 
-    const toastMessages: string[] = [];
-    const handshakePayloads: Array<Record<string, unknown>> = [];
-    let constructorCalls = 0;
+      const toastMessages: string[] = [];
+      const handshakePayloads: Array<Record<string, unknown>> = [];
+      let constructorCalls = 0;
 
-    class FakeBrowserWebSocket {
-      onopen: (() => void) | null = null;
-      onmessage: ((event: { data: string }) => void) | null = null;
-      onclose: (() => void) | null = null;
-      onerror: ((error: unknown) => void) | null = null;
+      class FakeBrowserWebSocket {
+        onopen: (() => void) | null = null;
+        onmessage: ((event: { data: string }) => void) | null = null;
+        onclose: (() => void) | null = null;
+        onerror: ((error: unknown) => void) | null = null;
 
-      constructor(_url: string) {
-        constructorCalls += 1;
-        queueMicrotask(() => this.onopen?.());
-      }
+        constructor(_url: string) {
+          constructorCalls += 1;
+          queueMicrotask(() => this.onopen?.());
+        }
 
-      send(payload: string): void {
-        const parsed = JSON.parse(payload) as Record<string, unknown>;
-        handshakePayloads.push(parsed);
-        if (parsed.type === 'handshake') {
-          queueMicrotask(() => {
-            this.onmessage?.({
-              data: JSON.stringify({
-                type: 'hello',
-                contractVersion: 1,
-                supportedProtocolVersions: ['1.0.0'],
-              }),
+        send(payload: string): void {
+          const parsed = JSON.parse(payload) as Record<string, unknown>;
+          handshakePayloads.push(parsed);
+          if (parsed.type === 'handshake') {
+            queueMicrotask(() => {
+              this.onmessage?.({
+                data: JSON.stringify({
+                  type: 'hello',
+                  contractVersion: 1,
+                  supportedProtocolVersions: ['1.0.0'],
+                }),
+              });
             });
-          });
+          }
+        }
+
+        close(): void {
+          this.onclose?.();
         }
       }
 
-      close(): void {
-        this.onclose?.();
-      }
-    }
+      const context = vm.createContext({
+        console,
+        crypto:
+          mode === 'missing' ? undefined : { subtle: { digest: () => new Promise(() => {}) } },
+        TextEncoder,
+        TextDecoder,
+        URL,
+        Promise,
+        setTimeout,
+        clearTimeout,
+        setInterval: () => ({ ignored: true }),
+        clearInterval: () => undefined,
+        localStorage: {
+          getItem: () => 'false',
+          setItem: () => undefined,
+        },
+        SYS_Message: {
+          showToastMessage: (message: string) => toastMessages.push(message),
+        },
+        WebSocket: FakeBrowserWebSocket,
+      });
 
-    const context = vm.createContext({
-      console,
-      crypto: webcrypto,
-      TextEncoder,
-      TextDecoder,
-      URL,
-      Promise,
-      setTimeout,
-      clearTimeout,
-      setInterval: () => ({ ignored: true }),
-      clearInterval: () => undefined,
-      localStorage: {
-        getItem: () => 'false',
-        setItem: () => undefined,
-      },
-      SYS_Message: {
-        showToastMessage: (message: string) => toastMessages.push(message),
-      },
-      WebSocket: FakeBrowserWebSocket,
-    });
+      vm.runInContext(
+        `(function (WebSocket) {\n${bundle}\nglobalThis.__shadowedWebSocketExport = edaEsbuildExportName;\n}).call(globalThis, undefined);`,
+        context,
+      );
+      await (context as any).__shadowedWebSocketExport.connect();
 
-    vm.runInContext(
-      `(function (WebSocket) {\n${bundle}\nglobalThis.__shadowedWebSocketExport = edaEsbuildExportName;\n}).call(globalThis, undefined);`,
-      context,
-    );
-    await (context as any).__shadowedWebSocketExport.connect();
+      expect(constructorCalls).toBe(1);
+      const expectedHash = createHash('sha256')
+        .update([...EasyedaApiMethodSchema.options].sort().join(','))
+        .digest('hex')
+        .slice(0, 16);
+      expect(handshakePayloads.filter((message) => message.type === 'handshake')).toEqual([
+        expect.objectContaining({ type: 'handshake', methodListHash: expectedHash }),
+      ]);
+      expect(toastMessages).toContain('MCP Bridge connected to local server');
 
-    expect(constructorCalls).toBe(1);
-    expect(handshakePayloads).toContainEqual(expect.objectContaining({ type: 'handshake' }));
-    expect(toastMessages).toContain('MCP Bridge connected to local server');
-
-    (context as any).__shadowedWebSocketExport.disconnect();
-  });
+      (context as any).__shadowedWebSocketExport.disconnect();
+    },
+  );
 
   it('reports the silent register phase when no alternate socket API is available', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'ext-build-silent-register-offline-'));
@@ -435,11 +584,23 @@ describe('build.mjs hot-swap define', () => {
       setInterval: () => 0,
       clearInterval: () => undefined,
       WebSocket: FakeRelaySocket,
+      document: { title: 'Fixture' },
+      location: { href: 'https://pro.easyeda.com/editor/schematic' },
       localStorage: {
         getItem: () => 'false',
         setItem: () => undefined,
       },
       eda: {
+        dmt_Project: {
+          getCurrentProjectInfo: async () => ({ uuid: 'fixture-project', friendlyName: 'Fixture' }),
+        },
+        dmt_SelectControl: {
+          getCurrentDocumentInfo: async () => ({
+            uuid: 'fixture-schematic-page',
+            parentProjectUuid: 'fixture-project',
+            documentType: 1,
+          }),
+        },
         sys_Message: { showToastMessage: () => undefined },
         sys_Dialog: {
           showConfirmationMessage: (
@@ -454,7 +615,7 @@ describe('build.mjs hot-swap define', () => {
     });
 
     vm.runInContext(bundle, context);
-    (context as any).edaEsbuildExportName.connectRemoteRelay(
+    await (context as any).edaEsbuildExportName.connectRemoteRelay(
       'hosted',
       'wss://relay.example/session',
       '123456',
@@ -473,18 +634,28 @@ describe('build.mjs hot-swap define', () => {
       riskLevel: 'write',
       actionSummary: 'write MCP tool easyeda_schematic_add_text on Fixture',
       inputHash: '1234567890abcdef',
-      activeProject: { projectName: 'Fixture', documentType: 'schematic' },
+      activeProject: {
+        projectId: 'fixture-project',
+        documentId: 'fixture-schematic-page',
+        projectName: 'Fixture',
+        documentType: 'schematic',
+      },
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     });
     await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
 
-    expect(confirmations).toHaveLength(1);
+    await vi.waitFor(() => expect(confirmations).toHaveLength(1));
     expect(confirmations[0]).toMatchObject({
       title: 'Remote MCP Approval',
       approveTitle: 'Approve',
       rejectTitle: 'Reject',
     });
     expect(confirmations[0].content).toContain('easyeda_schematic_add_text');
+    // The duration is a fixed window, not a live countdown. Late approval is ignored.
+    expect(confirmations[0].content).toMatch(/Valid for \d+s\. Reject after expiry\./);
+    expect(confirmations[0].content).not.toContain('Expires in ');
 
     confirmations[0].callback?.(true);
     await Promise.resolve();
@@ -503,7 +674,7 @@ describe('build.mjs hot-swap define', () => {
     outDirs.push(outDir);
     const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
 
-    expect(bundle).toContain('var edaEsbuildExportName = (() => {');
+    expect(bundle).toMatch(/var\s+edaEsbuildExportName\s*=\s*\(\(\)\s*=>\s*\{/);
     for (const exportedName of [
       'activate',
       'deactivate',
@@ -514,7 +685,7 @@ describe('build.mjs hot-swap define', () => {
       'disableAutoConnect',
       'toggleAutoConnect',
     ]) {
-      expect(bundle).toMatch(new RegExp(`${exportedName}: \\(\\) => ${exportedName}`));
+      expect(bundle).toMatch(new RegExp(`${exportedName}:\\s*\\(\\)\\s*=>\\s*${exportedName}`));
     }
   });
 });

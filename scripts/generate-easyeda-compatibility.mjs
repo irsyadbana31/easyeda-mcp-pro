@@ -46,6 +46,12 @@ function validateCompatibilitySnapshot(record, sensitivePaths) {
   }
 }
 
+function isValidUtcCalendarDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(day) && new Date(day).toISOString().slice(0, 10) === value;
+}
+
 function validateSource(source) {
   assert(source && typeof source === 'object', 'root must be an object');
   assert(source.schemaVersion === 1, 'schemaVersion must be 1');
@@ -82,6 +88,7 @@ function validateSource(source) {
     );
     validateCompatibilitySnapshot(record, source.releaseGate.sensitivePaths);
     assert(Number.isFinite(Date.parse(record.validatedAt)), `${record.id} validatedAt is invalid`);
+    assert(isValidUtcCalendarDay(record.reviewBy), `${record.id} reviewBy is not a valid UTC date`);
     assert(
       Date.parse(record.reviewBy) > Date.parse(record.validatedAt),
       `${record.id} reviewBy must follow validation`,
@@ -92,12 +99,6 @@ function validateSource(source) {
     assert(
       reviewWindowMs <= source.reviewPolicyDays * 24 * 60 * 60 * 1000,
       `${record.id} review window exceeds ${source.reviewPolicyDays} days`,
-    );
-    const today = new Date();
-    const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-    assert(
-      Date.parse(`${record.reviewBy}T23:59:59.999Z`) >= todayUtc,
-      `${record.id} compatibility evidence expired on ${record.reviewBy}`,
     );
     assert(
       Array.isArray(record.capabilities) && record.capabilities.length > 0,
@@ -174,7 +175,7 @@ export async function renderCompatibilityMarkdown(source) {
     '',
     '## Exact-version matrix',
     '',
-    '| EasyEDA Pro | OS / architecture | MCP validation build | Released fix version | Extension package | Evidence status | Validated | Review by |',
+    '| EasyEDA Pro | OS / architecture | MCP validation build | Fix version validated | Extension package | Evidence status | Validated | Review by |',
     '| --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
 
@@ -187,7 +188,7 @@ export async function renderCompatibilityMarkdown(source) {
   for (const record of source.records) {
     lines.push(
       '',
-      `## ${record.easyedaPro.version} on ${record.environment.operatingSystem} (${record.environment.architecture})`,
+      `## ${record.easyedaPro.version} on ${record.environment.operatingSystem} (${record.environment.architecture}) — ${record.id}`,
       '',
       `Record ID: \`${record.id}\``,
       '',
@@ -197,13 +198,13 @@ export async function renderCompatibilityMarkdown(source) {
       '| --- | --- |',
       `| EasyEDA Pro | \`${record.easyedaPro.version}\` |`,
       `| Electron | \`${record.easyedaPro.electronVersion}\` |`,
-      `| Chromium | \`${record.easyedaPro.chromiumVersion}\` |`,
+      `| Chromium | \`${record.easyedaPro.chromiumVersion}\`${record.easyedaPro.chromiumVersionProvenance ? ` (${escapeCell(record.easyedaPro.chromiumVersionProvenance)})` : ''} |`,
       `| Operating system | ${escapeCell(record.environment.operatingSystem)} |`,
       `| Kernel | \`${record.environment.kernel}\` |`,
       `| Architecture | \`${record.environment.architecture}\` |`,
       `| Node.js used by validation server | \`${record.environment.nodeVersion}\` |`,
       `| Validation package version | \`${record.server.validationPackageVersion}\` |`,
-      `| Release containing validated fixes | \`${record.server.releaseContainingFixes}\` |`,
+      `| Fix version represented by evidence | \`${record.server.releaseContainingFixes}\` |`,
       `| Compatibility-sensitive base commit | \`${record.server.commit}\` |`,
       ...(record.server.compatibilitySnapshot
         ? [

@@ -50,6 +50,13 @@ The active tool set is gated by the `TOOL_PROFILE` environment variable.
 
 `TOOL_SCOPES` can optionally add a second capability allowlist. Leave it empty for the default local all-capabilities mode, or set comma/space separated scopes such as `schematic:read,bom:read,export:write`.
 
+The pro-profile `easyeda_schematic_connectivity_fingerprint` requires only
+`schematic:read` (or `easyeda:read`). Existing `schematic:write` and
+`easyeda:write` clients remain compatible for this tool. Other workflow
+permissions are unchanged; the fingerprint does not reserve transactions
+or edit the design. Remote Relay independently requires its normal read
+OAuth scope and a paired, selected project.
+
 Mutation tools accept an optional `writeMode` control. Use `plan` or `preview` to validate and inspect a pending change without touching EasyEDA, then use the default `apply` mode with `confirmWrite=true` only after user approval. Use `verify` as a non-mutating checkpoint before running read-only diagnostics after an apply.
 
 | Profile          | Level   | Purpose                                                                                                                            |
@@ -80,7 +87,8 @@ values.
 | Settings                                                                                               | Maturity     | Runtime effect                                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MCP_TASKS_ENABLED`                                                                                    | Reserved     | Parsed for compatibility; the server does not advertise or execute MCP Tasks.                                                                                                           |
-| `MCP_APPS_ENABLED`                                                                                     | Reserved     | Parsed for compatibility; no Apps UI/resource runtime is registered.                                                                                                                    |
+| `MCP_SKILLS_ENABLED`                                                                                   | Experimental | Publishes bundled design-validation and easyeda-component-review skills over MCP, off by default. SDK attach API is experimental.                                                       |
+| `MCP_APPS_ENABLED`                                                                                     | Experimental | Serves a sandboxed read-only project review App UI behind a flag; existing MCP tool scopes and approvals still govern data requests.                                                    |
 | `MCP_V2_EXPERIMENTAL`                                                                                  | Experimental | Enables opt-in dual-era HTTP and stdio support for MCP `2026-07-28`; legacy behavior remains the default. See [MCP protocol compatibility](../reference/mcp-protocol-compatibility.md). |
 | `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_MAX_TOKENS`, `AI_TIMEOUT_MS`, `AI_ALLOW_DESIGN_MUTATIONS` | Reserved     | No in-process AI provider is called and no AI design mutation is enabled.                                                                                                               |
 | `OTEL_ENABLED`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `TRACE_SAMPLE_RATE`                | Reserved     | No OTLP exporter is started; local structured metrics remain available.                                                                                                                 |

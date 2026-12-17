@@ -1,9 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
-import { gatherLivePrimitiveBounds } from './live-primitive-bounds.js';
-import {
-  inferSchematicSheetGeometry,
-  defaultTitleBlockKeepout,
-} from '../workflows/schematic-safe-region.js';
+import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import {
   planFunctionalLayout,
   type FunctionalComponentRole,
@@ -32,48 +28,80 @@ export interface GatherLiveFunctionalLayoutPlanOptions {
   hardKeepouts?: readonly PlacementConstraintRegion[];
 }
 
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 /**
- * Builds the engine's richer SchematicSheetGeometry (bounds/drawableBounds/
- * titleBlockBounds) from the same sheet-info-derived width/height/margin logic
- * already proven correct by easyeda_schematic_layout_qa, rather than
- * re-deriving page geometry a second, possibly-inconsistent way.
- *
- * EasyEDA's live schematic coordinates put the page's top-left reference point
- * at (0, 0) with content extending in +X (right) and -Y (downward) -- observed
- * across every live design read this session (all real component Y values are
- * <= 0). `yAxis: 'up'` here documents that increasing Y visually goes up, i.e.
- * the page rectangle spans y in [-height, 0].
+ * Only the standard A4 frame below has been verified in the native editor
+ * (3.2.209, #1219; 4.1.105, #850/#1223). Its dimensions are exposed as wrapped
+ * title-block values (strings in V3, numbers in V4);
+ * the bottom-left origin and right-bottom title block are visually verified,
+ * not explicit origin metadata. Do not infer the axis from component positions:
+ * out-of-page components are possible. Unrecognized frames fail closed.
  */
 export function buildEngineSheetGeometry(rawSheetInfo: unknown): SchematicSheetGeometry {
-  const inferred = inferSchematicSheetGeometry(rawSheetInfo);
-  const margin = Math.max(10, Math.round(Math.min(inferred.width, inferred.height) * 0.03));
-  const bounds: SchematicBounds = {
-    x: 0,
-    y: -inferred.height,
-    width: inferred.width,
-    height: inferred.height,
+  const page = record(record(rawSheetInfo).currentPage);
+  const data = record(page.titleBlockData);
+  const expected = {
+    Symbol: 'Drawing-Symbol_A4',
+    'Page Size': 'A4',
+    Width: '1170',
+    Height: '825',
+    Border: '1',
+    'Blade Width': '10',
+    'Title Block Position': '3',
+    'Title Block': '1',
   };
-  const drawableBounds: SchematicBounds = {
-    x: bounds.x + margin,
-    y: bounds.y + margin,
-    width: Math.max(0, bounds.width - margin * 2),
-    height: Math.max(0, bounds.height - margin * 2),
+  // EasyEDA Pro 4.1.105 can expose these three measured A4 dimensions as
+  // numbers instead of the strings returned by 3.2.209. Accept only the exact
+  // numeric equivalents; keep all other native frame metadata strict.
+  const numericDimensions = new Set(['Width', 'Height', 'Blade Width']);
+  const matchesVerifiedField = ([key, expectedValue]: [string, string]): boolean => {
+    const actual = record(data[key]).value;
+    return (
+      actual === expectedValue ||
+      (numericDimensions.has(key) &&
+        typeof actual === 'number' &&
+        Number.isFinite(actual) &&
+        actual === Number(expectedValue))
+    );
   };
-  const legacyTitleBlock = defaultTitleBlockKeepout(inferred);
-  const titleBlockBounds: SchematicBounds = {
-    x: legacyTitleBlock.x,
-    y: bounds.y + (inferred.height - legacyTitleBlock.y - legacyTitleBlock.height),
-    width: legacyTitleBlock.width,
-    height: legacyTitleBlock.height,
+  if (page.showTitleBlock !== true || !Object.entries(expected).every(matchesVerifiedField)) {
+    throw new Error(
+      'Native sheet geometry is unverified. Placement and autofix require a verified sheet frame; no moves were planned.',
+    );
+  }
+
+  const width = Number(record(data.Width).value);
+  const height = Number(record(data.Height).value);
+  const margin = Math.max(10, Math.round(Math.min(width, height) * 0.03));
+  const bounds = { x: 0, y: 0, width, height };
+  const drawableBounds = {
+    x: margin,
+    y: margin,
+    width: width - margin * 2,
+    height: height - margin * 2,
+  };
+  // The native title-block rectangle is not exposed. Reserve a conservative
+  // envelope of the visually observed standard right-bottom A4 title block.
+  const titleBlockX = Math.floor(width * 0.38);
+  const titleBlockBounds = {
+    x: titleBlockX,
+    y: 0,
+    width: width - titleBlockX,
+    height: Math.ceil(height * 0.26),
   };
   return {
     bounds,
     drawableBounds,
     grid: 10,
-    units: inferred.unit,
-    pageSize: inferred.width >= 1500 ? 'A3' : 'A4',
-    coordinateOrigin: { x: 0, y: 0, yAxis: 'up', source: 'live-readback' },
-    geometrySource: inferred.source === 'sheet-info' ? 'live-readback' : 'derived',
+    units: 'easyeda-coordinate',
+    pageSize: 'A4',
+    coordinateOrigin: { x: 0, y: 0, yAxis: 'up', source: 'derived' },
+    geometrySource: 'derived',
     titleBlockBounds,
   };
 }
@@ -104,12 +132,22 @@ export async function gatherLiveFunctionalLayoutPlan(
   const requestedIds = new Set(components.map((c) => c.primitiveId));
   const allBounds = await gatherLivePrimitiveBounds(ctx, projectId);
 
+  const boundsById = new Map(allBounds.items.map((item) => [item.id, item.combinedBounds]));
+  const unavailableIds = [
+    ...allBounds.items.filter((item) => !item.combinedBounds).map((item) => item.id),
+    ...components
+      .filter((item) => !boundsById.has(item.primitiveId))
+      .map((item) => item.primitiveId),
+  ];
+  if (unavailableIds.length > 0) {
+    throw new Error(incompleteLiveBoundsMessage(unavailableIds));
+  }
+
   const layoutComponents: FunctionalLayoutComponent[] = [];
   for (const input of components) {
-    const item = allBounds.items.find((i) => i.id === input.primitiveId);
-    const size = item?.combinedBounds
-      ? { width: item.combinedBounds.width, height: item.combinedBounds.height }
-      : { width: 10, height: 10 };
+    const bounds = boundsById.get(input.primitiveId);
+    if (!bounds) throw new Error(incompleteLiveBoundsMessage([input.primitiveId]));
+    const size = { width: bounds.width, height: bounds.height };
     layoutComponents.push({
       id: input.primitiveId,
       blockId: input.blockId,

@@ -18,6 +18,28 @@ Both tools are high-risk write-capable tools, but they support a preview-first w
 - Constraint errors block apply before any bridge call.
 - Every output includes a transaction id, operations, issues, and a human-readable summary.
 
+## Placement context
+
+`easyeda_pcb_placement_context` (profile `pro`, read-only) returns in one call what a placer needs to reason about the focused PCB:
+
+- every component with its origin, rotation, side, body bounding box and pads (position and net);
+- the nets, as lists of component pads;
+- the board outline position, with its corner points for a rectangle or a straight-edged polygon;
+- optionally, the native ratlines with both ends named as `designator.pad` and their lengths.
+
+Coordinates are EasyEDA's native PCB frame: mil, X to the right, Y up, rotation counter-clockwise. This is the frame `easyeda_pcb_modify_component` and `easyeda_pcb_place_batch` write in, so a position computed from the context can be applied without conversion. It works on a freshly imported board, where the components still sit outside the outline, as well as on a placed one.
+
+The read is fail-closed:
+
+- `expectedPcbUuid` is required and every bridge call carries it, so a focus change is refused by the extension.
+- A component without a bounding box or with an unreadable pad fails the whole read; there is no partial context.
+- The PCB and its component count are checked again at the end; a change returns `changed_during_read`.
+- The outline position is `verified` only when its size matches the independent `board.getDimensions` read. Otherwise it is `unverified` and no component is reported as inside or outside it.
+- `inside_outline` compares bounding boxes: exact for a rectangular outline, only a necessary condition for other shapes.
+- Ratlines need EasyEDA Pro 4.1.93 or later. When they cannot be read the context is still returned, with `ratlines.status: "unavailable"`.
+
+The body bounding box is the box of all primitives of the footprint, which includes its silkscreen; it is not a courtyard. The tool measures and reports; it does not judge whether a placement is good.
+
 ## Component group placement
 
 `easyeda_pcb_place_component_group` places multiple components on a grid starting from an anchor point.
@@ -162,9 +184,9 @@ Because top and bottom devices genuinely share the same board area on a real two
 
 The tool never returns success without evidence:
 
-1. **Pre-flight** — `validatePcbConstraints` runs first; any error blocks the call before the bridge is touched (`blocked_by_preflight: true`).
-2. **Autoroute** — calls `PCB_Document.autoRouting` with the requested nets/corner-style/optimization/existing-primitive-mode, translated to the exact numeric enum values EasyEDA Pro's runtime expects.
-3. **Post-route (mandatory)** — runs `design.drc` and a fresh `validatePcbConstraints` + `buildConstraintReport` pass, and folds both into `overall_verdict`: `success` only when autorouting completed _and_ DRC passed _and_ the constraint report verdict is `approved`; otherwise `partial` (needs review) or `failed`.
+1. **Pre-flight** — requires a verified native focused PCB in the requested project and extension project/document guard support. An optional `expectedPcbUuid` must match. `validatePcbConstraints` then runs on the caller `boardData` merged over the board evidence read from the bridge; any error blocks before the autorouter is called (`blocked_by_preflight: true`). Unknown checks (missing evidence) also block in the default `gateMode: 'block'`; with `gateMode: 'warn'` they are reported in `preflight.unknown_checks` and routing proceeds. There is no mode that lets errors through.
+2. **Autoroute** — rechecks the same native project/PCB after pre-flight, passes both IDs to the native write guard and requires matching target evidence. Calls `PCB_Document.autoRouting` with the requested nets/corner-style/optimization/existing-primitive-mode, translated to the exact numeric enum values EasyEDA Pro's runtime expects.
+3. **Post-route (mandatory)** — runs `design.drc` and a fresh `validatePcbConstraints` + `buildConstraintReport` pass, and folds both into `overall_verdict`: `success` only when autorouting completed _and_ DRC passed _and_ the constraint report verdict is `approved`; otherwise `partial` (needs review) or `failed`. Missing or changed focus discards post-route evidence. An unverified mutation outcome requires read-back before any retry; no automatic retry or saved-revision claim. The structured response separately reports `persistence_verified: false`, `persistence_status: not_attempted | unverified` and `persistence_guidance`. A native routing acknowledgement, including a partial result, and even a native save acknowledgement do not prove the saved PCB revision. Inspect the intended PCB before retrying or saving; if retaining the result, explicitly save, reopen and independently verify geometry and connectivity. Native cold readback can differ from the in-memory track inventory ([#1126](https://github.com/oaslananka/easyeda-mcp-pro/issues/1126)); electrical equivalence is not established. No automatic save or retry.
 
 ## Vendor-neutral route-context export
 

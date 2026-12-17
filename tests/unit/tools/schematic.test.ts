@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { z } from 'zod';
 import { ToolRegistry } from '../../../src/tools/registry.js';
 import { type ToolContext } from '../../../src/tools/types.js';
 import { registerSchematicReadTools } from '../../../src/tools/L1_schematic_read.js';
@@ -268,6 +269,7 @@ describe('Schematic Tools', () => {
     });
     expect(wires).toMatchObject({ read_scope: focusedScope('system.inspectWires') });
     expect(bridgeCall).toHaveBeenCalledWith('system.inspectWires', {
+      projectId: 'proj-123',
       limit: 50,
       offset: 0,
       scope: 'focused',
@@ -841,6 +843,60 @@ describe('Schematic Tools', () => {
     });
   });
 
+  it.each([
+    ['dry-run', { dryRun: true }],
+    ['standalone apply', {}],
+    ['transactional apply', { projectId: 'project-1', transactionId: 'tx-subpart-1' }],
+  ])(
+    'requires a shared physical identity for subPartName before %s reads or writes',
+    async (_flow, options) => {
+      const tool = registry.get('easyeda_schematic_place_component');
+      const result = await tool?.handler(context, {
+        deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+        x: 100,
+        y: 200,
+        subPartName: 'OPA2333AIDR.1',
+        confirmWrite: true,
+        ...options,
+      });
+
+      expect(result).toMatchObject({
+        success: false,
+        error_code: 'SUBPART_LINK_REQUIRED',
+        error: expect.stringContaining('designator'),
+      });
+      expect(bridgeCall).not.toHaveBeenCalled();
+    },
+  );
+
+  it('routes a verified subpart with an explicit shared reference and unique ID to the native bridge', async () => {
+    const tool = registry.get('easyeda_schematic_place_component');
+    bridgeCall.mockResolvedValue({ primitiveId: 'native-1', subPartName: 'OPA2333AIDR.1' });
+    const params = {
+      deviceItem: { libraryUuid: 'library-1', uuid: 'source-device' },
+      x: 1400,
+      y: 500,
+      subPartName: 'OPA2333AIDR.1',
+      designator: 'U995',
+      uniqueId: 'gge9950',
+      confirmWrite: true,
+    };
+    const result = await tool?.handler(context, params);
+    expect(result).toMatchObject({ success: true, component: { primitiveId: 'native-1' } });
+    expect(bridgeCall).toHaveBeenCalledWith('schematic.placeComponent', {
+      deviceItem: params.deviceItem,
+      x: 1400,
+      y: 500,
+      subPartName: 'OPA2333AIDR.1',
+      designator: 'U995',
+      uniqueId: 'gge9950',
+      rotation: undefined,
+      mirror: undefined,
+      addIntoBom: undefined,
+      addIntoPcb: undefined,
+    });
+  });
+
   it('easyeda_schematic_place_component should call bridge and return success', async () => {
     const tool = registry.get('easyeda_schematic_place_component');
     bridgeCall.mockResolvedValue({ componentId: 'comp-123' });
@@ -887,7 +943,7 @@ describe('Schematic Tools', () => {
 
     expect(bridgeCall).toHaveBeenCalledTimes(1);
     expect(bridgeCall).toHaveBeenCalledWith('schematic.listComponents', {
-      projectId: 'active',
+      allPages: false,
       limit: 500,
       offset: 0,
     });
@@ -947,6 +1003,145 @@ describe('Schematic Tools', () => {
       },
     });
   });
+  it('blocks a placement before mutation when requested focused-document verification is unavailable', async () => {
+    const tool = registry.get('easyeda_schematic_place_component');
+    bridgeCall.mockRejectedValueOnce(new Error('focused native inventory unavailable'));
+    const result = await tool?.handler(context, {
+      deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+      x: 100,
+      y: 200,
+      verifyAfterWrite: true,
+      confirmWrite: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      error_code: 'SCHEMATIC_READBACK_UNAVAILABLE',
+    });
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an unconfirmed write rather than success when post-write readback fails', async () => {
+    const tool = registry.get('easyeda_schematic_place_component');
+    bridgeCall.mockResolvedValueOnce([]);
+    bridgeCall.mockResolvedValueOnce({ primitiveId: 'just-created' });
+    bridgeCall.mockRejectedValueOnce(new Error('native inventory read failed'));
+    const result = await tool?.handler(context, {
+      deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+      x: 100,
+      y: 200,
+      verifyAfterWrite: true,
+      confirmWrite: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      unconfirmed: true,
+      error_code: 'POST_WRITE_READBACK_UNCONFIRMED',
+      verification: {
+        applied: true,
+        readback_available: false,
+      },
+    });
+    expect(bridgeCall).toHaveBeenCalledTimes(3);
+  });
+
+  it('rejects false-positive subpart verification even if the component count increased', async () => {
+    const tool = registry.get('easyeda_schematic_place_component');
+    bridgeCall.mockResolvedValueOnce([]);
+    bridgeCall.mockResolvedValueOnce({ primitiveId: 'created-2' });
+    bridgeCall.mockResolvedValueOnce([
+      {
+        primitiveId: 'created-2',
+        reference: 'U997',
+        uniqueId: 'gge9970',
+        subPartName: 'OPA2333AIDR.2',
+      },
+    ]);
+    const result = await tool?.handler(context, {
+      deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+      x: 1800,
+      y: 900,
+      subPartName: 'OPA2333AIDR.1',
+      designator: 'U997',
+      uniqueId: 'gge9970',
+      verifyAfterWrite: true,
+      confirmWrite: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      unconfirmed: true,
+      error_code: 'POST_WRITE_READBACK_UNCONFIRMED',
+      verification: { readback_available: true, identity_confirmed: false },
+    });
+  });
+
+  it.each([
+    [{ designator: 'U997' }],
+    [{ uniqueId: 'gge9970' }],
+    [{ designator: 'U997', uniqueId: 'gge9970' }],
+  ])(
+    'rejects unpaired identity parameters without a subpart before any bridge call',
+    async (extra) => {
+      const tool = registry.get('easyeda_schematic_place_component');
+      const result = await tool?.handler(context, {
+        deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+        x: 100,
+        y: 200,
+        confirmWrite: true,
+        ...extra,
+      });
+      expect(result).toMatchObject({ success: false, error_code: 'SUBPART_LINK_REQUIRED' });
+      expect(bridgeCall).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['no native ID', { result: { componentId: 'unlinked' } }],
+    ['previously existing native ID', { before: [{ primitiveId: 'placed-1' }] }],
+    ['native ID not present in readback', { after: [{ primitiveId: 'other' }] }],
+    ['wrong linked designator', { after: [{ primitiveId: 'placed-1', reference: 'U999' }] }],
+    ['wrong linked uniqueId', { after: [{ primitiveId: 'placed-1', uniqueId: 'wrong-id' }] }],
+    [
+      'wrong linked subpart',
+      { after: [{ primitiveId: 'placed-1', subPartName: 'OPA2333AIDR.2' }] },
+    ],
+    ['wrong native X', { after: [{ primitiveId: 'placed-1', x: 999 }] }],
+    ['wrong native Y', { after: [{ primitiveId: 'placed-1', y: 999 }] }],
+  ])('rejects a false native subpart confirmation: %s', async (_case, options) => {
+    const tool = registry.get('easyeda_schematic_place_component');
+    const expected = {
+      primitiveId: 'placed-1',
+      reference: 'U997',
+      uniqueId: 'gge9970',
+      subPartName: 'OPA2333AIDR.1',
+      x: 1400,
+      y: 900,
+    };
+    const after =
+      'after' in options && options.after ? [{ ...expected, ...options.after[0] }] : [expected];
+    bridgeCall.mockResolvedValueOnce(('before' in options && options.before) || []);
+    bridgeCall.mockResolvedValueOnce(
+      ('result' in options && options.result) || { primitiveId: 'placed-1' },
+    );
+    bridgeCall.mockResolvedValueOnce(after);
+    const result = await tool?.handler(context, {
+      deviceItem: { libraryUuid: 'lib-uuid', uuid: 'device-uuid' },
+      x: 1400,
+      y: 900,
+      subPartName: 'OPA2333AIDR.1',
+      designator: 'U997',
+      uniqueId: 'gge9970',
+      verifyAfterWrite: true,
+      confirmWrite: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      unconfirmed: true,
+      error_code: 'POST_WRITE_READBACK_UNCONFIRMED',
+      verification: { readback_available: true, identity_confirmed: false },
+    });
+    expect(bridgeCall).toHaveBeenCalledTimes(3);
+  });
+
   it('easyeda_schematic_add_wire should call bridge and return success', async () => {
     const tool = registry.get('easyeda_schematic_add_wire');
     bridgeCall.mockResolvedValue({ wireId: 'wire-123' });
@@ -976,9 +1171,13 @@ describe('Schematic Tools', () => {
     });
   });
 
-  it('easyeda_schematic_delete_primitive should call bridge and return success', async () => {
+  it('easyeda_schematic_delete_primitive reports only verified native deletion, never durable save', async () => {
     const tool = registry.get('easyeda_schematic_delete_primitive');
-    bridgeCall.mockResolvedValue(true);
+    bridgeCall.mockResolvedValue({
+      success: true,
+      deleted: ['prim-1', 'prim-2'],
+      notFound: [],
+    });
 
     const result = await tool?.handler(context, {
       primitiveIds: ['prim-1', 'prim-2'],
@@ -990,8 +1189,140 @@ describe('Schematic Tools', () => {
     });
     expect(result).toEqual({
       success: true,
+      persistence_verified: false,
     });
   });
+
+  it('preserves the standalone legacy text-deletion refusal and manual recovery guidance', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const message =
+      'Native text deletion requires the verified EasyEDA Pro 4.1.105 single-text workflow';
+    const suggestion =
+      'Use the editor Delete and Save workflow on other runtimes; reopen to confirm persistence.';
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error(message), {
+        code: 'UNSUPPORTED_RUNTIME',
+        suggestion,
+      }),
+    );
+
+    const result = await tool.handler(context, {
+      primitiveIds: ['legacy-text'],
+      confirmWrite: true,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: message,
+      details: { suggestion },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('provides safe manual recovery when the native standalone deletion owner is unknown', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const message = 'Standalone delete refused for legacy-text: native component type read failed';
+    const suggestion =
+      'Use a verified rollback-capable workflow; net flags, ports, sheets, and unknown component kinds cannot be deleted standalone.';
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error(message), {
+        code: 'UNSUPPORTED_RUNTIME',
+        suggestion,
+        data: { primitiveId: 'legacy-text' },
+      }),
+    );
+
+    const result = await tool.handler(context, {
+      primitiveIds: ['legacy-text'],
+      confirmWrite: true,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: message,
+      details: {
+        primitiveId: 'legacy-text',
+        suggestion,
+        recovery_guidance:
+          'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+      },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers conditional text recovery even when an unsupported runtime gives no suggestion', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error('Unsupported runtime'), {
+        code: 'UNSUPPORTED_RUNTIME',
+      }),
+    );
+    const result = await tool.handler(context, { primitiveIds: ['text-1'], confirmWrite: true });
+    expect(result).toEqual({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: 'Unsupported runtime',
+      details: {
+        recovery_guidance:
+          'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+      },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves other standalone deletion errors without adding manual text recovery', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const details = { reason: 'target changed' };
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error('Document changed'), {
+        code: 'DOCUMENT_TARGET_MISMATCH',
+        data: details,
+      }),
+    );
+    const result = await tool.handler(context, { primitiveIds: ['text-1'], confirmWrite: true });
+    expect(result).toEqual({
+      success: false,
+      persistence_verified: false,
+      error_code: 'DOCUMENT_TARGET_MISMATCH',
+      error: 'Document changed',
+      details,
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    true,
+    undefined,
+    { success: false, deleted: ['prim-1'], notFound: [] },
+    { success: true, deleted: ['prim-1'], notFound: [] },
+    { success: true, deleted: ['prim-1', 'prim-2'], notFound: ['prim-3'] },
+    { success: true, deleted: ['prim-1', 'prim-1'], notFound: [] },
+    { success: true, deleted: ['prim-1', 'prim-2'] },
+    { success: true, deleted: ['prim-1', 'prim-2'], notFound: null },
+  ])(
+    'schematic delete refuses ambiguous or incomplete native acknowledgment %s',
+    async (native) => {
+      const tool = registry.get('easyeda_schematic_delete_primitive');
+      bridgeCall.mockResolvedValue(native);
+      const result = await tool?.handler(context, {
+        primitiveIds: ['prim-1', 'prim-2'],
+        confirmWrite: true,
+      });
+      expect(result).toMatchObject({
+        success: false,
+        error_code: 'NATIVE_DELETE_UNVERIFIED',
+      });
+    },
+  );
 
   it('easyeda_schematic_modify_primitive should call bridge and return success', async () => {
     const tool = registry.get('easyeda_schematic_modify_primitive');
@@ -1537,13 +1868,14 @@ describe('Schematic Tools', () => {
     expect(result?.error).toBeDefined();
   });
 
-  it('easyeda_project_save should call bridge and return success', async () => {
+  it('easyeda_project_save reports native acknowledgment without claiming durable success', async () => {
     const tool = registry.get('easyeda_project_save');
     expect(tool).toBeDefined();
     expect(tool?.confirmWrite).toBe(true);
-
-    const fakeDate = '2026-06-12T01:00:00.000Z';
-    bridgeCall.mockResolvedValue({ savedAt: fakeDate });
+    bridgeCall.mockResolvedValue({
+      success: true,
+      status: 'native_save_acknowledged_persistence_unverified',
+    });
 
     const result = await tool?.handler(context, {
       projectId: 'proj-123',
@@ -1552,12 +1884,58 @@ describe('Schematic Tools', () => {
 
     expect(bridgeCall).toHaveBeenCalledWith('project.save', {
       projectId: 'proj-123',
+      confirmWrite: true,
     });
     expect(result).toMatchObject({
-      success: true,
+      success: false,
       project_id: 'proj-123',
-      saved_at: fakeDate,
+      native_acknowledged: true,
+      status: 'persistence_unverified',
+      persistence_verified: false,
     });
+    expect(result?.saved_at).toBeUndefined();
+    expect(result?.error).toMatch(/do not retry blindly/i);
+    expect(result?.error).toMatch(/Ctrl\+S.*reopen/i);
+    expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+  });
+
+  it.each([
+    false,
+    undefined,
+    null,
+    { success: false },
+    { success: true },
+    { savedAt: '2026-11-15T01:00:00Z' },
+  ])('easyeda_project_save rejects unconfirmed native result %s', async (nativeResult) => {
+    const tool = registry.get('easyeda_project_save');
+    bridgeCall.mockResolvedValue(nativeResult);
+    const result = await tool?.handler(context, {
+      projectId: 'proj-123',
+      confirmWrite: true,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      project_id: 'proj-123',
+      persistence_verified: false,
+      native_acknowledged: false,
+    });
+    expect(result?.saved_at).toBeUndefined();
+    expect(result?.error).toMatch(/not confirm success/i);
+    expect(result?.error).toMatch(/Ctrl\+S.*reopen/i);
+  });
+
+  it('easyeda_project_save rejects unscoped legacy boolean acknowledgments', async () => {
+    const tool = registry.get('easyeda_project_save');
+    bridgeCall.mockResolvedValue(true);
+    const result = await tool?.handler(context, { projectId: 'proj-123', confirmWrite: true });
+    expect(result).toMatchObject({
+      success: false,
+      project_id: 'proj-123',
+      persistence_verified: false,
+      native_acknowledged: false,
+      status: 'native_save_unconfirmed',
+    });
+    expect(result?.saved_at).toBeUndefined();
   });
 
   it('easyeda_project_save should handle bridge error', async () => {
@@ -1575,7 +1953,12 @@ describe('Schematic Tools', () => {
       success: false,
       project_id: 'proj-123',
     });
-    expect(result?.error).toContain('permission denied');
+    expect(result?.error).toContain('outcome is unknown');
+    expect(result?.error).not.toContain('permission denied');
+    expect(result).toMatchObject({
+      native_acknowledged: false,
+      status: 'native_outcome_unknown',
+    });
   });
 
   describe('schematic cosmetic and title-block write tools', () => {
@@ -1731,6 +2114,33 @@ describe('Schematic Tools', () => {
       expect(result).toEqual({ success: false, error: 'native refused text' });
     });
 
+    it('publishes Gemini-compatible title block fields without phantom required keys', () => {
+      const schema = registry.get('easyeda_schematic_set_title_block')?.inputSchema;
+      expect(schema).toBeDefined();
+      expect(
+        schema?.safeParse({ fields: { Company: { value: 'ACME' } }, confirmWrite: true }).success,
+      ).toBe(true);
+      expect(
+        schema?.safeParse({ fields: { Symbol: { value: 'unsafe' } }, confirmWrite: true }).success,
+      ).toBe(false);
+
+      const jsonSchema = z.toJSONSchema(schema!);
+      const fields = jsonSchema.properties?.fields as {
+        properties?: Record<string, unknown>;
+        required?: string[];
+        additionalProperties?: boolean;
+      };
+      expect(Object.keys(fields.properties ?? {})).toEqual([
+        'Company',
+        'Version',
+        'Drawn',
+        'Reviewed',
+        'Page Size',
+      ]);
+      expect(fields.required ?? []).toEqual([]);
+      expect(fields.additionalProperties).toBe(false);
+    });
+
     it('updates title block fields and defaults missing success to false', async () => {
       const tool = registry.get('easyeda_schematic_set_title_block');
       bridgeCall.mockResolvedValue({});
@@ -1779,34 +2189,79 @@ describe('Schematic Tools', () => {
       expect(tool).toBeDefined();
       expect(tool?.confirmWrite).toBe(true);
 
-      bridgeCall.mockResolvedValue({ synced: true });
+      bridgeCall.mockImplementation(async (method: string) =>
+        method === 'schematic.listComponents' ? { items: [], total: 0 } : { synced: true },
+      );
 
       const result = await tool?.handler(context, {
         projectId: 'proj-123',
         confirmWrite: true,
       });
 
-      expect(bridgeCall).toHaveBeenCalledWith('schematic.syncToPcb', { projectId: 'proj-123' });
+      expect(bridgeCall).toHaveBeenNthCalledWith(1, 'schematic.listComponents', {
+        projectId: 'proj-123',
+        limit: 1,
+        offset: 0,
+        scope: 'focused',
+      });
+      expect(bridgeCall).toHaveBeenNthCalledWith(2, 'schematic.syncToPcb', {
+        projectId: 'proj-123',
+      });
       expect(result).toMatchObject({ success: true, requested: true });
       expect(result?.note).toContain('confirmation dialog');
     });
 
-    it('defaults sync requested to true when the bridge omits synced', async () => {
+    it('rejects a wrong focused project before sending a native PCB sync request', async () => {
+      const tool = registry.get('easyeda_schematic_sync_to_pcb');
+      bridgeCall.mockRejectedValueOnce(
+        new Error('Schematic project identity mismatch: current-project-uuid-mismatch'),
+      );
+
+      const result = await tool?.handler(context, {
+        projectId: 'different-project',
+        confirmWrite: true,
+      });
+
+      expect(result).toMatchObject({ success: false });
+      expect(result?.error).toContain('project identity mismatch');
+      expect(bridgeCall).toHaveBeenCalledTimes(1);
+      expect(bridgeCall).not.toHaveBeenCalledWith('schematic.syncToPcb', expect.anything());
+    });
+
+    it('refuses an unverified schematic read before opening native import', async () => {
+      const tool = registry.get('easyeda_schematic_sync_to_pcb');
+      bridgeCall.mockResolvedValueOnce({ not_available: true });
+
+      const result = await tool?.handler(context, {
+        projectId: 'some-project',
+        confirmWrite: true,
+      });
+
+      expect(result).toMatchObject({ success: false });
+      expect(result?.error).toContain('Unable to verify');
+      expect(bridgeCall).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not claim a sync request when bridge acknowledgement is missing', async () => {
       const tool = registry.get('easyeda_schematic_sync_to_pcb');
       bridgeCall.mockResolvedValue({});
 
       const result = await tool?.handler(context, { confirmWrite: true });
 
-      expect(result).toMatchObject({ success: true, requested: true });
+      expect(result).toMatchObject({ success: false, requested: false });
+      expect(result?.error).toContain('did not confirm');
     });
 
     it('preserves a false sync request result from the bridge', async () => {
       const tool = registry.get('easyeda_schematic_sync_to_pcb');
-      bridgeCall.mockResolvedValue({ synced: false });
+      bridgeCall.mockImplementation(async (method: string) =>
+        method === 'schematic.listComponents' ? { items: [], total: 0 } : { synced: false },
+      );
 
       const result = await tool?.handler(context, { projectId: 'proj-123', confirmWrite: true });
 
-      expect(result).toMatchObject({ success: true, requested: false });
+      expect(result).toMatchObject({ success: false, requested: false });
+      expect(result?.error).toContain('did not confirm');
     });
 
     it('reports failure when the schematic tab is not focused', async () => {
@@ -1931,6 +2386,36 @@ describe('Schematic Tools', () => {
       });
     });
 
+    it('exposes real multi-unit physical identity evidence for read-only BOM review', async () => {
+      const tool = registry.get('easyeda_schematic_components');
+      bridgeCall.mockResolvedValue({
+        total: 2,
+        items: [
+          {
+            reference: 'U7',
+            value: 'AMP',
+            primitiveId: 'p1',
+            uniqueId: 'physical-7',
+            subPartName: 'AMP.1',
+            addIntoBom: true,
+          },
+          {
+            reference: 'U7',
+            value: 'AMP',
+            primitiveId: 'p2',
+            uniqueId: 'physical-7',
+            subPartName: 'AMP.2',
+            addIntoBom: false,
+          },
+        ],
+      });
+      const result = await tool?.handler(context, { projectId: 'proj-123', limit: 100, offset: 0 });
+      expect(result?.components).toMatchObject([
+        { reference: 'U7', uniqueId: 'physical-7', subPartName: 'AMP.1', addIntoBom: true },
+        { reference: 'U7', uniqueId: 'physical-7', subPartName: 'AMP.2', addIntoBom: false },
+      ]);
+    });
+
     it('forwards explicit focused/all-pages component scope without changing legacy calls', async () => {
       const tool = registry.get('easyeda_schematic_components');
       bridgeCall.mockResolvedValue({ total: 0, items: [] });
@@ -2033,7 +2518,11 @@ describe('Schematic Tools', () => {
         offset: 0,
       });
 
-      expect(bridgeCall).toHaveBeenCalledWith('system.inspectWires', { limit: 50, offset: 0 });
+      expect(bridgeCall).toHaveBeenCalledWith('system.inspectWires', {
+        projectId: 'proj-123',
+        limit: 50,
+        offset: 0,
+      });
       expect(result).toMatchObject({
         project_id: 'proj-123',
         total: 1,
@@ -2072,6 +2561,123 @@ describe('Schematic Tools', () => {
         total: 3,
         read_consistency: { stable: false, attempts: 4 },
       });
+    });
+  });
+
+  describe('easyeda_schematic_device_subparts', () => {
+    it('returns #995 live-declared subpart names and package reference as metadata only', async () => {
+      const tool = registry.get('easyeda_schematic_device_subparts');
+      expect(tool).toBeDefined();
+      bridgeCall.mockResolvedValue({
+        deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+        libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+        name: 'OPA2333AIDR',
+        subPartNames: ['A', 'B'],
+        multiUnit: true,
+        declaredFootprintUuid: 'fp-1',
+        evidenceScope: 'library-metadata',
+      });
+      const result = await tool?.handler(context, {
+        deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+        libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+      });
+      expect(bridgeCall).toHaveBeenCalledWith('library.getDeviceSubParts', {
+        deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+        libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+      });
+      expect(result).toMatchObject({
+        sub_part_names: ['A', 'B'],
+        multi_unit: true,
+        declared_footprint_uuid: 'fp-1',
+        evidence_scope: 'library-metadata',
+      });
+    });
+    it('rejects malformed bridge unit names instead of returning false success', async () => {
+      const tool = registry.get('easyeda_schematic_device_subparts');
+      bridgeCall.mockResolvedValue({ subPartNames: ['A', 123] });
+      const result = await tool?.handler(context, {
+        deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+        libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+      });
+      expect(result).toMatchObject({ not_available: true });
+      expect(result).not.toHaveProperty('sub_part_names');
+    });
+
+    it('refuses unverifiable #995 subpart lookup without inventing A/B parts', async () => {
+      const tool = registry.get('easyeda_schematic_device_subparts');
+      bridgeCall.mockResolvedValue({ not_available: true, reason: 'SUBPART_METADATA_UNAVAILABLE' });
+      const result = await tool?.handler(context, {
+        deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+        libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+      });
+      expect(result).toMatchObject({ not_available: true });
+      expect(result).not.toHaveProperty('sub_part_names');
+    });
+  });
+
+  describe('easyeda_schematic_device_subparts additional failure/edge cases', () => {
+    const ids = {
+      deviceUuid: '70a09759383a4d13b9f66aa2bf10f850',
+      libraryUuid: '0819f05c4eef4c71ace90d822a990e87',
+    };
+    it.each([
+      ['undefined result', undefined, 'Device subpart metadata unavailable'],
+      ['empty response', {}, 'Device subpart metadata unavailable'],
+      [
+        'explicit unavailability',
+        { not_available: true, reason: 'DEVICE_NOT_FOUND' },
+        'DEVICE_NOT_FOUND',
+      ],
+      ['malformed unit list', { subPartNames: 'A' }, 'Device subpart metadata unavailable'],
+      ['numeric unit name', { subPartNames: ['A', 2] }, 'Device subpart metadata unavailable'],
+    ])('returns not_available for #995 %s', async (_, raw, error) => {
+      bridgeCall.mockResolvedValue(raw);
+      const result = await registry.get('easyeda_schematic_device_subparts')?.handler(context, ids);
+      expect(result).toMatchObject({
+        device_uuid: ids.deviceUuid,
+        library_uuid: ids.libraryUuid,
+        not_available: true,
+        error,
+      });
+      expect(result).not.toHaveProperty('sub_part_names');
+    });
+
+    it.each([
+      [
+        'native API failure',
+        new Error('Native LIB_Device.get unavailable'),
+        'Native LIB_Device.get unavailable',
+      ],
+      ['non-Error bridge rejection', 'bridge-reset', 'bridge-reset'],
+    ])('reports #995 %s without pretending subpart readback', async (_, failure, error) => {
+      bridgeCall.mockRejectedValue(failure);
+      const result = await registry.get('easyeda_schematic_device_subparts')?.handler(context, ids);
+      expect(result).toMatchObject({ not_available: true, error });
+      expect(result).not.toHaveProperty('sub_part_names');
+    });
+
+    it('treats declared empty units as single-unit metadata and omits unavailable optional fields', async () => {
+      bridgeCall.mockResolvedValue({ subPartNames: [] });
+      const result = await registry.get('easyeda_schematic_device_subparts')?.handler(context, ids);
+      expect(result).toMatchObject({
+        sub_part_names: [],
+        multi_unit: false,
+        evidence_scope: 'library-metadata',
+      });
+      expect(result).not.toHaveProperty('not_available');
+      expect(result?.name).toBeUndefined();
+      expect(result?.declared_footprint_uuid).toBeUndefined();
+    });
+
+    it('rejects invalid device and library UUIDs before bridge requests', async () => {
+      const tool = registry.get('easyeda_schematic_device_subparts');
+      await expect(
+        tool?.handler(context, { deviceUuid: '../bad', libraryUuid: ids.libraryUuid }),
+      ).rejects.toThrow();
+      await expect(
+        tool?.handler(context, { deviceUuid: ids.deviceUuid, libraryUuid: 'unknown' }),
+      ).rejects.toThrow();
+      expect(bridgeCall).not.toHaveBeenCalled();
     });
   });
 
@@ -2346,6 +2952,127 @@ describe('Schematic Tools', () => {
       expect(result).toMatchObject({ primitiveId: 'comp-3', pins: [], success: true });
     });
 
+    it('reports CONTEXT_UNAVAILABLE when native pin reads fail with a PCB focused', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (method: string, params: { path: string }) => {
+        if (method !== 'api.call') throw new Error('unexpected method');
+        if (params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId')
+          throw new Error('获取器件关联的所有引脚失败');
+        if (params.path === 'DMT_SelectControl.getCurrentDocumentInfo')
+          return { result: { documentType: 3, uuid: 'private-pcb-id' } };
+        throw new Error('unexpected API path');
+      });
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({
+        primitiveId: 'part',
+        pins: [],
+        success: false,
+        not_available: true,
+        error_code: 'CONTEXT_UNAVAILABLE',
+        error: expect.stringContaining('Focus a schematic'),
+      });
+      expect(JSON.stringify(result)).not.toContain('获取器件关联的所有引脚失败');
+      expect(JSON.stringify(result)).not.toContain('private-pcb-id');
+      expect(bridgeCall).toHaveBeenNthCalledWith(2, 'api.call', {
+        path: 'DMT_SelectControl.getCurrentDocumentInfo',
+        args: [],
+      });
+    });
+
+    it('does not misclassify invalid pins in a verified focused schematic', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (_method: string, params: { path: string }) =>
+        params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId'
+          ? Promise.reject(new Error('获取器件关联的所有引脚失败'))
+          : { result: { documentType: 1 } },
+      );
+      const result = await tool?.handler(context, { primitiveId: 'invalid' });
+      expect(result).toMatchObject({
+        success: false,
+        not_available: true,
+        error_code: 'PIN_READ_UNAVAILABLE',
+        error: expect.stringContaining('Verify the component primitive ID'),
+      });
+      expect(JSON.stringify(result)).not.toContain('获取器件关联的所有引脚失败');
+    });
+
+    it('rejects native error envelopes instead of reporting successful empty pins', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (_method: string, params: { path: string }) =>
+        params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId'
+          ? { success: false, error: '获取器件关联的所有引脚失败' }
+          : { result: { documentType: 3 } },
+      );
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({
+        success: false,
+        pins: [],
+        not_available: true,
+        error_code: 'CONTEXT_UNAVAILABLE',
+      });
+    });
+
+    it('does not claim a PCB focus when the document getter is unavailable', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (_method: string, params: { path: string }) => {
+        if (params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId')
+          throw new Error('native pins failed');
+        throw new Error('native document getter unavailable');
+      });
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({
+        success: false,
+        not_available: true,
+        error_code: 'PIN_READ_UNAVAILABLE',
+        error: expect.stringContaining('Verify the component primitive ID'),
+      });
+      expect(JSON.stringify(result)).not.toContain('native pins failed');
+    });
+
+    it('does not claim a PCB focus when native document metadata is empty', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (_method: string, params: { path: string }) => {
+        if (params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId')
+          throw new Error('native pins failed');
+        return { result: undefined };
+      });
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({ success: false, error_code: 'PIN_READ_UNAVAILABLE' });
+    });
+
+    it('rejects a native error-only envelope without guessing a focused context', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockImplementation(async (_method: string, params: { path: string }) =>
+        params.path === 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId'
+          ? { error: 'raw native error string' }
+          : { result: { documentType: 1 } },
+      );
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({
+        success: false,
+        pins: [],
+        not_available: true,
+        error_code: 'PIN_READ_UNAVAILABLE',
+      });
+      expect(JSON.stringify(result)).not.toContain('raw native error string');
+    });
+
+    it('preserves a native CONTEXT_UNAVAILABLE error without a second native read', async () => {
+      const tool = registry.get('easyeda_schematic_component_pins');
+      bridgeCall.mockRejectedValue(
+        Object.assign(new Error('raw native failure'), { code: 'CONTEXT_UNAVAILABLE' }),
+      );
+      const result = await tool?.handler(context, { primitiveId: 'part' });
+      expect(result).toMatchObject({
+        success: false,
+        not_available: true,
+        error_code: 'CONTEXT_UNAVAILABLE',
+        error: expect.stringContaining('Focus a schematic'),
+      });
+      expect(bridgeCall).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(result)).not.toContain('raw native failure');
+    });
+
     it('returns success=false on bridge error', async () => {
       const tool = registry.get('easyeda_schematic_component_pins');
       bridgeCall.mockRejectedValue(new Error('not found'));
@@ -2356,7 +3083,9 @@ describe('Schematic Tools', () => {
         primitiveId: 'missing',
         pins: [],
         success: false,
-        error: 'not found',
+        not_available: true,
+        error_code: 'PIN_READ_UNAVAILABLE',
+        error: expect.stringContaining('Verify the component primitive ID'),
       });
     });
   });
